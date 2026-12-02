@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Movie | Show Mitra</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+
+body{
+  font-family:Arial,Helvetica,sans-serif;
+  background:#080b12;
+  color:#fff;
+}
+
+header{
+  background:#0d111b;
+  border-bottom:1px solid #202737;
+  padding:18px 6%;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:20px;
+}
+
+.logo{
+  color:#ff315c;
+  font-size:26px;
+  font-weight:800;
+  text-decoration:none;
+}
+
+nav{
+  display:flex;
+  gap:20px;
+  align-items:center;
+}
+
+nav a{
+  color:#cbd1dc;
+  text-decoration:none;
+}
+
+.login{
+  background:#ff315c;
+  color:#fff;
+  padding:10px 16px;
+  border-radius:8px;
+}
+
+.container{
+  width:88%;
+  max-width:1100px;
+  margin:auto;
+}
+
+.movie{
+  margin:45px 0;
+  display:grid;
+  grid-template-columns:280px 1fr;
+  gap:35px;
+}
+
+.poster{
+  min-height:390px;
+  border-radius:15px;
+  background:linear-gradient(135deg,#51233a,#151a29);
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  text-align:center;
+  font-size:30px;
+  font-weight:bold;
+  padding:20px;
+}
+
+.details h1{
+  font-size:42px;
+  margin-bottom:12px;
+}
+
+.meta{
+  color:#9ca6b8;
+  margin-bottom:25px;
+}
+
+.description{
+  color:#cbd1dc;
+  line-height:1.7;
+  margin-bottom:30px;
+}
+
+.section-title{
+  font-size:25px;
+  margin:35px 0 18px;
+}
+
+.city{
+  background:#111722;
+  border:1px solid #293143;
+  padding:14px 16px;
+  border-radius:9px;
+  color:#fff;
+  margin-bottom:18px;
+}
+
+.showtimes{
+  display:flex;
+  flex-wrap:wrap;
+  gap:12px;
+}
+
+.showtime{
+  background:#111722;
+  border:1px solid #ff315c;
+  color:#fff;
+  padding:13px 20px;
+  border-radius:8px;
+  text-decoration:none;
+  transition:.2s;
+}
+
+.showtime:hover{
+  background:#ff315c;
+}
+
+.theatre{
+  background:#111722;
+  border:1px solid #202838;
+  border-radius:12px;
+  padding:20px;
+  margin-bottom:15px;
+}
+
+.theatre h3{
+  margin-bottom:8px;
+}
+
+.theatre p{
+  color:#9ca6b8;
+  font-size:14px;
+  margin-bottom:15px;
+}
+
+footer{
+  border-top:1px solid #202737;
+  text-align:center;
+  padding:25px;
+  color:#737d8f;
+}
+
+@media(max-width:700px){
+  header{
+    flex-direction:column;
+  }
+
+  nav{
+    flex-wrap:wrap;
+    justify-content:center;
+  }
+
+  .movie{
+    grid-template-columns:1fr;
+  }
+
+  .poster{
+    min-height:300px;
+  }
+
+  .details h1{
+    font-size:32px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <a href="index.html" class="logo">SHOW MITRA</a>
+
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="movies.html">Movies</a>
+    <a href="events.html">Events</a>
+    <a href="theatres.html">Theatres</a>
+    <a href="offers.html">Offers</a>
+    <a href="login.html" class="login">Login</a>
+  </nav>
+</header>
+
+<main class="container">
+
+<section class="movie">
+
+  <div class="poster" id="poster">
+    MOVIE
+  </div>
+
+  <div class="details">
+
+    <h1 id="title">Movie</h1>
+
+    <div class="meta" id="meta">
+      Language • Genre
+    </div>
+
+    <p class="description" id="description">
+      Select your preferred theatre and showtime to continue with your booking.
+    </p>
+
+    <h2 class="section-title">Select City</h2>
+
+    <div class="city">
+      📍 Bengaluru
+    </div>
+
+    <h2 class="section-title">Available Theatres</h2>
+
+    <div class="theatre">
+      <h3>Show Mitra Cinemas — Bengaluru</h3>
+      <p>Premium Screen • Dolby Atmos</p>
+
+      <div class="showtimes">
+        <a href="booking.html?movie=selected&time=10:00" class="showtime">
+          10:00 AM
+        </a>
+
+        <a href="booking.html?movie=selected&time=01:30" class="showtime">
+          1:30 PM
+        </a>
+
+        <a href="booking.html?movie=selected&time=04:30" class="showtime">
+          4:30 PM
+        </a>
+
+        <a href="booking.html?movie=selected&time=07:30" class="showtime">
+          7:30 PM
+        </a>
+
+        <a href="booking.html?movie=selected&time=10:30" class="showtime">
+          10:30 PM
+        </a>
+      </div>
+    </div>
+
+    <div class="theatre">
+      <h3>Show Mitra Multiplex — Bengaluru</h3>
+      <p>IMAX • 4K Projection</p>
+
+      <div class="showtimes">
+        <a href="booking.html?movie=selected&time=11:00" class="showtime">
+          11:00 AM
+        </a>
+
+        <a href="booking.html?movie=selected&time=02:00" class="showtime">
+          2:00 PM
+        </a>
+
+        <a href="booking.html?movie=selected&time=06:00" class="showtime">
+          6:00 PM
+        </a>
+
+        <a href="booking.html?movie=selected&time=09:30" class="showtime">
+          9:30 PM
+        </a>
+      </div>
+    </div>
+
+  </div>
+
+</section>
+
+</main>
+
+<footer>
+  © 2026 Show Mitra • Book the show. Make the moment.
+</footer>
+
+<script>
+
+const params = new URLSearchParams(window.location.search);
+const movie = params.get("movie");
+
+const movies = {
+
+  kantara:{
+    title:"Kantara: A Legend",
+    meta:"Kannada • Action • Drama",
+    poster:"KANTARA<br>A LEGEND",
+    description:"Experience the story, culture and action of Kantara on the big screen."
+  },
+
+  coolie:{
+    title:"Coolie",
+    meta:"Tamil • Action • Thriller",
+    poster:"COOLIE",
+    description:"Book your seats for Coolie and enjoy the movie experience with Show Mitra."
+  },
+
+  interstellar:{
+    title:"Interstellar",
+    meta:"English • Sci-Fi • Adventure",
+    poster:"INTERSTELLAR",
+    description:"Journey beyond the stars with Christopher Nolan's science-fiction adventure."
+  },
+
+  kingdom:{
+    title:"Kingdom",
+    meta:"Telugu • Action • Drama",
+    poster:"KINGDOM",
+    description:"Choose your preferred showtime and continue to seat selection."
+  },
+
+  kgf2:{
+    title:"KGF Chapter 2",
+    meta:"Kannada • Action • Drama",
+    poster:"KGF<br>CHAPTER 2",
+    description:"Experience the action-packed KGF Chapter 2 on the big screen."
+  },
+
+  leo:{
+    title:"Leo",
+    meta:"Tamil • Action • Thriller",
+    poster:"LEO",
+    description:"Select your theatre and showtime to continue your booking."
+  }
+
+};
+
+if(movies[movie]){
+
+  const data = movies[movie];
+
+  document.title = data.title + " | Show Mitra";
+
+  document.getElementById("title").textContent = data.title;
+
+  document.getElementById("meta").textContent = data.meta;
+
+  document.getElementById("description").textContent = data.description;
+
+  document.getElementById("poster").innerHTML = data.poster;
+
+  document.querySelectorAll(".showtime").forEach(link => {
+
+    const url = new URL(link.href);
+
+    url.searchParams.set("movie", movie);
+
+    link.href = url.toString();
+
+  });
+
+}
+
+</script>
+
+</body>
+</html>
