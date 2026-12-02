@@ -3,76 +3,45 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Show Mitra — Movies & Events</title>
+<title>Show Mitra — Book the show</title>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#f6f7fb;color:#171923}
-header{background:#11131a;color:#fff;position:sticky;top:0;z-index:10}.nav{max-width:1180px;margin:auto;padding:16px 20px;display:flex;align-items:center;gap:24px}.logo{font-size:25px;font-weight:800;color:#ff2f6d;cursor:pointer}.navlinks{display:flex;gap:18px;flex:1}.navlinks button{background:none;border:0;color:#ddd;font-size:15px;cursor:pointer}.city{color:#ddd;font-size:14px}
-main{max-width:1180px;margin:auto;padding:28px 20px}.hero{background:linear-gradient(135deg,#171923,#3b1830);color:#fff;border-radius:18px;padding:42px 30px;margin-bottom:28px}.hero h1{font-size:42px;margin:0 0 10px}.hero p{color:#ddd;margin:0 0 22px}.search{width:100%;max-width:600px;padding:14px 16px;border-radius:10px;border:0;font-size:16px}
-h2{margin:28px 0 16px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}.card{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 4px 18px #00000012;cursor:pointer;transition:.15s}.card:hover{transform:translateY(-3px)}.poster{height:280px;background:linear-gradient(135deg,#23252e,#6b2147);display:flex;align-items:end;padding:18px;color:#fff;font-size:22px;font-weight:800}.cardbody{padding:15px}.muted{color:#737783;font-size:14px}.btn{border:0;background:#ff2f6d;color:#fff;padding:12px 18px;border-radius:9px;font-weight:700;cursor:pointer}.btn.secondary{background:#eee;color:#222}
-.panel{background:#fff;border-radius:16px;padding:24px;box-shadow:0 4px 18px #00000010}.back{margin-bottom:18px;cursor:pointer;color:#ff2f6d;font-weight:700}.details{display:grid;grid-template-columns:260px 1fr;gap:28px}.bigposter{height:370px;border-radius:14px;background:linear-gradient(135deg,#252733,#7c2450);color:#fff;display:flex;align-items:end;padding:22px;font-size:28px;font-weight:800}.tags span{display:inline-block;background:#f0f1f5;padding:7px 10px;border-radius:7px;margin:4px;font-size:13px}.showrow{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 24px}.show{padding:11px 14px;border:1px solid #ddd;border-radius:8px;background:#fff;cursor:pointer}.show:hover{border-color:#ff2f6d;color:#ff2f6d}
-.seats{display:grid;grid-template-columns:repeat(10,1fr);gap:8px;max-width:650px;margin:22px auto}.seat{padding:9px 2px;border:1px solid #ccc;background:#fff;border-radius:6px;cursor:pointer;font-size:12px}.seat.sold{background:#ddd;color:#888;cursor:not-allowed}.seat.selected{background:#ff2f6d;color:#fff;border-color:#ff2f6d}.screen{max-width:650px;margin:auto;text-align:center;padding:8px;background:#ddd;border-radius:50%;font-size:12px}
-.form{display:grid;gap:12px;max-width:600px}.form input{padding:13px;border:1px solid #ddd;border-radius:8px;font-size:15px}
-.summary{background:#fafafa;border:1px solid #eee;border-radius:10px;padding:16px;margin:16px 0}.success{text-align:center;padding:35px}.success .tick{font-size:60px;color:#16a34a}
-footer{margin-top:50px;background:#11131a;color:#aaa;padding:28px;text-align:center}
-@media(max-width:850px){.grid{grid-template-columns:repeat(2,1fr)}.details{grid-template-columns:1fr}.bigposter{height:300px}.navlinks{display:none}}
-@media(max-width:500px){.grid{grid-template-columns:1fr 1fr}.poster{height:230px}.hero h1{font-size:32px}.seats{gap:5px}.seat{font-size:10px;padding:8px 1px}}
+*{box-sizing:border-box}body{margin:0;background:#08090d;color:#f7f7fa;font-family:Arial,Helvetica,sans-serif}
+header{height:70px;border-bottom:1px solid #20232d;display:flex;align-items:center;padding:0 6%;justify-content:space-between}
+.logo{font-size:25px;font-weight:800}.logo span{color:#ff2864}nav a{color:#c9cbd4;text-decoration:none;margin:0 12px;font-size:14px}.btn{background:#ff2864;color:#fff;border:0;border-radius:10px;padding:12px 18px;font-weight:700;text-decoration:none;display:inline-block}
+.hero{padding:80px 6% 60px;display:grid;grid-template-columns:1.2fr .8fr;gap:40px;max-width:1250px;margin:auto}
+.tag{color:#ff2864;font-size:13px;font-weight:800;letter-spacing:2px}.hero h1{font-size:64px;line-height:.98;margin:18px 0}.hero h1 span{color:#ff2864}.hero p{color:#aeb2c0;font-size:17px;line-height:1.7;max-width:700px}
+.search{display:flex;gap:10px;margin-top:30px}.search input{flex:1;background:#131620;border:1px solid #303544;color:#fff;border-radius:12px;padding:16px;font-size:15px}
+.visual{border:1px solid #303544;border-radius:25px;background:linear-gradient(145deg,#171b29,#0d0f16);min-height:300px;display:flex;align-items:center;justify-content:center;font-size:80px}
+section{padding:25px 6%;max-width:1250px;margin:auto}section h2{font-size:28px}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}.card{background:#141722;border:1px solid #292d39;border-radius:16px;overflow:hidden}.poster{height:210px;background:linear-gradient(135deg,#252b3b,#11131b);display:flex;align-items:center;justify-content:center;font-size:45px}.card div:last-child{padding:15px}.card h3{margin:0 0 7px}.muted{color:#969bab;font-size:13px}
+footer{margin-top:60px;padding:30px 6%;border-top:1px solid #20232d;color:#777d8e}
+@media(max-width:800px){nav{display:none}.hero{grid-template-columns:1fr;padding-top:55px}.hero h1{font-size:48px}.visual{min-height:220px}.cards{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body>
-<header><div class="nav">
-<div class="logo" onclick="go('home')">SHOW MITRA</div>
-<div class="navlinks">
-<button onclick="go('home')">Home</button><button onclick="go('movies')">Movies</button><button onclick="go('events')">Events</button><button onclick="go('theatres')">Theatres</button>
-</div><div class="city">📍 Bengaluru</div>
-</div></header>
-<main id="app"></main>
-<footer>© 2026 Show Mitra · Movies & Live Events</footer>
-
+<header><div class="logo">show<span>mitra</span></div><nav><a href="index.html">Movies</a><a href="index.html#events">Events</a><a href="index.html#theatres">Theatres</a><a href="membership.html">Membership</a></nav><a class="btn" href="login.html">Login</a></header>
+<main>
+<div class="hero">
+<div><div class="tag">YOUR ENTERTAINMENT BOOKING PLATFORM</div><h1>Book the show.<br><span>Make the moment.</span></h1><p>Discover movies, live events and unforgettable experiences. Search, choose your experience and book with Show Mitra.</p>
+<div class="search"><input id="search" placeholder="Search movies, events or theatres"><button class="btn" onclick="searchSite()">Search</button></div></div>
+<div class="visual">🎬 🎟️ 🎵</div>
+</div>
+<section><h2>Movies</h2><div class="cards">
+<div class="card"><div class="poster">🎬</div><div><h3>Kantara: A Legend</h3><div class="muted">Kannada • 2D</div></div></div>
+<div class="card"><div class="poster">🚀</div><div><h3>Interstellar</h3><div class="muted">English • IMAX</div></div></div>
+<div class="card"><div class="poster">👑</div><div><h3>Kingdom</h3><div class="muted">Action • 2D</div></div></div>
+<div class="card"><div class="poster">🎭</div><div><h3>Coolie</h3><div class="muted">Tamil • 2D</div></div></div>
+</div></section>
+<section id="events"><h2>Live Events</h2><div class="cards">
+<div class="card"><div class="poster">🎤</div><div><h3>Live Music Night</h3><div class="muted">Bengaluru • Concert</div></div></div>
+<div class="card"><div class="poster">🎧</div><div><h3>DJ Night</h3><div class="muted">Bengaluru • Music</div></div></div>
+</div></section>
+<section id="theatres"><h2>Popular Theatres</h2><div class="cards">
+<div class="card"><div class="poster">🏢</div><div><h3>Show Mitra Cinema</h3><div class="muted">Bengaluru</div></div></div>
+<div class="card"><div class="poster">🍿</div><div><h3>Premium Screens</h3><div class="muted">Bengaluru</div></div></div>
+</div></section>
+</main>
+<footer>© 2026 Show Mitra • Movies • Events • Tickets</footer>
 <script>
-const movies=[
-{id:1,title:"Kantara: A Legend",lang:"Kannada",genre:"Action • Drama",cert:"UA",rating:"8.6",desc:"A cinematic journey of culture, tradition and destiny."},
-{id:2,title:"Coolie",lang:"Tamil",genre:"Action • Thriller",cert:"UA",rating:"8.1",desc:"An action-packed big-screen entertainer."},
-{id:3,title:"Interstellar",lang:"English",genre:"Sci-Fi • Adventure",cert:"UA",rating:"8.7",desc:"A spectacular journey beyond the stars."},
-{id:4,title:"Kingdom",lang:"Telugu",genre:"Action • Drama",cert:"UA",rating:"8.0",desc:"Power, ambition and a battle for a kingdom."},
-{id:5,title:"KGF Chapter 2",lang:"Kannada",genre:"Action • Crime",cert:"UA",rating:"8.4",desc:"Rocky faces his biggest battle for power."},
-{id:6,title:"Leo",lang:"Tamil",genre:"Action • Thriller",cert:"UA",rating:"8.2",desc:"A quiet life collides with a violent past."}
-];
-let state={page:"home",movie:null,theatre:null,time:null,seats:[],customer:{}};
-
-function esc(s){return String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]));}
-function money(n){return "₹"+n.toLocaleString("en-IN");}
-function go(page){state.page=page;render();scrollTo(0,0)}
-function movie(id){state.movie=movies.find(x=>x.id===id);state.page="details";render();scrollTo(0,0)}
-function selectShow(theatre,time){state.theatre=theatre;state.time=time;state.seats=[];state.page="seats";render()}
-function toggleSeat(n){if(state.sold?.includes(n))return;state.seats=state.seats.includes(n)?state.seats.filter(x=>x!==n):[...state.seats,n];render()}
-function checkout(){if(!state.seats.length)return alert("Please select at least one seat.");state.page="checkout";render();scrollTo(0,0)}
-function confirmBooking(){
- const name=document.getElementById("name").value.trim(), mobile=document.getElementById("mobile").value.trim(), email=document.getElementById("email").value.trim();
- if(!name||!mobile){alert("Please enter your name and mobile number.");return}
- state.customer={name,mobile,email};state.booking="SM"+Date.now().toString().slice(-8);state.page="confirmation";render();scrollTo(0,0);
-}
-function render(){
- const a=document.getElementById("app");
- if(state.page==="home") a.innerHTML=home();
- else if(state.page==="movies") a.innerHTML=moviesPage();
- else if(state.page==="details") a.innerHTML=details();
- else if(state.page==="seats") a.innerHTML=seats();
- else if(state.page==="checkout") a.innerHTML=checkoutPage();
- else if(state.page==="confirmation") a.innerHTML=confirmation();
- else if(state.page==="events") a.innerHTML=events();
- else if(state.page==="theatres") a.innerHTML=theatres();
-}
-function home(){return `<section class="hero"><h1>Book Movies & Live Events</h1><p>Discover movies, theatres and exciting events with Show Mitra.</p><input class="search" placeholder="Search movies..." oninput="filterHome(this.value)"></section><h2>Popular Movies</h2><div id="homegrid" class="grid">${movieCards(movies.slice(0,4))}</div>`}
-function filterHome(q){const x=movies.filter(m=>m.title.toLowerCase().includes(q.toLowerCase()));document.getElementById("homegrid").innerHTML=movieCards(x)}
-function movieCards(list){return list.length?list.map(m=>`<article class="card" onclick="movie(${m.id})"><div class="poster">${esc(m.title)}</div><div class="cardbody"><b>${esc(m.title)}</b><div class="muted">${m.lang} · ${m.genre}</div><br><button class="btn" onclick="event.stopPropagation();movie(${m.id})">View Details</button></div></article>`).join(""):`<p>No movies found.</p>`}
-function moviesPage(){return `<div class="back" onclick="go('home')">← Home</div><h2>Movies</h2><div class="grid">${movieCards(movies)}</div>`}
-function details(){let m=state.movie;return `<div class="back" onclick="go('movies')">← Back to Movies</div><section class="panel details"><div class="bigposter">${esc(m.title)}</div><div><h1>${esc(m.title)}</h1><div class="tags"><span>${m.lang}</span><span>${m.genre}</span><span>Certificate ${m.cert}</span><span>⭐ ${m.rating}</span></div><p>${esc(m.desc)}</p><h3>Select Theatre</h3><p><b>Show Mitra Cinemas</b> — Bengaluru</p><div class="showrow">${["10:00 AM","1:30 PM","4:30 PM","7:30 PM","10:30 PM"].map(t=>`<button class="show" onclick="selectShow('Show Mitra Cinemas', '${t}')">${t}</button>`).join("")}</div><p><b>Show Mitra Multiplex</b> — Bengaluru</p><div class="showrow">${["11:15 AM","2:45 PM","6:00 PM","9:15 PM"].map(t=>`<button class="show" onclick="selectShow('Show Mitra Multiplex', '${t}')">${t}</button>`).join("")}</div></div></section>`}
-function seats(){state.sold=[3,7,14,22,31,45,57];let total=state.seats.length*180;return `<div class="back" onclick="go('details')">← Back to Showtimes</div><section class="panel"><h2>${esc(state.movie.title)}</h2><p><b>${esc(state.theatre)}</b> · ${esc(state.time)}</p><div class="screen">SCREEN</div><div class="seats">${Array.from({length:80},(_,i)=>{let n=i+1,s=state.sold.includes(n),sel=state.seats.includes(n);return `<button class="seat ${s?'sold':''} ${sel?'selected':''}" ${s?'disabled':''} onclick="toggleSeat(${n})">${n}</button>`}).join("")}</div><div class="summary"><b>${state.seats.length} seat(s)</b> selected · Total <b>${money(total)}</b></div><button class="btn" onclick="checkout()">Continue to Checkout</button></section>`}
-function checkoutPage(){let total=state.seats.length*180;return `<div class="back" onclick="go('seats')">← Back to Seats</div><section class="panel"><h2>Checkout</h2><div class="summary"><b>${esc(state.movie.title)}</b><br>${esc(state.theatre)} · ${esc(state.time)}<br>Seats: ${state.seats.join(", ")}<br><br><b>Total: ${money(total)}</b></div><div class="form"><input id="name" placeholder="Full name"><input id="mobile" placeholder="Mobile number"><input id="email" type="email" placeholder="Email (optional)"><button class="btn" onclick="confirmBooking()">Pay & Confirm (Demo)</button></div><p class="muted">Demo checkout only. A production version will use a server-side payment gateway and authorized live cinema inventory.</p></section>`}
-function confirmation(){return `<section class="panel success"><div class="tick">✓</div><h1>Booking Confirmed</h1><p>Booking ID: <b>${state.booking}</b></p><p>${esc(state.movie.title)} · ${esc(state.theatre)} · ${esc(state.time)}</p><p>Seats: <b>${state.seats.join(", ")}</b></p><p>Name: ${esc(state.customer.name)}</p><button class="btn" onclick="go('home')">Back to Home</button></section>`}
-function events(){return `<section class="hero"><h1>Live Events</h1><p>Concerts, DJ nights, comedy and more — coming to Show Mitra.</p></section><section class="panel"><h2>Events</h2><p>Event booking will be connected to organizer inventory in the next stage.</p></section>`}
-function theatres(){return `<h2>Popular Theatres</h2><div class="grid"><article class="card"><div class="poster">Show Mitra Cinemas</div><div class="cardbody">Bengaluru<br><span class="muted">Premium screens & comfortable seating</span></div></article><article class="card"><div class="poster">Show Mitra Multiplex</div><div class="cardbody">Bengaluru<br><span class="muted">Movies & entertainment</span></div></article></div>`}
-render();
+function searchSite(){const q=document.getElementById('search').value.trim();if(q) alert('Search is ready for backend integration: '+q);else alert('Enter a movie, event or theatre.')}
 </script>
-</body>
-</html>
+</body></html>
