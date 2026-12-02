@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Movies | Show Mitra</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+
+body{
+  font-family:Arial,Helvetica,sans-serif;
+  background:#080b12;
+  color:#fff;
+}
+
+header{
+  background:#0d111b;
+  border-bottom:1px solid #202737;
+  padding:18px 6%;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:20px;
+  position:sticky;
+  top:0;
+  z-index:10;
+}
+
+.logo{
+  font-size:26px;
+  font-weight:800;
+  color:#ff315c;
+  text-decoration:none;
+}
+
+nav{
+  display:flex;
+  gap:22px;
+  align-items:center;
+}
+
+nav a{
+  color:#cbd1dc;
+  text-decoration:none;
+  font-size:15px;
+}
+
+nav a:hover{
+  color:#fff;
+}
+
+.login{
+  background:#ff315c;
+  color:white;
+  padding:10px 17px;
+  border-radius:8px;
+}
+
+.container{
+  width:88%;
+  max-width:1200px;
+  margin:auto;
+}
+
+.hero{
+  padding:45px 0 25px;
+}
+
+.hero h1{
+  font-size:40px;
+  margin-bottom:10px;
+}
+
+.hero p{
+  color:#9ca6b8;
+  font-size:16px;
+}
+
+.search{
+  margin:25px 0 35px;
+  display:flex;
+  gap:10px;
+}
+
+.search input{
+  flex:1;
+  background:#111722;
+  border:1px solid #293143;
+  color:#fff;
+  padding:15px 18px;
+  border-radius:10px;
+  outline:none;
+  font-size:15px;
+}
+
+.search button{
+  border:0;
+  background:#ff315c;
+  color:#fff;
+  padding:0 24px;
+  border-radius:10px;
+  cursor:pointer;
+  font-weight:bold;
+}
+
+.grid{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:22px;
+  padding-bottom:60px;
+}
+
+.card{
+  background:#111722;
+  border:1px solid #202838;
+  border-radius:14px;
+  overflow:hidden;
+  transition:.2s;
+}
+
+.card:hover{
+  transform:translateY(-4px);
+  border-color:#ff315c;
+}
+
+.poster{
+  height:280px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:25px;
+  font-weight:bold;
+  text-align:center;
+  padding:20px;
+  background:linear-gradient(135deg,#242a3b,#151927);
+}
+
+.poster.one{background:linear-gradient(135deg,#5b1d2e,#171a27)}
+.poster.two{background:linear-gradient(135deg,#173d5d,#121724)}
+.poster.three{background:linear-gradient(135deg,#43305e,#151827)}
+.poster.four{background:linear-gradient(135deg,#62451d,#181923)}
+.poster.five{background:linear-gradient(135deg,#1f543e,#111923)}
+.poster.six{background:linear-gradient(135deg,#512d20,#151923)}
+
+.info{
+  padding:18px;
+}
+
+.info h3{
+  font-size:18px;
+  margin-bottom:7px;
+}
+
+.info p{
+  color:#9ca6b8;
+  font-size:13px;
+  margin-bottom:15px;
+}
+
+.book{
+  display:block;
+  text-align:center;
+  background:#ff315c;
+  color:#fff;
+  text-decoration:none;
+  padding:11px;
+  border-radius:8px;
+  font-weight:bold;
+}
+
+footer{
+  border-top:1px solid #202737;
+  padding:25px;
+  text-align:center;
+  color:#737d8f;
+  font-size:13px;
+}
+
+.empty{
+  display:none;
+  color:#9ca6b8;
+  padding:30px 0 60px;
+}
+
+@media(max-width:900px){
+  .grid{
+    grid-template-columns:repeat(2,1fr);
+  }
+}
+
+@media(max-width:600px){
+  header{
+    flex-direction:column;
+  }
+
+  nav{
+    flex-wrap:wrap;
+    justify-content:center;
+  }
+
+  .hero h1{
+    font-size:30px;
+  }
+
+  .search{
+    flex-direction:column;
+  }
+
+  .search button{
+    padding:14px;
+  }
+
+  .grid{
+    grid-template-columns:1fr;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <a href="index.html" class="logo">SHOW MITRA</a>
+
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="movies.html">Movies</a>
+    <a href="events.html">Events</a>
+    <a href="theatres.html">Theatres</a>
+    <a href="offers.html">Offers</a>
+    <a href="login.html" class="login">Login</a>
+  </nav>
+</header>
+
+<main class="container">
+
+  <section class="hero">
+    <h1>Movies</h1>
+    <p>Find your movie and book your tickets with Show Mitra.</p>
+
+    <div class="search">
+      <input
+        type="text"
+        id="search"
+        placeholder="Search movies..."
+        onkeyup="filterMovies()"
+      >
+      <button onclick="filterMovies()">Search</button>
+    </div>
+  </section>
+
+  <div class="grid" id="movieGrid">
+
+    <div class="card" data-title="Kantara A Legend">
+      <div class="poster one">KANTARA<br>A LEGEND</div>
+      <div class="info">
+        <h3>Kantara: A Legend</h3>
+        <p>Kannada • Action • Drama</p>
+        <a href="movie.html?movie=kantara" class="book">Book Tickets</a>
+      </div>
+    </div>
+
+    <div class="card" data-title="Coolie">
+      <div class="poster two">COOLIE</div>
+      <div class="info">
+        <h3>Coolie</h3>
+        <p>Tamil • Action • Thriller</p>
+        <a href="movie.html?movie=coolie" class="book">Book Tickets</a>
+      </div>
+    </div>
+
+    <div class="card" data-title="Interstellar">
+      <div class="poster three">INTERSTELLAR</div>
+      <div class="info">
+        <h3>Interstellar</h3>
+        <p>English • Sci-Fi • Adventure</p>
+        <a href="movie.html?movie=interstellar" class="book">Book Tickets</a>
+      </div>
+    </div>
+
+    <div class="card" data-title="Kingdom">
+      <div class="poster four">KINGDOM</div>
+      <div class="info">
+        <h3>Kingdom</h3>
+        <p>Telugu • Action • Drama</p>
+        <a href="movie.html?movie=kingdom" class="book">Book Tickets</a>
+      </div>
+    </div>
+
+    <div class="card" data-title="KGF Chapter 2">
+      <div class="poster five">KGF<br>CHAPTER 2</div>
+      <div class="info">
+        <h3>KGF Chapter 2</h3>
+        <p>Kannada • Action • Drama</p>
+        <a href="movie.html?movie=kgf2" class="book">Book Tickets</a>
+      </div>
+    </div>
+
+    <div class="card" data-title="Leo">
+      <div class="poster six">LEO</div>
+      <div class="info">
+        <h3>Leo</h3>
+        <p>Tamil • Action • Thriller</p>
+        <a href="movie.html?movie=leo" class="book">Book Tickets</a>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="empty" id="empty">
+    No movies found. Try another search.
+  </div>
+
+</main>
+
+<footer>
+  © 2026 Show Mitra • Book the show. Make the moment.
+</footer>
+
+<script>
+const params = new URLSearchParams(window.location.search);
+const initialSearch = params.get("search");
+
+if(initialSearch){
+  document.getElementById("search").value = initialSearch;
+  filterMovies();
+}
+
+function filterMovies(){
+  const query = document
+    .getElementById("search")
+    .value
+    .toLowerCase()
+    .trim();
+
+  const cards = document.querySelectorAll(".card");
+  let found = 0;
+
+  cards.forEach(card => {
+    const title = card.dataset.title.toLowerCase();
+
+    if(title.includes(query)){
+      card.style.display = "";
+      found++;
+    }else{
+      card.style.display = "none";
+    }
+  });
+
+  document.getElementById("empty").style.display =
+    found === 0 ? "block" : "none";
+}
+</script>
+
+</body>
+</html>
