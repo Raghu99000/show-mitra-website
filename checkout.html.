@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Checkout | Show Mitra</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+
+body{
+  font-family:Arial,Helvetica,sans-serif;
+  background:#080b12;
+  color:#fff;
+}
+
+header{
+  background:#0d111b;
+  border-bottom:1px solid #202737;
+  padding:18px 6%;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+
+.logo{
+  color:#ff315c;
+  font-size:26px;
+  font-weight:800;
+  text-decoration:none;
+}
+
+nav{
+  display:flex;
+  gap:20px;
+}
+
+nav a{
+  color:#cbd1dc;
+  text-decoration:none;
+}
+
+.container{
+  width:90%;
+  max-width:900px;
+  margin:40px auto;
+}
+
+h1{
+  font-size:32px;
+  margin-bottom:8px;
+}
+
+.subtitle{
+  color:#929caf;
+  margin-bottom:30px;
+}
+
+.checkout{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:22px;
+}
+
+.card{
+  background:#111722;
+  border:1px solid #252e40;
+  border-radius:14px;
+  padding:25px;
+}
+
+.card h2{
+  margin-bottom:20px;
+  font-size:20px;
+}
+
+.detail{
+  display:flex;
+  justify-content:space-between;
+  gap:15px;
+  padding:12px 0;
+  border-bottom:1px solid #202838;
+  color:#aab3c2;
+}
+
+.detail strong{
+  color:#fff;
+  text-align:right;
+}
+
+.price{
+  margin-top:20px;
+}
+
+.price div{
+  display:flex;
+  justify-content:space-between;
+  margin:12px 0;
+  color:#aab3c2;
+}
+
+.total{
+  border-top:1px solid #30394b;
+  padding-top:16px;
+  margin-top:18px;
+  font-size:20px;
+  color:#fff!important;
+}
+
+label{
+  display:block;
+  margin:15px 0 7px;
+  color:#cbd1dc;
+  font-size:14px;
+}
+
+input{
+  width:100%;
+  padding:13px;
+  background:#080b12;
+  border:1px solid #30394b;
+  color:#fff;
+  border-radius:8px;
+  outline:none;
+}
+
+input:focus{
+  border-color:#ff315c;
+}
+
+.pay{
+  width:100%;
+  margin-top:22px;
+  padding:15px;
+  border:0;
+  border-radius:9px;
+  background:#ff315c;
+  color:#fff;
+  font-size:16px;
+  font-weight:bold;
+  cursor:pointer;
+}
+
+.secure{
+  text-align:center;
+  color:#727d90;
+  font-size:12px;
+  margin-top:15px;
+}
+
+footer{
+  border-top:1px solid #202737;
+  text-align:center;
+  padding:25px;
+  color:#737d8f;
+}
+
+@media(max-width:700px){
+  header{
+    flex-direction:column;
+    gap:15px;
+  }
+
+  nav{
+    flex-wrap:wrap;
+    justify-content:center;
+  }
+
+  .checkout{
+    grid-template-columns:1fr;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+
+<a href="index.html" class="logo">SHOW MITRA</a>
+
+<nav>
+<a href="index.html">Home</a>
+<a href="movies.html">Movies</a>
+<a href="events.html">Events</a>
+</nav>
+
+</header>
+
+<main class="container">
+
+<h1>Confirm Your Booking</h1>
+
+<p class="subtitle">
+Review your booking before continuing to payment.
+</p>
+
+<div class="checkout">
+
+<div class="card">
+
+<h2>🎬 Booking Details</h2>
+
+<div class="detail">
+<span>Movie</span>
+<strong id="movie">Movie</strong>
+</div>
+
+<div class="detail">
+<span>City</span>
+<strong>Bengaluru</strong>
+</div>
+
+<div class="detail">
+<span>Theatre</span>
+<strong>Show Mitra Cinemas</strong>
+</div>
+
+<div class="detail">
+<span>Showtime</span>
+<strong id="time">7:30 PM</strong>
+</div>
+
+<div class="detail">
+<span>Seats</span>
+<strong id="seats">None</strong>
+</div>
+
+<div class="price">
+
+<div>
+<span>Ticket Price</span>
+<span>₹<span id="ticketPrice">0</span></span>
+</div>
+
+<div>
+<span>Booking Fee</span>
+<span>₹30</span>
+</div>
+
+<div>
+<span>GST</span>
+<span>₹<span id="gst">0</span></span>
+</div>
+
+<div class="total">
+<strong>Total</strong>
+<strong>₹<span id="total">0</span></strong>
+</div>
+
+</div>
+
+</div>
+
+<div class="card">
+
+<h2>👤 Customer Details</h2>
+
+<label>Full Name</label>
+<input
+  type="text"
+  id="name"
+  placeholder="Enter your name"
+>
+
+<label>Mobile Number</label>
+<input
+  type="tel"
+  id="mobile"
+  placeholder="10-digit mobile number"
+  maxlength="10"
+>
+
+<label>Email</label>
+<input
+  type="email"
+  id="email"
+  placeholder="Enter your email"
+>
+
+<button class="pay" onclick="payNow()">
+Proceed to Payment
+</button>
+
+<p class="secure">
+🔒 Secure checkout • Payment gateway will be connected later
+</p>
+
+</div>
+
+</div>
+
+</main>
+
+<footer>
+© 2026 Show Mitra • Book the show. Make the moment.
+</footer>
+
+<script>
+
+const params=new URLSearchParams(location.search);
+
+const movieKey=params.get("movie")||"Movie";
+const time=params.get("time")||"7:30 PM";
+const seatsParam=params.get("seats")||"";
+
+const movieNames={
+  kantara:"Kantara: A Legend",
+  coolie:"Coolie",
+  interstellar:"Interstellar",
+  kingdom:"Kingdom",
+  kgf2:"KGF Chapter 2",
+  leo:"Leo"
+};
+
+const movieName=movieNames[movieKey]||movieKey;
+
+const seats=seatsParam
+  ? seatsParam.split(",")
+  : [];
+
+const ticketPrice=seats.length*180;
+
+const bookingFee=30;
+
+const gst=Math.round((ticketPrice+bookingFee)*0.18);
+
+const total=ticketPrice+bookingFee+gst;
+
+document.getElementById("movie").textContent=movieName;
+
+document.getElementById("time").textContent=time;
+
+document.getElementById("seats").textContent=
+seats.length ? seats.join(", ") : "None";
+
+document.getElementById("ticketPrice").textContent=ticketPrice;
+
+document.getElementById("gst").textContent=gst;
+
+document.getElementById("total").textContent=total;
+
+function payNow(){
+
+const name=document.getElementById("name").value.trim();
+
+const mobile=document.getElementById("mobile").value.trim();
+
+const email=document.getElementById("email").value.trim();
+
+if(!name){
+  alert("Please enter your name.");
+  return;
+}
+
+if(!/^[0-9]{10}$/.test(mobile)){
+  alert("Please enter a valid 10-digit mobile number.");
+  return;
+}
+
+if(!email || !email.includes("@")){
+  alert("Please enter a valid email address.");
+  return;
+}
+
+if(seats.length===0){
+  alert("Please select at least one seat.");
+  return;
+}
+
+/*
+ Demo checkout only.
+
+ Real payment will be connected through a
+ server-side payment gateway later.
+*/
+
+alert(
+  "Booking details verified!\\n\\n"+
+  "Movie: "+movieName+"\\n"+
+  "Seats: "+seats.join(", ")+"\\n"+
+  "Total: ₹"+total
+);
+
+}
+
+</script>
+
+</body>
+</html>
