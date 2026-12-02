@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Show Mitra — Book Movies & Events</title>
+  <meta name="description" content="Show Mitra — discover movies, events and entertainment experiences.">
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#08090d;color:#fff;font-family:Inter,Arial,sans-serif}
+    a{text-decoration:none;color:inherit}.wrap{max-width:1180px;margin:auto;padding:0 20px}
+    header{position:sticky;top:0;z-index:10;background:rgba(8,9,13,.92);backdrop-filter:blur(12px);border-bottom:1px solid #20222b}
+    .nav{height:70px;display:flex;align-items:center;gap:28px}.logo{font-size:22px;font-weight:800}.logo span{color:#ff2f68}
+    nav{display:flex;gap:22px;color:#b8bbc5;font-size:14px}nav a:hover{color:#fff}
+    .nav-right{margin-left:auto;display:flex;gap:10px;align-items:center}.btn{border:0;border-radius:10px;padding:11px 16px;background:#ff2f68;color:#fff;font-weight:700;cursor:pointer}
+    .btn.alt{background:#171922;border:1px solid #2a2d38}.hero{padding:70px 0 45px;background:radial-gradient(circle at 75% 20%,#351125 0,#11121a 32%,#08090d 70%)}
+    .badge{display:inline-block;color:#ff668d;font-size:12px;font-weight:800;letter-spacing:1.5px;margin-bottom:14px}
+    h1{font-size:clamp(42px,7vw,76px);line-height:.98;margin:0 0 20px;max-width:720px}.pink{color:#ff2f68}
+    .hero p{color:#aeb1bc;max-width:650px;font-size:17px;line-height:1.6}.search{margin-top:28px;display:flex;max-width:650px;background:#14161e;border:1px solid #2a2d38;border-radius:13px;padding:6px}
+    .search input{flex:1;background:none;border:0;outline:0;color:#fff;padding:12px;font-size:15px}.section{padding:38px 0}.section-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}.section h2{margin:0;font-size:25px}.muted{color:#8f93a0}
+    .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.card{background:#11131a;border:1px solid #222531;border-radius:14px;overflow:hidden;transition:.2s}.card:hover{transform:translateY(-3px);border-color:#3a3e4c}
+    .poster{height:250px;background:linear-gradient(145deg,#252937,#12141b);display:flex;align-items:flex-end;padding:14px;font-weight:800}.card-body{padding:14px}.card h3{margin:0 0 7px;font-size:16px}.card p{margin:0;color:#9296a3;font-size:13px}
+    .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.chip{font-size:11px;padding:6px 9px;border-radius:20px;background:#1b1e28;color:#c9ccd6}
+    .feature{display:grid;grid-template-columns:1.3fr .7fr;gap:18px}.feature-card{padding:28px;border-radius:18px;border:1px solid #292c38;background:linear-gradient(135deg,#171923,#0d0e13)}.feature-card h3{font-size:28px;margin:8px 0}.feature-card p{color:#9da1ad;line-height:1.6}
+    footer{border-top:1px solid #20222b;padding:30px 0;color:#858996;font-size:13px;margin-top:30px}
+    .mobile-nav{display:none}
+    @media(max-width:850px){nav{display:none}.grid{grid-template-columns:repeat(2,1fr)}.feature{grid-template-columns:1fr}.poster{height:210px}}
+    @media(max-width:520px){.nav{height:62px}.nav-right .btn.alt{display:none}.hero{padding:50px 0 30px}.grid{gap:10px}.poster{height:190px}.card-body{padding:11px}.section{padding:28px 0}.mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;background:#11131a;border-top:1px solid #292c38;z-index:20;justify-content:space-around;padding:10px 4px}.mobile-nav a{font-size:11px;color:#aeb1bc;text-align:center}.mobile-nav a:first-child{color:#ff2f68}footer{padding-bottom:80px}}
+  </style>
+</head>
+<body>
+<header><div class="wrap nav">
+  <a class="logo" href="index.html">show <span>mitra</span></a>
+  <nav><a href="#movies">Movies</a><a href="#events">Events</a><a href="membership.html">Membership</a></nav>
+  <div class="nav-right"><a class="btn alt" href="login.html">Login</a></div>
+</div></header>
+
+<main>
+<section class="hero"><div class="wrap">
+  <div class="badge">YOUR ENTERTAINMENT BOOKING PLATFORM</div>
+  <h1>Book the show.<br><span class="pink">Make the moment.</span></h1>
+  <p>Discover movies, live events and unforgettable experiences. Search what you want, choose your experience and book with Show Mitra.</p>
+  <div class="search"><input id="search" placeholder="Search movies, events or experiences..." oninput="filterCards()"><button class="btn" onclick="filterCards()">Search</button></div>
+</div></section>
+
+<section class="section" id="movies"><div class="wrap">
+  <div class="section-head"><h2>Movies</h2><span class="muted">Now showing</span></div>
+  <div class="grid" id="movieGrid">
+    <a class="card searchable" data-name="Kantara A Legend" href="movie.html"><div class="poster">Kantara: A Legend</div><div class="card-body"><h3>Kantara: A Legend</h3><p>Kannada • 2D</p><div class="chips"><span class="chip">Drama</span><span class="chip">Action</span></div></div></a>
+    <a class="card searchable" data-name="Coolie" href="movie.html"><div class="poster">Coolie</div><div class="card-body"><h3>Coolie</h3><p>Tamil • 2D</p><div class="chips"><span class="chip">Action</span><span class="chip">Thriller</span></div></div></a>
+    <a class="card searchable" data-name="Interstellar" href="movie.html"><div class="poster">Interstellar</div><div class="card-body"><h3>Interstellar</h3><p>English • IMAX</p><div class="chips"><span class="chip">Sci-Fi</span><span class="chip">IMAX</span></div></div></a>
+    <a class="card searchable" data-name="Kingdom" href="movie.html"><div class="poster">Kingdom</div><div class="card-body"><h3>Kingdom</h3><p>Telugu • 2D</p><div class="chips"><span class="chip">Action</span><span class="chip">Drama</span></div></div></a>
+  </div>
+</div></section>
+
+<section class="section" id="events"><div class="wrap">
+  <div class="section-head"><h2>Live Events</h2><span class="muted">Discover experiences</span></div>
+  <div class="feature">
+    <div class="feature-card searchable" data-name="Live Music Night"><div class="badge">EVENT</div><h3>Live Music Night</h3><p>Find concerts, DJ nights, comedy shows and other experiences around you.</p><a class="btn" href="event.html">Explore Events</a></div>
+    <div class="feature-card searchable" data-name="Show Mitra Membership"><div class="badge">SHOW MITRA PLUS</div><h3>Save more.</h3><p>Membership benefits, offers and booking fee savings are coming to your account.</p><a class="btn alt" href="membership.html">View Membership</a></div>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap">© 2026 Show Mitra • Movies • Events • Experiences</div></footer>
+<div class="mobile-nav"><a href="index.html">⌂<br>Home</a><a href="#movies">🎬<br>Movies</a><a href="#events">🎟<br>Events</a><a href="login.html">👤<br>Account</a></div>
+
+<script>
+function filterCards(){
+  const q=(document.getElementById('search').value||'').toLowerCase().trim();
+  document.querySelectorAll('.searchable').forEach(el=>{
+    el.style.display=(!q || (el.dataset.name||'').toLowerCase().includes(q))?'':'none';
+  });
+}
+</script>
+</body>
+</html>
