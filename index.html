@@ -1,1 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Show Mitra — book movies and events.">
+<title>Show Mitra — Movies, Events & Tickets</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#07090e;color:#f7f8fb;font-family:Inter,Arial,sans-serif}a{text-decoration:none;color:inherit}
+header{position:sticky;top:0;z-index:20;background:rgba(7,9,14,.94);backdrop-filter:blur(12px);border-bottom:1px solid #202531}
+.nav{max-width:1180px;margin:auto;height:72px;padding:0 20px;display:flex;align-items:center;gap:28px}
+.logo{font-size:24px;font-weight:900;letter-spacing:-1px}.logo span{color:#ff365f}.navlinks{display:flex;gap:20px;color:#b9c0ce;font-size:14px}.navlinks a:hover{color:#fff}
+.city{margin-left:auto;color:#c9cfda;font-size:14px}.login{padding:10px 15px;border:1px solid #353b49;border-radius:11px}
+main{max-width:1180px;margin:auto;padding:0 20px 60px}
+.hero{padding:58px 0 38px;display:grid;grid-template-columns:1.3fr .7fr;gap:30px;align-items:center}
+.kicker{color:#ff496c;font-weight:800;text-transform:uppercase;letter-spacing:1.6px;font-size:12px}
+h1{font-size:clamp(40px,6vw,72px);line-height:.98;letter-spacing:-4px;margin:12px 0 18px}
+.hero p{color:#aeb6c5;font-size:18px;line-height:1.6;max-width:650px}
+.search{display:flex;gap:10px;margin-top:24px}.search input{flex:1;background:#11151d;border:1px solid #2c3340;color:#fff;padding:15px 16px;border-radius:13px;font-size:15px}.btn{border:0;background:#ff365f;color:#fff;padding:14px 18px;border-radius:13px;font-weight:800;cursor:pointer}
+.hero-card{background:linear-gradient(145deg,#191e2a,#0f121a);border:1px solid #2c3340;border-radius:24px;padding:28px;min-height:250px;display:flex;flex-direction:column;justify-content:end}
+.hero-card .big{font-size:42px;font-weight:900}.hero-card p{font-size:14px;margin:8px 0;color:#aeb6c5}
+.section{padding-top:28px}.section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px}.section h2{font-size:25px;margin:0}.muted{color:#9099aa;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.card{background:#11151d;border:1px solid #242b38;border-radius:17px;overflow:hidden}.poster{height:245px;background:linear-gradient(145deg,#272d3b,#171b24);display:flex;align-items:end;padding:16px;font-weight:900;font-size:22px}.info{padding:14px}.info h3{margin:0 0 6px;font-size:17px}.info p{margin:0;color:#9099aa;font-size:13px}.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.chip{border:1px solid #303747;border-radius:999px;padding:5px 8px;color:#b8c0cf;font-size:11px}
+.offer{margin-top:30px;background:linear-gradient(110deg,#26131a,#12151e);border:1px solid #3a2630;border-radius:20px;padding:24px;display:flex;justify-content:space-between;align-items:center;gap:20px}.offer h2{margin:0 0 6px}.offer p{margin:0;color:#aeb6c5}
+footer{border-top:1px solid #202531;color:#7f899a;padding:30px 20px;text-align:center;font-size:13px}
+@media(max-width:850px){.hero{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,1fr)}.navlinks{display:none}.city{margin-left:auto}}
+@media(max-width:520px){.nav{height:64px}.logo{font-size:21px}.hero{padding-top:38px}.search{flex-direction:column}.grid{grid-template-columns:1fr 1fr}.poster{height:190px}.offer{flex-direction:column;align-items:flex-start}h1{letter-spacing:-2px}}
+</style>
+</head>
+<body>
+<header><nav class="nav">
+<div class="logo">show<span>mitra</span></div>
+<div class="navlinks"><a href="#movies">Movies</a><a href="#events">Events</a><a href="#theatres">Theatres</a><a href="#offers">Offers</a></div>
+<div class="city">📍 Bengaluru</div><a class="login" href="login.html">Login</a>
+</nav></header>
+<main>
+<section class="hero">
+<div>
+<div class="kicker">Your entertainment booking platform</div>
+<h1>Book the show.<br><span style="color:#ff365f">Make the moment.</span></h1>
+<p>Discover movies, theatres and live events. Choose your seats, book securely and keep every ticket in one place.</p>
+<div class="search"><input id="q" placeholder="Search movies, events or theatres"><button class="btn" onclick="search()">Search</button></div>
+</div>
+<div class="hero-card"><div class="big">🎬 🎟️ 🎵</div><p>Movies • Events • Tickets</p><strong>One platform. Every experience.</strong></div>
+</section>
 
+<section id="movies" class="section"><div class="section-head"><h2>Movies</h2><span class="muted">Explore what's playing</span></div><div id="moviesGrid" class="grid"></div></section>
+<section id="events" class="section"><div class="section-head"><h2>Live Events</h2><span class="muted">Concerts, comedy & more</span></div><div id="eventsGrid" class="grid"></div></section>
+<section id="theatres" class="section"><div class="section-head"><h2>Popular Theatres</h2><span class="muted">Find a theatre</span></div><div id="theatreGrid" class="grid"></div></section>
+
+<section id="offers" class="offer"><div><h2>Show Mitra Membership</h2><p>Unlock member offers, booking-fee benefits and entertainment discounts.</p></div><a class="btn" href="membership.html">Explore Membership</a></section>
+</main>
+<footer>© 2026 Show Mitra · Movies · Events · Theatres</footer>
+<script>
+const movies=[
+["Kantara: A Legend","Kannada • 2D","IMDb 8.6"],["Coolie","Tamil • 2D","Action"],["Interstellar","English • IMAX","Sci-Fi"],["Kingdom","Hindi • 2D","Drama"]
+];
+const events=[
+["Live Music Night","Bengaluru","Concert"],["Stand-up Special","Bengaluru","Comedy"],["DJ Arena","Bengaluru","Music"],["Food & Culture Fest","Bengaluru","Festival"]
+];
+const theatres=[
+["PVR Cinemas","Bengaluru","Premium screens"],["INOX","Bengaluru","Multiplex"],["Cinepolis","Bengaluru","Dolby / IMAX"],["Local Partner Theatre","Bengaluru","Show Mitra Partner"]
+];
+function cards(arr,type){return arr.map(x=>`<article class="card"><div class="poster">${x[0]}</div><div class="info"><h3>${x[0]}</h3><p>${x[1]}</p><div class="chips"><span class="chip">${x[2]}</span><span class="chip">${type}</span></div></div></article>`).join("")}
+moviesGrid.innerHTML=cards(movies,"MOVIE");eventsGrid.innerHTML=cards(events,"EVENT");theatreGrid.innerHTML=cards(theatres,"THEATRE");
+function search(){const v=q.value.trim();if(!v)return alert("Enter a movie, event or theatre");alert("Search ready for: "+v+"\\nConnect this UI to the live Supabase catalogue next.")}
+</script>
+</body></html>
