@@ -1,531 +1,562 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Show Mitra — Book the Show</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-  <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+<title>Show Mitra | Book Movies & Events</title>
 
-    body {
-      font-family: Arial, Helvetica, sans-serif;
-      background: #07080d;
-      color: #ffffff;
-      line-height: 1.5;
-    }
+<style>
 
-    a {
-      color: inherit;
-      text-decoration: none;
-    }
+*{
+  box-sizing:border-box;
+  margin:0;
+  padding:0;
+}
 
-    header {
-      height: 72px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 7%;
-      border-bottom: 1px solid #20232d;
-      background: #08090e;
-      position: sticky;
-      top: 0;
-      z-index: 10;
-    }
+body{
+  font-family:Arial,Helvetica,sans-serif;
+  background:#080b12;
+  color:#fff;
+}
 
-    .logo {
-      font-size: 25px;
-      font-weight: 800;
-      letter-spacing: -1px;
-    }
+header{
+  background:#0d111b;
+  border-bottom:1px solid #202737;
+  padding:18px 6%;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:20px;
+}
 
-    .logo span {
-      color: #ff2d68;
-    }
+.logo{
+  color:#ff315c;
+  font-size:27px;
+  font-weight:800;
+  text-decoration:none;
+}
 
-    nav {
-      display: flex;
-      gap: 28px;
-      align-items: center;
-    }
+nav{
+  display:flex;
+  align-items:center;
+  gap:22px;
+}
 
-    nav a {
-      color: #b8bdca;
-      font-size: 15px;
-    }
+nav a{
+  color:#cbd1dc;
+  text-decoration:none;
+  font-size:15px;
+}
 
-    nav a:hover {
-      color: #ffffff;
-    }
+nav a:hover{
+  color:#fff;
+}
 
-    .login {
-      padding: 11px 20px;
-      border: 1px solid #343846;
-      border-radius: 10px;
-      background: #151822;
-      color: white;
-      font-weight: 600;
-    }
+.login{
+  background:#ff315c;
+  color:#fff!important;
+  padding:10px 17px;
+  border-radius:8px;
+}
 
-    .city {
-      color: #d5d8df;
-      margin-right: 20px;
-      font-size: 14px;
-    }
+.container{
+  width:88%;
+  max-width:1200px;
+  margin:auto;
+}
 
-    main {
-      max-width: 1250px;
-      margin: auto;
-    }
+.hero{
+  padding:70px 0 45px;
+}
 
-    .hero {
-      min-height: 540px;
-      padding: 90px 7%;
-      display: grid;
-      grid-template-columns: 1.25fr .75fr;
-      gap: 50px;
-      align-items: center;
-      background:
-        radial-gradient(circle at 80% 30%, rgba(255,45,104,.18), transparent 35%),
-        radial-gradient(circle at 30% 20%, rgba(110,70,255,.12), transparent 35%);
-    }
+.hero h1{
+  font-size:48px;
+  line-height:1.1;
+  margin-bottom:15px;
+}
 
-    .eyebrow {
-      color: #ff2d68;
-      font-size: 13px;
-      font-weight: 800;
-      letter-spacing: 2px;
-      margin-bottom: 18px;
-    }
+.hero h1 span{
+  color:#ff315c;
+}
 
-    h1 {
-      font-size: clamp(50px, 7vw, 86px);
-      line-height: .98;
-      letter-spacing: -4px;
-      margin-bottom: 25px;
-    }
+.hero p{
+  color:#9ca6b8;
+  font-size:17px;
+  margin-bottom:28px;
+}
 
-    h1 span {
-      color: #ff2d68;
-    }
+.search{
+  display:flex;
+  max-width:700px;
+  gap:10px;
+}
 
-    .hero p {
-      max-width: 650px;
-      color: #b8bdca;
-      font-size: 17px;
-      margin-bottom: 32px;
-    }
+.search input{
+  flex:1;
+  padding:16px 18px;
+  background:#111722;
+  border:1px solid #293143;
+  border-radius:10px;
+  color:#fff;
+  outline:none;
+  font-size:15px;
+}
 
-    .search {
-      display: flex;
-      max-width: 720px;
-      background: #11141d;
-      border: 1px solid #303441;
-      border-radius: 14px;
-      padding: 6px;
-    }
+.search button{
+  border:0;
+  background:#ff315c;
+  color:#fff;
+  padding:0 25px;
+  border-radius:10px;
+  font-weight:bold;
+  cursor:pointer;
+}
 
-    .search input {
-      flex: 1;
-      border: 0;
-      outline: 0;
-      background: transparent;
-      color: white;
-      padding: 15px;
-      font-size: 15px;
-    }
+.section{
+  padding:25px 0 55px;
+}
 
-    .search button {
-      border: 0;
-      border-radius: 10px;
-      padding: 0 25px;
-      background: #ff2d68;
-      color: white;
-      font-weight: 700;
-      cursor: pointer;
-    }
+.section-title{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:22px;
+}
 
-    .hero-card {
-      min-height: 300px;
-      border: 1px solid #343846;
-      border-radius: 25px;
-      background: linear-gradient(145deg, #181c28, #0e1017);
-      padding: 35px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      box-shadow: 0 25px 80px rgba(0,0,0,.35);
-    }
+.section-title h2{
+  font-size:28px;
+}
 
-    .icons {
-      font-size: 55px;
-      margin-bottom: 25px;
-    }
+.section-title a{
+  color:#ff315c;
+  text-decoration:none;
+}
 
-    .hero-card h2 {
-      font-size: 25px;
-      margin-bottom: 8px;
-    }
+.movies{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:20px;
+}
 
-    .hero-card p {
-      margin: 0;
-      font-size: 15px;
-    }
+.movie-card{
+  display:block;
+  background:#111722;
+  border:1px solid #202838;
+  border-radius:14px;
+  overflow:hidden;
+  text-decoration:none;
+  color:#fff;
+  transition:.2s;
+}
 
-    section {
-      padding: 55px 7%;
-    }
+.movie-card:hover{
+  transform:translateY(-5px);
+  border-color:#ff315c;
+}
 
-    .section-title {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 25px;
-    }
+.poster{
+  height:280px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  padding:20px;
+  font-size:25px;
+  font-weight:bold;
+}
 
-    .section-title h2 {
-      font-size: 28px;
-    }
+.poster.one{
+  background:linear-gradient(135deg,#5b1d2e,#171a27);
+}
 
-    .section-title a {
-      color: #ff5a87;
-      font-size: 14px;
-    }
+.poster.two{
+  background:linear-gradient(135deg,#173d5d,#121724);
+}
 
-    .cards {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 18px;
-    }
+.poster.three{
+  background:linear-gradient(135deg,#43305e,#151827);
+}
 
-    .card {
-      background: #11141d;
-      border: 1px solid #242835;
-      border-radius: 16px;
-      overflow: hidden;
-      transition: .2s;
-    }
+.poster.four{
+  background:linear-gradient(135deg,#62451d,#181923);
+}
 
-    .card:hover {
-      transform: translateY(-4px);
-      border-color: #ff2d68;
-    }
+.movie-info{
+  padding:18px;
+}
 
-    .poster {
-      height: 270px;
-      display: flex;
-      align-items: end;
-      padding: 16px;
-      background:
-        linear-gradient(to top, rgba(0,0,0,.8), transparent),
-        linear-gradient(135deg, #252b3b, #151824);
-    }
+.movie-info h3{
+  font-size:18px;
+  margin-bottom:7px;
+}
 
-    .poster span {
-      font-weight: 800;
-      font-size: 18px;
-    }
+.movie-info p{
+  color:#9ca6b8;
+  font-size:13px;
+}
 
-    .card-content {
-      padding: 16px;
-    }
+.features{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:20px;
+}
 
-    .card-content h3 {
-      font-size: 17px;
-      margin-bottom: 5px;
-    }
+.feature{
+  background:#111722;
+  border:1px solid #202838;
+  padding:25px;
+  border-radius:14px;
+}
 
-    .card-content p {
-      color: #9298a8;
-      font-size: 13px;
-    }
+.feature-icon{
+  font-size:30px;
+  margin-bottom:15px;
+}
 
-    .book-btn {
-      display: block;
-      text-align: center;
-      margin-top: 13px;
-      padding: 10px;
-      background: #ff2d68;
-      border-radius: 9px;
-      font-size: 13px;
-      font-weight: 700;
-    }
+.feature h3{
+  margin-bottom:8px;
+}
 
-    .features {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 18px;
-    }
+.feature p{
+  color:#929caf;
+  line-height:1.5;
+  font-size:14px;
+}
 
-    .feature {
-      padding: 28px;
-      background: #10131b;
-      border: 1px solid #252936;
-      border-radius: 16px;
-    }
+footer{
+  border-top:1px solid #202737;
+  padding:30px;
+  text-align:center;
+  color:#737d8f;
+  font-size:13px;
+}
 
-    .feature-icon {
-      font-size: 30px;
-      margin-bottom: 15px;
-    }
+@media(max-width:900px){
 
-    .feature h3 {
-      margin-bottom: 7px;
-    }
+  .movies{
+    grid-template-columns:repeat(2,1fr);
+  }
 
-    .feature p {
-      color: #9298a8;
-      font-size: 14px;
-    }
+}
 
-    footer {
-      border-top: 1px solid #20232d;
-      padding: 35px 7%;
-      color: #777e90;
-      font-size: 13px;
-      text-align: center;
-    }
+@media(max-width:650px){
 
-    @media (max-width: 850px) {
-      header {
-        padding: 0 5%;
-      }
+  header{
+    flex-direction:column;
+  }
 
-      nav {
-        display: none;
-      }
+  nav{
+    flex-wrap:wrap;
+    justify-content:center;
+  }
 
-      .city {
-        display: none;
-      }
+  .hero h1{
+    font-size:36px;
+  }
 
-      .hero {
-        grid-template-columns: 1fr;
-        padding: 65px 5%;
-      }
+  .search{
+    flex-direction:column;
+  }
 
-      h1 {
-        font-size: 55px;
-        letter-spacing: -3px;
-      }
+  .search button{
+    padding:14px;
+  }
 
-      .hero-card {
-        min-height: 220px;
-      }
+  .movies{
+    grid-template-columns:1fr;
+  }
 
-      section {
-        padding: 40px 5%;
-      }
+  .features{
+    grid-template-columns:1fr;
+  }
 
-      .cards {
-        grid-template-columns: repeat(2, 1fr);
-      }
+}
 
-      .features {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    @media (max-width: 500px) {
-      .cards {
-        grid-template-columns: 1fr 1fr;
-        gap: 10px;
-      }
-
-      .poster {
-        height: 210px;
-      }
-
-      .card-content {
-        padding: 12px;
-      }
-
-      .search {
-        flex-direction: column;
-        gap: 6px;
-      }
-
-      .search button {
-        height: 45px;
-      }
-    }
-  </style>
+</style>
 </head>
 
 <body>
 
 <header>
-  <a href="index.html" class="logo">show<span>mitra</span></a>
 
-  <nav>
-    <a href="index.html">Movies</a>
-    <a href="events.html">Events</a>
-    <a href="theatres.html">Theatres</a>
-    <a href="offers.html">Offers</a>
-  </nav>
+<a href="index.html" class="logo">
+SHOW MITRA
+</a>
 
-  <div>
-    <span class="city">📍 Bengaluru</span>
-    <a class="login" href="login.html">Login</a>
-  </div>
+<nav>
+<a href="index.html">Home</a>
+<a href="movies.html">Movies</a>
+<a href="events.html">Events</a>
+<a href="theatres.html">Theatres</a>
+<a href="offers.html">Offers</a>
+<a href="login.html" class="login">Login</a>
+</nav>
+
 </header>
 
-<main>
 
-  <section class="hero">
+<main class="container">
 
-    <div>
-      <div class="eyebrow">YOUR ENTERTAINMENT BOOKING PLATFORM</div>
+<section class="hero">
 
-      <h1>
-        Book the show.<br>
-        <span>Make the moment.</span>
-      </h1>
+<h1>
+Book the show.<br>
+<span>Make the moment.</span>
+</h1>
 
-      <p>
-        Discover movies, theatres and live events.
-        Choose your experience, book securely and keep
-        every ticket in one place.
-      </p>
+<p>
+Book movies, events and entertainment experiences with Show Mitra.
+</p>
 
-      <div class="search">
-        <input
-          id="searchInput"
-          type="text"
-          placeholder="Search movies, events or theatres..."
-        >
-        <button onclick="searchSite()">Search</button>
-      </div>
-    </div>
+<div class="search">
 
-    <div class="hero-card">
-      <div class="icons">🎬 🎟️ 🎵</div>
-      <h2>One platform. Every experience.</h2>
-      <p>
-        Movies • Events • Tickets
-      </p>
-    </div>
+<input
+id="search"
+type="text"
+placeholder="Search movies..."
+>
 
-  </section>
+<button onclick="searchMovies()">
+Search
+</button>
 
-  <section>
+</div>
 
-    <div class="section-title">
-      <h2>Movies</h2>
-      <a href="movies.html">Explore what's playing →</a>
-    </div>
+</section>
 
-    <div class="cards">
 
-      <div class="card">
-        <div class="poster">
-          <span>Kantara: A Legend</span>
-        </div>
-        <div class="card-content">
-          <h3>Kantara: A Legend</h3>
-          <p>Kannada • Drama • Action</p>
-          <a href="movie.html" class="book-btn">Book Tickets</a>
-        </div>
-      </div>
+<section class="section">
 
-      <div class="card">
-        <div class="poster">
-          <span>Coolie</span>
-        </div>
-        <div class="card-content">
-          <h3>Coolie</h3>
-          <p>Tamil • Action • Drama</p>
-          <a href="movie.html" class="book-btn">Book Tickets</a>
-        </div>
-      </div>
+<div class="section-title">
 
-      <div class="card">
-        <div class="poster">
-          <span>Interstellar</span>
-        </div>
-        <div class="card-content">
-          <h3>Interstellar</h3>
-          <p>English • Sci-Fi</p>
-          <a href="movie.html" class="book-btn">Book Tickets</a>
-        </div>
-      </div>
+<h2>Popular Movies</h2>
 
-      <div class="card">
-        <div class="poster">
-          <span>Kingdom</span>
-        </div>
-        <div class="card-content">
-          <h3>Kingdom</h3>
-          <p>Telugu • Action</p>
-          <a href="movie.html" class="book-btn">Book Tickets</a>
-        </div>
-      </div>
+<a href="movies.html">
+View All →
+</a>
 
-    </div>
+</div>
 
-  </section>
 
-  <section>
+<div class="movies">
 
-    <div class="section-title">
-      <h2>Why Show Mitra?</h2>
-    </div>
 
-    <div class="features">
+<!-- KANTARA -->
 
-      <div class="feature">
-        <div class="feature-icon">🎬</div>
-        <h3>Movies</h3>
-        <p>
-          Discover movies and choose theatres, showtimes
-          and seats from one platform.
-        </p>
-      </div>
+<a
+href="movie.html?movie=kantara"
+class="movie-card"
+>
 
-      <div class="feature">
-        <div class="feature-icon">🎟️</div>
-        <h3>Live Events</h3>
-        <p>
-          Find concerts, DJ nights, comedy shows and
-          other exciting events.
-        </p>
-      </div>
+<div class="poster one">
+KANTARA<br>
+A LEGEND
+</div>
 
-      <div class="feature">
-        <div class="feature-icon">🔐</div>
-        <h3>Secure Booking</h3>
-        <p>
-          Your bookings and tickets stay organized in
-          your Show Mitra account.
-        </p>
-      </div>
+<div class="movie-info">
 
-    </div>
+<h3>
+Kantara: A Legend
+</h3>
 
-  </section>
+<p>
+Kannada • Action • Drama
+</p>
+
+</div>
+
+</a>
+
+
+<!-- COOLIE -->
+
+<a
+href="movie.html?movie=coolie"
+class="movie-card"
+>
+
+<div class="poster two">
+COOLIE
+</div>
+
+<div class="movie-info">
+
+<h3>
+Coolie
+</h3>
+
+<p>
+Tamil • Action • Thriller
+</p>
+
+</div>
+
+</a>
+
+
+<!-- INTERSTELLAR -->
+
+<a
+href="movie.html?movie=interstellar"
+class="movie-card"
+>
+
+<div class="poster three">
+INTERSTELLAR
+</div>
+
+<div class="movie-info">
+
+<h3>
+Interstellar
+</h3>
+
+<p>
+English • Sci-Fi • Adventure
+</p>
+
+</div>
+
+</a>
+
+
+<!-- KINGDOM -->
+
+<a
+href="movie.html?movie=kingdom"
+class="movie-card"
+>
+
+<div class="poster four">
+KINGDOM
+</div>
+
+<div class="movie-info">
+
+<h3>
+Kingdom
+</h3>
+
+<p>
+Telugu • Action • Drama
+</p>
+
+</div>
+
+</a>
+
+</div>
+
+</section>
+
+
+<section class="section">
+
+<div class="section-title">
+
+<h2>Why Show Mitra?</h2>
+
+</div>
+
+
+<div class="features">
+
+<div class="feature">
+
+<div class="feature-icon">
+🎬
+</div>
+
+<h3>
+Movies
+</h3>
+
+<p>
+Discover movies and choose your preferred theatre and showtime.
+</p>
+
+</div>
+
+
+<div class="feature">
+
+<div class="feature-icon">
+🎤
+</div>
+
+<h3>
+Live Events
+</h3>
+
+<p>
+Find concerts, DJ nights, comedy shows and other live experiences.
+</p>
+
+</div>
+
+
+<div class="feature">
+
+<div class="feature-icon">
+🔒
+</div>
+
+<h3>
+Secure Booking
+</h3>
+
+<p>
+A simple and secure booking experience from selection to checkout.
+</p>
+
+</div>
+
+</div>
+
+</section>
 
 </main>
 
+
 <footer>
-  © 2026 Show Mitra. Book the show. Make the moment.
+
+© 2026 Show Mitra • Book the show. Make the moment.
+
 </footer>
 
+
 <script>
-  function searchSite() {
-    const value = document.getElementById("searchInput").value.trim();
 
-    if (!value) {
-      alert("Please enter a movie, event or theatre.");
-      return;
-    }
+function searchMovies(){
 
-    window.location.href =
-      "movies.html?search=" + encodeURIComponent(value);
-  }
+const search=
+document.getElementById("search").value.trim();
+
+if(search){
+
+window.location.href=
+"movies.html?search="+
+encodeURIComponent(search);
+
+}else{
+
+window.location.href="movies.html";
+
+}
+
+}
+
+document
+.getElementById("search")
+.addEventListener("keydown",function(event){
+
+if(event.key==="Enter"){
+searchMovies();
+}
+
+});
+
 </script>
 
 </body>
