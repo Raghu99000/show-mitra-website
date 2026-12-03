@@ -1,782 +1,1069 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Show Mitra - Login & Registration</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <title>Show Mitra - Login & Registration</title>
 
-<style>
-* {
-    box-sizing: border-box;
-}
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-body {
-    margin: 0;
-    background: #080a0f;
-    color: white;
-    font-family: Arial, sans-serif;
-}
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: Arial, sans-serif;
+    }
 
-main {
-    max-width: 460px;
-    margin: 5vh auto;
-    padding: 20px;
-}
+    body {
+      background: #080a10;
+      color: white;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
 
-.box {
-    background: #141923;
-    border: 1px solid #2a3140;
-    border-radius: 18px;
-    padding: 25px;
-}
+    .container {
+      width: 100%;
+      max-width: 430px;
+      background: #151a24;
+      border: 1px solid #303746;
+      border-radius: 18px;
+      padding: 30px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+    }
 
-h1 {
-    text-align: center;
-    margin-bottom: 8px;
-}
+    .logo {
+      text-align: center;
+      font-size: 30px;
+      font-weight: bold;
+      color: #ff3864;
+      margin-bottom: 8px;
+    }
 
-.subtitle {
-    text-align: center;
-    color: #aaa;
-    margin-bottom: 25px;
-}
+    .subtitle {
+      text-align: center;
+      color: #aaa;
+      margin-bottom: 25px;
+      font-size: 14px;
+    }
 
-.tabs {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 20px;
-}
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 25px;
+    }
 
-.tabs button {
-    flex: 1;
-    padding: 12px;
-    border: 1px solid #303747;
-    background: #0c0f15;
-    color: white;
-    border-radius: 10px;
-    cursor: pointer;
-}
+    .tab {
+      flex: 1;
+      padding: 13px;
+      border: none;
+      border-radius: 8px;
+      background: #0d1119;
+      color: white;
+      cursor: pointer;
+      font-weight: bold;
+    }
 
-.tabs button.active {
-    background: #ff365f;
-    border-color: #ff365f;
-}
+    .tab.active {
+      background: #ff3864;
+    }
 
-input,
-select {
-    width: 100%;
-    padding: 13px;
-    margin: 7px 0;
-    background: #0c0f15;
-    border: 1px solid #303747;
-    border-radius: 10px;
-    color: white;
-    outline: none;
-}
+    .form {
+      display: none;
+    }
 
-input:focus,
-select:focus {
-    border-color: #ff365f;
-}
+    .form.active {
+      display: block;
+    }
 
-button.main-btn {
-    width: 100%;
-    padding: 13px;
-    border: 0;
-    border-radius: 10px;
-    background: #ff365f;
-    color: white;
-    font-weight: bold;
-    margin-top: 10px;
-    cursor: pointer;
-}
+    label {
+      display: block;
+      margin: 14px 0 7px;
+      color: #ddd;
+      font-size: 14px;
+    }
 
-button.main-btn:hover {
-    opacity: 0.9;
-}
+    input,
+    select {
+      width: 100%;
+      padding: 13px;
+      border-radius: 9px;
+      border: 1px solid #394252;
+      background: #0c1018;
+      color: white;
+      outline: none;
+      font-size: 14px;
+    }
 
-.link-btn {
-    background: none;
-    border: none;
-    color: #ff6b87;
-    cursor: pointer;
-    margin-top: 15px;
-}
+    input:focus,
+    select:focus {
+      border-color: #ff3864;
+    }
 
-.hidden {
-    display: none;
-}
+    button.primary {
+      width: 100%;
+      margin-top: 20px;
+      padding: 14px;
+      border: none;
+      border-radius: 9px;
+      background: #ff3864;
+      color: white;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+    }
 
-.message {
-    margin-top: 15px;
-    padding: 10px;
-    border-radius: 8px;
-    display: none;
-}
+    button.primary:hover {
+      background: #ff1f51;
+    }
 
-.success {
-    background: #123b25;
-    color: #75e6a0;
-}
+    button.secondary {
+      width: 100%;
+      margin-top: 10px;
+      padding: 12px;
+      border: 1px solid #394252;
+      border-radius: 9px;
+      background: transparent;
+      color: white;
+      cursor: pointer;
+    }
 
-.error {
-    background: #421b23;
-    color: #ff8da3;
-}
+    .message {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 8px;
+      display: none;
+      font-size: 14px;
+    }
 
-.small {
-    font-size: 13px;
-    color: #999;
-    margin-top: 8px;
-}
+    .message.success {
+      display: block;
+      background: #123d29;
+      color: #7dffb2;
+    }
 
-.back {
-    display: block;
-    margin-top: 20px;
-    color: #ff6b87;
-    text-decoration: none;
-    text-align: center;
-}
-</style>
+    .message.error {
+      display: block;
+      background: #481b26;
+      color: #ff9aac;
+    }
+
+    .hint {
+      color: #999;
+      font-size: 13px;
+      margin-top: 8px;
+      line-height: 1.5;
+    }
+
+    .back {
+      display: block;
+      text-align: center;
+      margin-top: 22px;
+      color: #ff3864;
+      text-decoration: none;
+    }
+
+    .forgot {
+      text-align: right;
+      margin-top: 10px;
+    }
+
+    .forgot button {
+      background: none;
+      border: none;
+      color: #ff6685;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .otp-box {
+      text-align: center;
+      font-size: 22px;
+      letter-spacing: 5px;
+    }
+  </style>
 </head>
 
 <body>
 
-<main>
-<div class="box">
+<div class="container">
 
-<h1>Welcome to Show Mitra</h1>
-<p class="subtitle">Book shows. Discover events. Make the moment.</p>
+  <div class="logo">SHOW MITRA</div>
+  <div class="subtitle">Movies • Events • Entertainment</div>
 
-<div class="tabs">
-    <button id="loginTab" class="active" onclick="showLogin()">Login</button>
-    <button id="registerTab" onclick="showRegister()">Register</button>
-</div>
+  <div class="tabs">
+    <button class="tab active" onclick="showLogin()">Login</button>
+    <button class="tab" onclick="showRegister()">Register</button>
+  </div>
 
+  <!-- LOGIN -->
+  <div id="loginForm" class="form active">
 
-<!-- LOGIN -->
-<div id="loginSection">
-
+    <label>Email</label>
     <input
-        type="email"
-        id="loginEmail"
-        placeholder="Email address"
+      type="email"
+      id="loginEmail"
+      placeholder="Enter your Gmail"
     >
 
+    <label>Password</label>
     <input
-        type="password"
-        id="loginPassword"
-        placeholder="Password"
+      type="password"
+      id="loginPassword"
+      placeholder="Enter password"
     >
 
-    <button class="main-btn" onclick="loginUser()">
-        Login
+    <div class="forgot">
+      <button onclick="forgotPassword()">Forgot password?</button>
+    </div>
+
+    <button class="primary" onclick="loginUser()">
+      Login
     </button>
 
-    <button class="link-btn" onclick="showForgot()">
-        Forgot Password?
-    </button>
+    <div id="loginMessage" class="message"></div>
 
-</div>
+  </div>
 
 
-<!-- REGISTER -->
-<div id="registerSection" class="hidden">
+  <!-- REGISTER -->
+  <div id="registerForm" class="form">
 
-    <select id="accountType" onchange="changeAccountType()">
-        <option value="customer">Customer</option>
-        <option value="organizer">Organizer</option>
+    <label>Account Type</label>
+    <select id="userType" onchange="toggleOrganizerFields()">
+      <option value="customer">Customer</option>
+      <option value="organizer">Organizer</option>
     </select>
 
+    <label id="nameLabel">Full Name</label>
     <input
-        type="text"
-        id="fullName"
-        placeholder="Full name"
+      type="text"
+      id="fullName"
+      placeholder="Enter your name"
     >
 
+    <label>Email</label>
     <input
-        type="email"
-        id="registerEmail"
-        placeholder="Gmail / Email address"
+      type="email"
+      id="registerEmail"
+      placeholder="Enter your Gmail"
     >
 
+    <label>Phone Number</label>
     <input
-        type="text"
-        id="phone"
-        placeholder="Phone number"
+      type="tel"
+      id="phone"
+      placeholder="Enter phone number"
+      maxlength="10"
     >
 
-    <!-- ORGANIZER ONLY -->
+    <!-- ORGANIZER FIELDS -->
     <div id="organizerFields" class="hidden">
 
-        <input
-            type="text"
-            id="gstNumber"
-            placeholder="GST Number (Optional)"
-        >
+      <label>Business / Organizer Name</label>
+      <input
+        type="text"
+        id="businessName"
+        placeholder="Enter business name"
+      >
 
-        <input
-            type="text"
-            id="location"
-            placeholder="Location"
-        >
+      <label>Location</label>
+      <input
+        type="text"
+        id="location"
+        placeholder="Enter business location"
+      >
+
+      <label>GST Number <span style="color:#888;">(Optional)</span></label>
+      <input
+        type="text"
+        id="gstNumber"
+        placeholder="Enter GST number if available"
+      >
 
     </div>
 
+    <label>Create Password</label>
     <input
-        type="password"
-        id="registerPassword"
-        placeholder="Create password"
+      type="password"
+      id="registerPassword"
+      placeholder="Create password"
     >
 
+    <label>Confirm Password</label>
     <input
-        type="password"
-        id="confirmPassword"
-        placeholder="Confirm password"
+      type="password"
+      id="confirmPassword"
+      placeholder="Confirm password"
     >
 
-    <button class="main-btn" onclick="sendRegistrationOTP()">
-        Register & Send OTP
+    <button class="primary" onclick="sendRegistrationOTP()">
+      Register & Send OTP
     </button>
 
-    <p class="small">
-        You will receive an OTP on your email to verify your account.
+    <div class="hint">
+      An OTP will be sent to your email for verification.
+    </div>
+
+    <div id="registerMessage" class="message"></div>
+
+  </div>
+
+
+  <!-- OTP -->
+  <div id="otpForm" class="form">
+
+    <h3 style="text-align:center;margin-bottom:10px;">
+      Verify Your Email
+    </h3>
+
+    <p class="hint" style="text-align:center;">
+      Enter the OTP sent to your email.
     </p>
 
-</div>
-
-
-<!-- OTP -->
-<div id="otpSection" class="hidden">
-
-    <h3>Verify Your Email</h3>
-
-    <p class="small">
-        Enter the OTP sent to your email address.
-    </p>
+    <label>OTP</label>
 
     <input
-        type="text"
-        id="otpCode"
-        placeholder="Enter OTP"
-        maxlength="6"
+      type="text"
+      id="otpCode"
+      class="otp-box"
+      maxlength="6"
+      placeholder="000000"
     >
 
-    <button class="main-btn" onclick="verifyOTP()">
-        Verify OTP
+    <button class="primary" onclick="verifyOTP()">
+      Verify OTP & Create Account
     </button>
 
-</div>
-
-
-<!-- FORGOT PASSWORD -->
-<div id="forgotSection" class="hidden">
-
-    <h3>Reset Password</h3>
-
-    <input
-        type="email"
-        id="resetEmail"
-        placeholder="Enter your email"
-    >
-
-    <button class="main-btn" onclick="sendResetEmail()">
-        Send Reset Link
+    <button class="secondary" onclick="sendOTPAgain()">
+      Send OTP Again
     </button>
 
-    <button class="link-btn" onclick="backToLogin()">
-        ← Back to Login
-    </button>
+    <div id="otpMessage" class="message"></div>
 
-</div>
+  </div>
 
 
-<div id="message" class="message"></div>
-
-<a class="back" href="index.html">
+  <a href="index.html" class="back">
     ← Back to Show Mitra
-</a>
+  </a>
 
 </div>
-</main>
 
 
 <script>
 
-/* ==============================
-   SUPABASE CONFIGURATION
-   ============================== */
+  /* =========================================
+     SUPABASE CONFIGURATION
+     ========================================= */
 
-const SUPABASE_URL = "https://pbtageddfdpnxgbhcdiw.supabase.co";
+  const SUPABASE_URL =
+    "https://pbtageddfpnxgbhcdiw.supabase.co";
 
+  const SUPABASE_PUBLISHABLE_KEY =
+    "sb_publishable_dBZQucklR1U4aR7oLVR-Jw__UPxqbJL";
 
-
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_dBZQucklR1U4aR7oLVR-Jw__UPxqbJL";
-const supabaseClient =
-supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_PUBLISHABLE_KEY
-);
-
-
-/* ==============================
-   PAGE CONTROLS
-   ============================== */
-
-function showLogin() {
-
-    document.getElementById("loginSection").classList.remove("hidden");
-    document.getElementById("registerSection").classList.add("hidden");
-    document.getElementById("otpSection").classList.add("hidden");
-    document.getElementById("forgotSection").classList.add("hidden");
-
-    document.getElementById("loginTab").classList.add("active");
-    document.getElementById("registerTab").classList.remove("active");
-}
-
-
-function showRegister() {
-
-    document.getElementById("loginSection").classList.add("hidden");
-    document.getElementById("registerSection").classList.remove("hidden");
-    document.getElementById("otpSection").classList.add("hidden");
-    document.getElementById("forgotSection").classList.add("hidden");
-
-    document.getElementById("loginTab").classList.remove("active");
-    document.getElementById("registerTab").classList.add("active");
-}
-
-
-function showForgot() {
-
-    document.getElementById("loginSection").classList.add("hidden");
-    document.getElementById("registerSection").classList.add("hidden");
-    document.getElementById("otpSection").classList.add("hidden");
-    document.getElementById("forgotSection").classList.remove("hidden");
-}
-
-
-function backToLogin() {
-
-    document.getElementById("forgotSection").classList.add("hidden");
-    document.getElementById("loginSection").classList.remove("hidden");
-}
-
-
-/* ==============================
-   ORGANIZER FIELDS
-   ============================== */
-
-function changeAccountType() {
-
-    const type =
-        document.getElementById("accountType").value;
-
-    const organizerFields =
-        document.getElementById("organizerFields");
-
-    if (type === "organizer") {
-
-        organizerFields.classList.remove("hidden");
-
-    } else {
-
-        organizerFields.classList.add("hidden");
-
-    }
-}
-
-
-/* ==============================
-   MESSAGE
-   ============================== */
-
-function showMessage(text, type) {
-
-    const message =
-        document.getElementById("message");
-
-    message.innerText = text;
-
-    message.className =
-        "message " + type;
-
-    message.style.display = "block";
-}
-
-
-/* ==============================
-   LOGIN
-   ============================== */
-
-async function loginUser() {
-
-    const email =
-        document.getElementById("loginEmail").value.trim();
-
-    const password =
-        document.getElementById("loginPassword").value;
-
-    if (!email || !password) {
-
-        showMessage(
-            "Please enter email and password.",
-            "error"
-        );
-
-        return;
-    }
-
-    const { data, error } =
-        await supabaseClient.auth.signInWithPassword({
-            email: email,
-            password: password
-        });
-
-    if (error) {
-
-        showMessage(error.message, "error");
-
-        return;
-    }
-
-    showMessage(
-        "Login successful! Welcome to Show Mitra.",
-        "success"
+  const supabaseClient =
+    window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_PUBLISHABLE_KEY
     );
 
-    setTimeout(() => {
-        window.location.href = "index.html";
-    }, 1200);
-}
+
+  /* =========================================
+     TEMPORARY REGISTRATION DATA
+     ========================================= */
+
+  let registrationData = null;
 
 
-/* ==============================
-   REGISTRATION
-   ============================== */
+  /* =========================================
+     FORM SWITCHING
+     ========================================= */
 
-async function sendRegistrationOTP() {
+  function showLogin() {
 
-    const accountType =
-        document.getElementById("accountType").value;
+    document.getElementById("loginForm").classList.add("active");
+    document.getElementById("registerForm").classList.remove("active");
+    document.getElementById("otpForm").classList.remove("active");
+
+    document.querySelectorAll(".tab")[0].classList.add("active");
+    document.querySelectorAll(".tab")[1].classList.remove("active");
+
+  }
+
+
+  function showRegister() {
+
+    document.getElementById("loginForm").classList.remove("active");
+    document.getElementById("registerForm").classList.add("active");
+    document.getElementById("otpForm").classList.remove("active");
+
+    document.querySelectorAll(".tab")[0].classList.remove("active");
+    document.querySelectorAll(".tab")[1].classList.add("active");
+
+  }
+
+
+  function toggleOrganizerFields() {
+
+    const type =
+      document.getElementById("userType").value;
+
+    const fields =
+      document.getElementById("organizerFields");
+
+    if (type === "organizer") {
+      fields.classList.remove("hidden");
+    } else {
+      fields.classList.add("hidden");
+    }
+
+  }
+
+
+  /* =========================================
+     MESSAGE
+     ========================================= */
+
+  function showMessage(elementId, message, type) {
+
+    const element =
+      document.getElementById(elementId);
+
+    element.className = "message " + type;
+    element.textContent = message;
+
+  }
+
+
+  /* =========================================
+     REGISTER
+     ========================================= */
+
+  async function sendRegistrationOTP() {
+
+    const userType =
+      document.getElementById("userType").value;
 
     const fullName =
-        document.getElementById("fullName").value.trim();
+      document.getElementById("fullName").value.trim();
 
     const email =
-        document.getElementById("registerEmail").value.trim();
+      document.getElementById("registerEmail").value.trim();
 
     const phone =
-        document.getElementById("phone").value.trim();
+      document.getElementById("phone").value.trim();
 
     const password =
-        document.getElementById("registerPassword").value;
+      document.getElementById("registerPassword").value;
 
     const confirmPassword =
-        document.getElementById("confirmPassword").value;
+      document.getElementById("confirmPassword").value;
 
-    const gstNumber =
-        document.getElementById("gstNumber").value.trim();
+    const businessName =
+      document.getElementById("businessName").value.trim();
 
     const location =
-        document.getElementById("location").value.trim();
+      document.getElementById("location").value.trim();
+
+    const gstNumber =
+      document.getElementById("gstNumber").value.trim();
 
 
-    if (!fullName || !email || !password) {
-
-        showMessage(
-            "Please fill all required fields.",
-            "error"
-        );
-
-        return;
+    if (!fullName) {
+      showMessage(
+        "registerMessage",
+        "Please enter your name.",
+        "error"
+      );
+      return;
     }
 
 
-    if (password !== confirmPassword) {
+    if (!email) {
+      showMessage(
+        "registerMessage",
+        "Please enter your email.",
+        "error"
+      );
+      return;
+    }
 
-        showMessage(
-            "Passwords do not match.",
-            "error"
-        );
 
-        return;
+    if (!phone) {
+      showMessage(
+        "registerMessage",
+        "Please enter your phone number.",
+        "error"
+      );
+      return;
     }
 
 
     if (password.length < 6) {
-
-        showMessage(
-            "Password must be at least 6 characters.",
-            "error"
-        );
-
-        return;
+      showMessage(
+        "registerMessage",
+        "Password must contain at least 6 characters.",
+        "error"
+      );
+      return;
     }
 
 
-    if (accountType === "organizer" && !location) {
-
-        showMessage(
-            "Please enter organizer location.",
-            "error"
-        );
-
-        return;
+    if (password !== confirmPassword) {
+      showMessage(
+        "registerMessage",
+        "Passwords do not match.",
+        "error"
+      );
+      return;
     }
 
 
-    /*
-      Store registration information temporarily
-      until OTP verification is completed.
-    */
+    if (userType === "organizer") {
 
-    localStorage.setItem(
-        "showMitraRegistration",
-        JSON.stringify({
-            accountType: accountType,
-            fullName: fullName,
-            email: email,
-            phone: phone,
-            password: password,
-            gstNumber: gstNumber,
-            location: location
-        })
-    );
-
-
-    const { error } =
-        await supabaseClient.auth.signInWithOtp({
-            email: email,
-            options: {
-                shouldCreateUser: true
-            }
-        });
-
-
-    if (error) {
-
+      if (!businessName) {
         showMessage(
-            error.message,
-            "error"
+          "registerMessage",
+          "Please enter your business / organizer name.",
+          "error"
         );
-
         return;
+      }
+
+      if (!location) {
+        showMessage(
+          "registerMessage",
+          "Please enter your location.",
+          "error"
+        );
+        return;
+      }
+
     }
 
 
-    document
-        .getElementById("registerSection")
-        .classList.add("hidden");
-
-    document
-        .getElementById("otpSection")
-        .classList.remove("hidden");
+    registrationData = {
+      userType,
+      fullName,
+      email,
+      phone,
+      password,
+      businessName,
+      location,
+      gstNumber
+    };
 
 
     showMessage(
-        "OTP sent to your email.",
-        "success"
+      "registerMessage",
+      "Sending OTP...",
+      "success"
     );
-}
 
 
-/* ==============================
-   VERIFY OTP
-   ============================== */
+    try {
 
-async function verifyOTP() {
+      const { error } =
+        await supabaseClient.auth.signInWithOtp({
 
-    const email =
-        document.getElementById("registerEmail").value.trim();
+          email: email,
+
+          options: {
+            shouldCreateUser: true
+          }
+
+        });
+
+
+      if (error) {
+
+        console.error("OTP ERROR:", error);
+
+        showMessage(
+          "registerMessage",
+          error.message,
+          "error"
+        );
+
+        return;
+      }
+
+
+      document
+        .getElementById("registerForm")
+        .classList.remove("active");
+
+      document
+        .getElementById("otpForm")
+        .classList.add("active");
+
+
+      showMessage(
+        "otpMessage",
+        "OTP sent successfully. Check your email.",
+        "success"
+      );
+
+    }
+
+    catch (error) {
+
+      console.error(error);
+
+      showMessage(
+        "registerMessage",
+        "Unable to connect to Show Mitra authentication.",
+        "error"
+      );
+
+    }
+
+  }
+
+
+  /* =========================================
+     VERIFY OTP
+     ========================================= */
+
+  async function verifyOTP() {
+
+    if (!registrationData) {
+
+      showMessage(
+        "otpMessage",
+        "Registration information was lost. Please register again.",
+        "error"
+      );
+
+      return;
+    }
+
 
     const otp =
-        document.getElementById("otpCode").value.trim();
+      document.getElementById("otpCode").value.trim();
 
 
-    if (!otp) {
+    if (!otp || otp.length !== 6) {
 
-        showMessage(
-            "Please enter the OTP.",
-            "error"
-        );
+      showMessage(
+        "otpMessage",
+        "Please enter the 6-digit OTP.",
+        "error"
+      );
 
-        return;
+      return;
     }
-
-
-    const { data, error } =
-        await supabaseClient.auth.verifyOtp({
-            email: email,
-            token: otp,
-            type: "email"
-        });
-
-
-    if (error) {
-
-        showMessage(
-            error.message,
-            "error"
-        );
-
-        return;
-    }
-
-
-    const registration =
-        JSON.parse(
-            localStorage.getItem(
-                "showMitraRegistration"
-            )
-        );
-
-
-    if (!registration) {
-
-        showMessage(
-            "Registration information was not found.",
-            "error"
-        );
-
-        return;
-    }
-
-
-    /*
-      Set the password after OTP verification.
-    */
-
-    const { error: passwordError } =
-        await supabaseClient.auth.updateUser({
-            password: registration.password
-        });
-
-
-    if (passwordError) {
-
-        showMessage(
-            passwordError.message,
-            "error"
-        );
-
-        return;
-    }
-
-
-    /*
-      Create the user's profile.
-    */
-
-    const { error: profileError } =
-        await supabaseClient
-        .from("profiles")
-        .insert({
-
-            id: data.user.id,
-
-            full_name:
-                registration.fullName,
-
-            email:
-                registration.email,
-
-            phone:
-                registration.phone,
-
-            user_type:
-                registration.accountType,
-
-            gst_number:
-                registration.gstNumber || null,
-
-            location:
-                registration.location || null
-        });
-
-
-    if (profileError) {
-
-        showMessage(
-            "Account created, but profile could not be saved: "
-            + profileError.message,
-            "error"
-        );
-
-        return;
-    }
-
-
-    localStorage.removeItem(
-        "showMitraRegistration"
-    );
 
 
     showMessage(
-        "Registration successful! Welcome to Show Mitra.",
-        "success"
+      "otpMessage",
+      "Verifying OTP...",
+      "success"
     );
 
 
-    setTimeout(() => {
+    try {
 
-        window.location.href =
-            "index.html";
+      const { data, error } =
+        await supabaseClient.auth.verifyOtp({
 
-    }, 1500);
-}
+          email: registrationData.email,
+
+          token: otp,
+
+          type: "email"
+
+        });
 
 
-/* ==============================
-   FORGOT PASSWORD
-   ============================== */
+      if (error) {
 
-async function sendResetEmail() {
+        console.error("VERIFY ERROR:", error);
+
+        showMessage(
+          "otpMessage",
+          error.message,
+          "error"
+        );
+
+        return;
+      }
+
+
+      if (!data.user) {
+
+        showMessage(
+          "otpMessage",
+          "User account could not be created.",
+          "error"
+        );
+
+        return;
+      }
+
+
+      /* Set password */
+
+      const { error: passwordError } =
+        await supabaseClient.auth.updateUser({
+
+          password: registrationData.password
+
+        });
+
+
+      if (passwordError) {
+
+        console.error(passwordError);
+
+        showMessage(
+          "otpMessage",
+          passwordError.message,
+          "error"
+        );
+
+        return;
+      }
+
+
+      /* Create profile */
+
+      const profile = {
+
+        id: data.user.id,
+
+        full_name:
+          registrationData.fullName,
+
+        email:
+          registrationData.email,
+
+        phone:
+          registrationData.phone,
+
+        user_type:
+          registrationData.userType,
+
+        gst_number:
+          registrationData.gstNumber || null,
+
+        location:
+          registrationData.location || null
+
+      };
+
+
+      const { error: profileError } =
+        await supabaseClient
+          .from("profiles")
+          .insert([profile]);
+
+
+      if (profileError) {
+
+        console.error("PROFILE ERROR:", profileError);
+
+        showMessage(
+          "otpMessage",
+          "Account created, but profile setup failed: " +
+          profileError.message,
+          "error"
+        );
+
+        return;
+      }
+
+
+      showMessage(
+        "otpMessage",
+        "Registration successful! Redirecting...",
+        "success"
+      );
+
+
+      setTimeout(() => {
+
+        window.location.href = "index.html";
+
+      }, 1500);
+
+    }
+
+    catch (error) {
+
+      console.error(error);
+
+      showMessage(
+        "otpMessage",
+        "Verification failed. Please try again.",
+        "error"
+      );
+
+    }
+
+  }
+
+
+  /* =========================================
+     SEND OTP AGAIN
+     ========================================= */
+
+  async function sendOTPAgain() {
+
+    if (!registrationData) {
+
+      showMessage(
+        "otpMessage",
+        "Please start registration again.",
+        "error"
+      );
+
+      return;
+    }
+
+
+    showMessage(
+      "otpMessage",
+      "Sending new OTP...",
+      "success"
+    );
+
+
+    try {
+
+      const { error } =
+        await supabaseClient.auth.signInWithOtp({
+
+          email: registrationData.email,
+
+          options: {
+            shouldCreateUser: true
+          }
+
+        });
+
+
+      if (error) {
+
+        showMessage(
+          "otpMessage",
+          error.message,
+          "error"
+        );
+
+        return;
+      }
+
+
+      showMessage(
+        "otpMessage",
+        "New OTP sent. Please check your email.",
+        "success"
+      );
+
+    }
+
+    catch (error) {
+
+      showMessage(
+        "otpMessage",
+        "Failed to send OTP.",
+        "error"
+      );
+
+    }
+
+  }
+
+
+  /* =========================================
+     LOGIN
+     ========================================= */
+
+  async function loginUser() {
 
     const email =
-        document.getElementById("resetEmail").value.trim();
+      document.getElementById("loginEmail").value.trim();
+
+    const password =
+      document.getElementById("loginPassword").value;
+
+
+    if (!email || !password) {
+
+      showMessage(
+        "loginMessage",
+        "Please enter email and password.",
+        "error"
+      );
+
+      return;
+    }
+
+
+    showMessage(
+      "loginMessage",
+      "Logging in...",
+      "success"
+    );
+
+
+    try {
+
+      const { data, error } =
+        await supabaseClient.auth.signInWithPassword({
+
+          email,
+          password
+
+        });
+
+
+      if (error) {
+
+        console.error("LOGIN ERROR:", error);
+
+        showMessage(
+          "loginMessage",
+          error.message,
+          "error"
+        );
+
+        return;
+      }
+
+
+      if (!data.user) {
+
+        showMessage(
+          "loginMessage",
+          "Login failed.",
+          "error"
+        );
+
+        return;
+      }
+
+
+      showMessage(
+        "loginMessage",
+        "Login successful! Redirecting...",
+        "success"
+      );
+
+
+      setTimeout(() => {
+
+        window.location.href = "index.html";
+
+      }, 1000);
+
+    }
+
+    catch (error) {
+
+      console.error(error);
+
+      showMessage(
+        "loginMessage",
+        "Unable to connect to Show Mitra.",
+        "error"
+      );
+
+    }
+
+  }
+
+
+  /* =========================================
+     FORGOT PASSWORD
+     ========================================= */
+
+  async function forgotPassword() {
+
+    const email =
+      document.getElementById("loginEmail").value.trim();
 
 
     if (!email) {
 
-        showMessage(
-            "Please enter your email address.",
-            "error"
-        );
+      showMessage(
+        "loginMessage",
+        "Enter your email first.",
+        "error"
+      );
 
-        return;
-    }
-
-
-    const { error } =
-        await supabaseClient.auth.resetPasswordForEmail(
-            email,
-            {
-                redirectTo:
-                    window.location.origin +
-                    "/login.html"
-            }
-        );
-
-
-    if (error) {
-
-        showMessage(
-            error.message,
-            "error"
-        );
-
-        return;
+      return;
     }
 
 
     showMessage(
-        "Password reset link sent to your email.",
-        "success"
+      "loginMessage",
+      "Sending password reset email...",
+      "success"
     );
-}
+
+
+    try {
+
+      const { error } =
+        await supabaseClient.auth.resetPasswordForEmail(
+
+          email,
+
+          {
+            redirectTo:
+              window.location.origin + "/login.html"
+          }
+
+        );
+
+
+      if (error) {
+
+        console.error(error);
+
+        showMessage(
+          "loginMessage",
+          error.message,
+          "error"
+        );
+
+        return;
+      }
+
+
+      showMessage(
+        "loginMessage",
+        "Password reset email sent. Check your inbox.",
+        "success"
+      );
+
+    }
+
+    catch (error) {
+
+      console.error(error);
+
+      showMessage(
+        "loginMessage",
+        "Failed to send password reset email.",
+        "error"
+      );
+
+    }
+
+  }
 
 </script>
 
