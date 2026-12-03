@@ -1,14 +1,718 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Movie — Show Mitra</title><style>
-*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#070a10;color:#fff}a{text-decoration:none;color:inherit}
-header{height:70px;background:#0c111a;border-bottom:1px solid #202938;display:flex;align-items:center;justify-content:space-between;padding:0 6%;position:sticky;top:0;z-index:5}
-.logo{font-size:25px;font-weight:900;color:#ff315c}.nav{display:flex;gap:20px;align-items:center}.nav a{color:#bdc5d2}.btn{background:#ff315c!important;color:#fff!important;padding:10px 15px;border-radius:8px}
-.wrap{width:90%;max-width:1150px;margin:auto}.hero{padding:70px 0}.hero h1{font-size:clamp(40px,6vw,68px);margin:0 0 15px}.pink{color:#ff315c}.muted{color:#929daf}.search{display:flex;gap:10px;max-width:700px;margin-top:25px}.search input{flex:1;padding:15px;background:#101621;border:1px solid #30394a;color:#fff;border-radius:9px}.search button,.book,.pay{background:#ff315c;color:#fff;border:0;border-radius:9px;padding:12px 20px;font-weight:bold}
-.section{padding:25px 0 55px}.head{display:flex;justify-content:space-between;align-items:center}.head a{color:#ff315c}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:20px}.card{background:#101621;border:1px solid #202a39;border-radius:14px;overflow:hidden}.card:hover{border-color:#ff315c}.poster{height:270px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:25px;font-weight:900}.p1{background:linear-gradient(135deg,#64233b,#171a29)}.p2{background:linear-gradient(135deg,#164c72,#121826)}.p3{background:linear-gradient(135deg,#49316c,#171827)}.p4{background:linear-gradient(135deg,#6c4a1e,#171820)}.p5{background:linear-gradient(135deg,#215c46,#111b20)}.p6{background:linear-gradient(135deg,#633023,#151820)}.info{padding:16px}.info h3{margin:0 0 7px}.info p{font-size:13px;color:#929daf}.book{display:block;text-align:center;margin-top:12px}
-.panel{background:#101621;border:1px solid #202a39;border-radius:14px;padding:22px;margin:18px 0}.movie{display:grid;grid-template-columns:300px 1fr;gap:30px;padding:45px 0}.bigposter{height:410px;border-radius:14px;background:linear-gradient(135deg,#64233b,#171a29);display:flex;align-items:center;justify-content:center;text-align:center;font-size:30px;font-weight:900}.times{display:flex;flex-wrap:wrap;gap:10px}.time{border:1px solid #ff315c;padding:11px 15px;border-radius:8px}.time:hover{background:#ff315c}.seats{text-align:center}.screen{background:#ddd;color:#111;padding:8px;margin:30px auto;width:75%;border-radius:50% 50% 8px 8px}.row{display:flex;justify-content:center;gap:6px;margin:7px}.seat{width:30px;height:30px;background:#172130;border:1px solid #3b4a61;color:#fff;border-radius:5px}.seat.sel{background:#ff315c;border-color:#ff315c}.seat.sold{background:#555;border-color:#555}.summary{max-width:650px;margin:30px auto}.line{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid #252f3e;color:#aeb7c5}.line b{color:#fff}label{display:block;margin:14px 0 7px}input{width:100%;padding:13px;background:#070a10;color:#fff;border:1px solid #303a4b;border-radius:8px}
-footer{text-align:center;border-top:1px solid #202938;color:#748094;padding:28px;margin-top:20px}
-@media(max-width:850px){.grid{grid-template-columns:repeat(2,1fr)}}@media(max-width:650px){header{height:auto;padding:18px 5%;flex-direction:column;gap:14px}.nav{flex-wrap:wrap;justify-content:center}.grid{grid-template-columns:1fr}.movie{grid-template-columns:1fr}.bigposter{height:300px}.search{flex-direction:column}.search button{padding:14px}}
-</style></head><body>
-<header><a class="logo" href="index.html">SHOW MITRA</a><nav class="nav"><a href="index.html">Home</a><a href="movies.html">Movies</a><a href="events.html">Events</a></nav></header><main class="wrap"><section class="movie"><div class="bigposter" id="poster"></div><div><h1 id="title"></h1><p class="muted" id="meta"></p><p class="muted">Select your theatre and showtime.</p>
-<div class="panel"><h2>Show Mitra Cinemas — Bengaluru</h2><p class="muted">Premium Screen • Dolby Atmos</p><div class="times"><a class="time" data-t="10:00 AM">10:00 AM</a><a class="time" data-t="1:30 PM">1:30 PM</a><a class="time" data-t="4:30 PM">4:30 PM</a><a class="time" data-t="7:30 PM">7:30 PM</a><a class="time" data-t="10:30 PM">10:30 PM</a></div></div>
-<div class="panel"><h2>Show Mitra Multiplex — Bengaluru</h2><p class="muted">IMAX • 4K Projection</p><div class="times"><a class="time" data-t="11:00 AM">11:00 AM</a><a class="time" data-t="2:00 PM">2:00 PM</a><a class="time" data-t="6:00 PM">6:00 PM</a><a class="time" data-t="9:30 PM">9:30 PM</a></div></div></div></section></main>
-<script>const D={kantara:['Kantara: A Legend','Kannada • Action • Drama','KANTARA<br>A LEGEND'],coolie:['Coolie','Tamil • Action • Thriller','COOLIE'],interstellar:['Interstellar','English • Sci-Fi • Adventure','INTERSTELLAR'],kingdom:['Kingdom','Telugu • Action • Drama','KINGDOM'],kgf2:['KGF Chapter 2','Kannada • Action • Drama','KGF<br>CHAPTER 2'],leo:['Leo','Tamil • Action • Thriller','LEO']};let k=new URLSearchParams(location.search).get('movie')||'kantara',d=D[k]||D.kantara;title.textContent=d[0];meta.textContent=d[1];poster.innerHTML=d[2];document.querySelectorAll('.time').forEach(x=>x.href='booking.html?movie='+k+'&time='+encodeURIComponent(x.dataset.t))</script></body></html>
+```html
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+
+<title>Movie — Show Mitra</title>
+
+<style>
+*{
+  box-sizing:border-box;
+  margin:0;
+  padding:0;
+}
+
+body{
+  font-family:Arial,Helvetica,sans-serif;
+  background:#070a10;
+  color:#fff;
+}
+
+a{
+  text-decoration:none;
+  color:inherit;
+}
+
+header{
+  height:70px;
+  background:#0c111a;
+  border-bottom:1px solid #202938;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 6%;
+  position:sticky;
+  top:0;
+  z-index:10;
+}
+
+.logo{
+  font-size:25px;
+  font-weight:900;
+  color:#ff315c;
+}
+
+.nav{
+  display:flex;
+  gap:20px;
+  align-items:center;
+}
+
+.nav a{
+  color:#bdc5d2;
+}
+
+.nav a:hover{
+  color:#ff315c;
+}
+
+.login{
+  background:#ff315c;
+  color:#fff!important;
+  padding:10px 15px;
+  border-radius:8px;
+}
+
+.wrap{
+  width:90%;
+  max-width:1150px;
+  margin:auto;
+}
+
+/* MOVIE HERO */
+
+.movie{
+  display:grid;
+  grid-template-columns:300px 1fr;
+  gap:35px;
+  padding:55px 0 35px;
+}
+
+.bigposter{
+  height:430px;
+  border-radius:16px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  padding:25px;
+  font-size:32px;
+  font-weight:900;
+  line-height:1.1;
+  background:linear-gradient(135deg,#64233b,#171a29);
+  border:1px solid #30394a;
+}
+
+.movie-info{
+  padding-top:10px;
+}
+
+.badge{
+  display:inline-block;
+  color:#ff315c;
+  border:1px solid #ff315c;
+  border-radius:20px;
+  padding:7px 12px;
+  font-size:12px;
+  margin-bottom:15px;
+}
+
+h1{
+  font-size:clamp(40px,6vw,65px);
+  margin-bottom:12px;
+}
+
+.meta{
+  color:#aeb7c5;
+  font-size:16px;
+  line-height:1.7;
+}
+
+.description{
+  color:#8f99a8;
+  line-height:1.7;
+  max-width:700px;
+  margin-top:20px;
+}
+
+/* DATE */
+
+.section{
+  padding:25px 0 50px;
+}
+
+.section h2{
+  margin-bottom:18px;
+}
+
+.dates{
+  display:flex;
+  gap:10px;
+  overflow-x:auto;
+  padding-bottom:8px;
+}
+
+.date{
+  min-width:90px;
+  padding:13px 12px;
+  border:1px solid #30394a;
+  border-radius:10px;
+  text-align:center;
+  background:#101621;
+  cursor:pointer;
+}
+
+.date strong{
+  display:block;
+  font-size:18px;
+}
+
+.date span{
+  display:block;
+  color:#929daf;
+  font-size:12px;
+  margin-top:4px;
+}
+
+.date.active{
+  background:#ff315c;
+  border-color:#ff315c;
+}
+
+.date.active span{
+  color:#fff;
+}
+
+/* THEATRES */
+
+.theatre{
+  background:#101621;
+  border:1px solid #202a39;
+  border-radius:14px;
+  padding:22px;
+  margin-bottom:18px;
+}
+
+.theatre:hover{
+  border-color:#ff315c;
+}
+
+.theatre-top{
+  display:flex;
+  justify-content:space-between;
+  gap:20px;
+  align-items:flex-start;
+}
+
+.theatre h3{
+  font-size:20px;
+  margin-bottom:7px;
+}
+
+.location{
+  color:#929daf;
+  font-size:13px;
+}
+
+.format{
+  color:#ff315c;
+  font-size:12px;
+  margin-top:8px;
+}
+
+.times{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  margin-top:20px;
+}
+
+.time{
+  border:1px solid #ff315c;
+  color:#fff;
+  padding:11px 16px;
+  border-radius:8px;
+  font-size:14px;
+  transition:.2s;
+}
+
+.time:hover{
+  background:#ff315c;
+  transform:translateY(-2px);
+}
+
+.price{
+  color:#929daf;
+  font-size:12px;
+  margin-top:15px;
+}
+
+/* FOOTER */
+
+footer{
+  text-align:center;
+  border-top:1px solid #202938;
+  color:#748094;
+  padding:30px;
+  margin-top:30px;
+}
+
+/* MOBILE */
+
+@media(max-width:700px){
+
+  header{
+    height:auto;
+    padding:18px 5%;
+    flex-direction:column;
+    gap:14px;
+  }
+
+  .nav{
+    flex-wrap:wrap;
+    justify-content:center;
+  }
+
+  .movie{
+    grid-template-columns:1fr;
+  }
+
+  .bigposter{
+    height:330px;
+  }
+
+  .theatre-top{
+    flex-direction:column;
+  }
+
+}
+</style>
+</head>
+
+<body>
+
+<header>
+
+  <a class="logo" href="index.html">
+    SHOW MITRA
+  </a>
+
+  <nav class="nav">
+    <a href="index.html">Home</a>
+    <a href="movies.html">Movies</a>
+    <a href="events.html">Events</a>
+    <a href="theatres.html">Theatres</a>
+    <a href="offers.html">Offers</a>
+  </nav>
+
+  <a class="login" href="login.html">
+    Login
+  </a>
+
+</header>
+
+
+<main class="wrap">
+
+<!-- MOVIE INFORMATION -->
+
+<section class="movie">
+
+  <div class="bigposter" id="poster">
+    MOVIE
+  </div>
+
+  <div class="movie-info">
+
+    <span class="badge">
+      NOW SHOWING
+    </span>
+
+    <h1 id="title">
+      Loading...
+    </h1>
+
+    <p class="meta" id="meta"></p>
+
+    <p class="description" id="description"></p>
+
+  </div>
+
+</section>
+
+
+<!-- DATE SELECTION -->
+
+<section class="section">
+
+  <h2>Select Date</h2>
+
+  <div class="dates">
+
+    <div class="date active" data-date="today">
+      <strong id="day1">Today</strong>
+      <span id="date1"></span>
+    </div>
+
+    <div class="date" data-date="tomorrow">
+      <strong id="day2">Tomorrow</strong>
+      <span id="date2"></span>
+    </div>
+
+    <div class="date" data-date="day3">
+      <strong id="day3">Day 3</strong>
+      <span id="date3"></span>
+    </div>
+
+    <div class="date" data-date="day4">
+      <strong id="day4">Day 4</strong>
+      <span id="date4"></span>
+    </div>
+
+    <div class="date" data-date="day5">
+      <strong id="day5">Day 5</strong>
+      <span id="date5"></span>
+    </div>
+
+  </div>
+
+</section>
+
+
+<!-- SHOWTIMES -->
+
+<section class="section">
+
+  <h2>Choose Theatre & Showtime</h2>
+
+
+  <div class="theatre">
+
+    <div class="theatre-top">
+
+      <div>
+
+        <h3>
+          Show Mitra Cinemas
+        </h3>
+
+        <div class="location">
+          Bengaluru
+        </div>
+
+        <div class="format">
+          Premium Screen • Dolby Atmos
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div class="times">
+
+      <a class="time" data-t="10:00 AM">
+        10:00 AM
+      </a>
+
+      <a class="time" data-t="1:30 PM">
+        1:30 PM
+      </a>
+
+      <a class="time" data-t="4:30 PM">
+        4:30 PM
+      </a>
+
+      <a class="time" data-t="7:30 PM">
+        7:30 PM
+      </a>
+
+      <a class="time" data-t="10:30 PM">
+        10:30 PM
+      </a>
+
+    </div>
+
+    <div class="price">
+      Ticket price from ₹180
+    </div>
+
+  </div>
+
+
+  <div class="theatre">
+
+    <div class="theatre-top">
+
+      <div>
+
+        <h3>
+          Show Mitra Multiplex
+        </h3>
+
+        <div class="location">
+          Bengaluru
+        </div>
+
+        <div class="format">
+          IMAX • 4K Projection
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div class="times">
+
+      <a class="time" data-t="11:00 AM">
+        11:00 AM
+      </a>
+
+      <a class="time" data-t="2:00 PM">
+        2:00 PM
+      </a>
+
+      <a class="time" data-t="6:00 PM">
+        6:00 PM
+      </a>
+
+      <a class="time" data-t="9:30 PM">
+        9:30 PM
+      </a>
+
+    </div>
+
+    <div class="price">
+      Ticket price from ₹250
+    </div>
+
+  </div>
+
+
+  <div class="theatre">
+
+    <div class="theatre-top">
+
+      <div>
+
+        <h3>
+          Show Mitra PVR Partner
+        </h3>
+
+        <div class="location">
+          Bengaluru
+        </div>
+
+        <div class="format">
+          4K • Recliner • Premium
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div class="times">
+
+      <a class="time" data-t="12:15 PM">
+        12:15 PM
+      </a>
+
+      <a class="time" data-t="3:45 PM">
+        3:45 PM
+      </a>
+
+      <a class="time" data-t="7:00 PM">
+        7:00 PM
+      </a>
+
+      <a class="time" data-t="10:00 PM">
+        10:00 PM
+      </a>
+
+    </div>
+
+    <div class="price">
+      Ticket price from ₹220
+    </div>
+
+  </div>
+
+</section>
+
+</main>
+
+
+<footer>
+  © 2026 Show Mitra • Movies • Events • Tickets
+</footer>
+
+
+<script>
+
+const movies = {
+
+  kantara:{
+    title:"Kantara: A Legend",
+    meta:"Kannada • Action • Drama",
+    poster:"KANTARA<br>A LEGEND",
+    description:"Experience the story, action and atmosphere of Kantara on the big screen."
+  },
+
+  coolie:{
+    title:"Coolie",
+    meta:"Tamil • Action • Thriller",
+    poster:"COOLIE",
+    description:"Book your tickets for Coolie and experience the action on the big screen."
+  },
+
+  interstellar:{
+    title:"Interstellar",
+    meta:"English • Sci-Fi • Adventure",
+    poster:"INTERSTELLAR",
+    description:"Travel beyond the stars and experience Interstellar on the big screen."
+  },
+
+  kingdom:{
+    title:"Kingdom",
+    meta:"Telugu • Action • Drama",
+    poster:"KINGDOM",
+    description:"Experience Kingdom in theatres with Show Mitra."
+  },
+
+  kgf2:{
+    title:"KGF Chapter 2",
+    meta:"Kannada • Action • Drama",
+    poster:"KGF<br>CHAPTER 2",
+    description:"Rocky returns. Book your theatre experience with Show Mitra."
+  },
+
+  leo:{
+    title:"Leo",
+    meta:"Tamil • Action • Thriller",
+    poster:"LEO",
+    description:"Book your seats and enjoy Leo on the big screen."
+  }
+
+};
+
+
+/* GET MOVIE */
+
+const params =
+  new URLSearchParams(location.search);
+
+const movieKey =
+  params.get("movie") || "kantara";
+
+const movie =
+  movies[movieKey] || movies.kantara;
+
+
+/* DISPLAY MOVIE */
+
+document.getElementById("title")
+  .textContent = movie.title;
+
+document.getElementById("meta")
+  .textContent = movie.meta;
+
+document.getElementById("poster")
+  .innerHTML = movie.poster;
+
+document.getElementById("description")
+  .textContent = movie.description;
+
+
+/* DATE SETUP */
+
+const today = new Date();
+
+const dates = [];
+
+for(let i=0;i<5;i++){
+
+  const d = new Date(today);
+
+  d.setDate(today.getDate()+i);
+
+  dates.push(d);
+
+}
+
+const dateFormat = {
+  day:"numeric",
+  month:"short"
+};
+
+document.getElementById("date1")
+  .textContent =
+  dates[0].toLocaleDateString("en-IN",dateFormat);
+
+document.getElementById("date2")
+  .textContent =
+  dates[1].toLocaleDateString("en-IN",dateFormat);
+
+document.getElementById("date3")
+  .textContent =
+  dates[2].toLocaleDateString("en-IN",dateFormat);
+
+document.getElementById("date4")
+  .textContent =
+  dates[3].toLocaleDateString("en-IN",dateFormat);
+
+document.getElementById("date5")
+  .textContent =
+  dates[4].toLocaleDateString("en-IN",dateFormat);
+
+
+/* DATE SELECTION */
+
+let selectedDate =
+  dates[0].toISOString().split("T")[0];
+
+document.querySelectorAll(".date")
+.forEach(button => {
+
+  button.addEventListener("click",function(){
+
+    document.querySelectorAll(".date")
+      .forEach(x => x.classList.remove("active"));
+
+    this.classList.add("active");
+
+    const index =
+      [...document.querySelectorAll(".date")]
+      .indexOf(this);
+
+    selectedDate =
+      dates[index].toISOString().split("T")[0];
+
+  });
+
+});
+
+
+/* SHOWTIME LINKS */
+
+document.querySelectorAll(".time")
+.forEach(button => {
+
+  button.addEventListener("click",function(){
+
+    const time =
+      this.dataset.t;
+
+    const url =
+      "booking.html" +
+      "?movie=" +
+      encodeURIComponent(movieKey) +
+      "&time=" +
+      encodeURIComponent(time) +
+      "&date=" +
+      encodeURIComponent(selectedDate);
+
+    window.location.href = url;
+
+  });
+
+});
+
+</script>
+
+</body>
+</html>
+```
