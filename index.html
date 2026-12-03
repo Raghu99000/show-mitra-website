@@ -3,45 +3,582 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Show Mitra — Book the show</title>
+
+<title>Show Mitra — Book the Show</title>
+
 <style>
-*{box-sizing:border-box}body{margin:0;background:#08090d;color:#f7f7fa;font-family:Arial,Helvetica,sans-serif}
-header{height:70px;border-bottom:1px solid #20232d;display:flex;align-items:center;padding:0 6%;justify-content:space-between}
-.logo{font-size:25px;font-weight:800}.logo span{color:#ff2864}nav a{color:#c9cbd4;text-decoration:none;margin:0 12px;font-size:14px}.btn{background:#ff2864;color:#fff;border:0;border-radius:10px;padding:12px 18px;font-weight:700;text-decoration:none;display:inline-block}
-.hero{padding:80px 6% 60px;display:grid;grid-template-columns:1.2fr .8fr;gap:40px;max-width:1250px;margin:auto}
-.tag{color:#ff2864;font-size:13px;font-weight:800;letter-spacing:2px}.hero h1{font-size:64px;line-height:.98;margin:18px 0}.hero h1 span{color:#ff2864}.hero p{color:#aeb2c0;font-size:17px;line-height:1.7;max-width:700px}
-.search{display:flex;gap:10px;margin-top:30px}.search input{flex:1;background:#131620;border:1px solid #303544;color:#fff;border-radius:12px;padding:16px;font-size:15px}
-.visual{border:1px solid #303544;border-radius:25px;background:linear-gradient(145deg,#171b29,#0d0f16);min-height:300px;display:flex;align-items:center;justify-content:center;font-size:80px}
-section{padding:25px 6%;max-width:1250px;margin:auto}section h2{font-size:28px}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}.card{background:#141722;border:1px solid #292d39;border-radius:16px;overflow:hidden}.poster{height:210px;background:linear-gradient(135deg,#252b3b,#11131b);display:flex;align-items:center;justify-content:center;font-size:45px}.card div:last-child{padding:15px}.card h3{margin:0 0 7px}.muted{color:#969bab;font-size:13px}
-footer{margin-top:60px;padding:30px 6%;border-top:1px solid #20232d;color:#777d8e}
-@media(max-width:800px){nav{display:none}.hero{grid-template-columns:1fr;padding-top:55px}.hero h1{font-size:48px}.visual{min-height:220px}.cards{grid-template-columns:repeat(2,1fr)}}
+*{
+  box-sizing:border-box;
+  margin:0;
+  padding:0;
+}
+
+body{
+  background:#08090d;
+  color:#f7f7fa;
+  font-family:Arial,Helvetica,sans-serif;
+}
+
+a{
+  text-decoration:none;
+  color:inherit;
+}
+
+header{
+  height:70px;
+  border-bottom:1px solid #20232d;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 6%;
+  position:sticky;
+  top:0;
+  z-index:10;
+  background:#08090d;
+}
+
+.logo{
+  font-size:25px;
+  font-weight:900;
+}
+
+.logo span{
+  color:#ff2864;
+}
+
+nav{
+  display:flex;
+  gap:22px;
+  align-items:center;
+}
+
+nav a{
+  color:#c9cbd4;
+  font-size:14px;
+}
+
+nav a:hover{
+  color:#ff2864;
+}
+
+.btn{
+  background:#ff2864;
+  color:#fff;
+  border:0;
+  border-radius:10px;
+  padding:12px 18px;
+  font-weight:700;
+  display:inline-block;
+  cursor:pointer;
+}
+
+main{
+  max-width:1250px;
+  margin:auto;
+}
+
+.hero{
+  padding:80px 6% 60px;
+  display:grid;
+  grid-template-columns:1.2fr .8fr;
+  gap:40px;
+  align-items:center;
+}
+
+.tag{
+  color:#ff2864;
+  font-size:13px;
+  font-weight:800;
+  letter-spacing:2px;
+}
+
+.hero h1{
+  font-size:64px;
+  line-height:.98;
+  margin:18px 0;
+}
+
+.hero h1 span{
+  color:#ff2864;
+}
+
+.hero p{
+  color:#aeb2c0;
+  font-size:17px;
+  line-height:1.7;
+  max-width:700px;
+}
+
+.search{
+  display:flex;
+  gap:10px;
+  margin-top:30px;
+}
+
+.search input{
+  flex:1;
+  background:#131620;
+  border:1px solid #303544;
+  color:#fff;
+  border-radius:12px;
+  padding:16px;
+  font-size:15px;
+}
+
+.visual{
+  min-height:300px;
+  border:1px solid #303544;
+  border-radius:25px;
+  background:linear-gradient(145deg,#171b29,#0d0f16);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:80px;
+}
+
+section{
+  padding:30px 6%;
+}
+
+section h2{
+  font-size:28px;
+  margin-bottom:20px;
+}
+
+.cards{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:18px;
+}
+
+.card{
+  background:#141722;
+  border:1px solid #292d39;
+  border-radius:16px;
+  overflow:hidden;
+  transition:.2s;
+}
+
+.card:hover{
+  border-color:#ff2864;
+  transform:translateY(-3px);
+}
+
+.poster{
+  height:210px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:45px;
+  background:linear-gradient(135deg,#252b3b,#11131b);
+}
+
+.card-content{
+  padding:15px;
+}
+
+.card h3{
+  margin-bottom:7px;
+}
+
+.muted{
+  color:#969bab;
+  font-size:13px;
+}
+
+.book{
+  display:block;
+  margin-top:12px;
+  text-align:center;
+  background:#ff2864;
+  padding:10px;
+  border-radius:8px;
+  font-weight:bold;
+  font-size:14px;
+}
+
+.event-card .poster{
+  background:linear-gradient(135deg,#3b214d,#151722);
+}
+
+.theatre-card .poster{
+  background:linear-gradient(135deg,#203c4c,#11151d);
+}
+
+footer{
+  margin-top:60px;
+  padding:30px 6%;
+  border-top:1px solid #20232d;
+  color:#777d8e;
+  text-align:center;
+}
+
+@media(max-width:850px){
+
+  nav{
+    gap:10px;
+  }
+
+  nav a{
+    font-size:12px;
+  }
+
+  .hero{
+    grid-template-columns:1fr;
+    padding-top:55px;
+  }
+
+  .hero h1{
+    font-size:48px;
+  }
+
+  .visual{
+    min-height:220px;
+  }
+
+  .cards{
+    grid-template-columns:repeat(2,1fr);
+  }
+}
+
+@media(max-width:600px){
+
+  header{
+    height:auto;
+    padding:18px 5%;
+    flex-direction:column;
+    gap:15px;
+  }
+
+  nav{
+    flex-wrap:wrap;
+    justify-content:center;
+  }
+
+  .cards{
+    grid-template-columns:1fr;
+  }
+
+  .search{
+    flex-direction:column;
+  }
+}
 </style>
 </head>
+
 <body>
-<header><div class="logo">show<span>mitra</span></div><nav><a href="index.html">Movies</a><a href="index.html#events">Events</a><a href="index.html#theatres">Theatres</a><a href="membership.html">Membership</a></nav><a class="btn" href="login.html">Login</a></header>
+
+<header>
+
+  <a class="logo" href="index.html">
+    show<span>mitra</span>
+  </a>
+
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="movies.html">Movies</a>
+    <a href="events.html">Events</a>
+    <a href="theatres.html">Theatres</a>
+    <a href="offers.html">Offers</a>
+    <a href="membership.html">Membership</a>
+  </nav>
+
+  <a class="btn" href="login.html">Login</a>
+
+</header>
+
 <main>
+
+<!-- HERO -->
+
 <div class="hero">
-<div><div class="tag">YOUR ENTERTAINMENT BOOKING PLATFORM</div><h1>Book the show.<br><span>Make the moment.</span></h1><p>Discover movies, live events and unforgettable experiences. Search, choose your experience and book with Show Mitra.</p>
-<div class="search"><input id="search" placeholder="Search movies, events or theatres"><button class="btn" onclick="searchSite()">Search</button></div></div>
-<div class="visual">🎬 🎟️ 🎵</div>
+
+  <div>
+
+    <div class="tag">
+      YOUR ENTERTAINMENT BOOKING PLATFORM
+    </div>
+
+    <h1>
+      Book the show.<br>
+      <span>Make the moment.</span>
+    </h1>
+
+    <p>
+      Discover movies, live events and unforgettable experiences.
+      Search, choose your experience and book with Show Mitra.
+    </p>
+
+    <div class="search">
+
+      <input
+        id="search"
+        type="text"
+        placeholder="Search movies, events or theatres"
+      >
+
+      <button class="btn" onclick="searchSite()">
+        Search
+      </button>
+
+    </div>
+
+  </div>
+
+  <div class="visual">
+    🎬 🎟️ 🎵
+  </div>
+
 </div>
-<section><h2>Movies</h2><div class="cards">
-<div class="card"><div class="poster">🎬</div><div><h3>Kantara: A Legend</h3><div class="muted">Kannada • 2D</div></div></div>
-<div class="card"><div class="poster">🚀</div><div><h3>Interstellar</h3><div class="muted">English • IMAX</div></div></div>
-<div class="card"><div class="poster">👑</div><div><h3>Kingdom</h3><div class="muted">Action • 2D</div></div></div>
-<div class="card"><div class="poster">🎭</div><div><h3>Coolie</h3><div class="muted">Tamil • 2D</div></div></div>
-</div></section>
-<section id="events"><h2>Live Events</h2><div class="cards">
-<div class="card"><div class="poster">🎤</div><div><h3>Live Music Night</h3><div class="muted">Bengaluru • Concert</div></div></div>
-<div class="card"><div class="poster">🎧</div><div><h3>DJ Night</h3><div class="muted">Bengaluru • Music</div></div></div>
-</div></section>
-<section id="theatres"><h2>Popular Theatres</h2><div class="cards">
-<div class="card"><div class="poster">🏢</div><div><h3>Show Mitra Cinema</h3><div class="muted">Bengaluru</div></div></div>
-<div class="card"><div class="poster">🍿</div><div><h3>Premium Screens</h3><div class="muted">Bengaluru</div></div></div>
-</div></section>
+
+
+<!-- MOVIES -->
+
+<section>
+
+  <h2>Movies</h2>
+
+  <div class="cards">
+
+    <a class="card" href="movie.html?movie=kantara">
+
+      <div class="poster">
+        🎬
+      </div>
+
+      <div class="card-content">
+
+        <h3>Kantara: A Legend</h3>
+
+        <div class="muted">
+          Kannada • Action • Drama
+        </div>
+
+        <span class="book">
+          Book Tickets
+        </span>
+
+      </div>
+
+    </a>
+
+
+    <a class="card" href="movie.html?movie=coolie">
+
+      <div class="poster">
+        🎭
+      </div>
+
+      <div class="card-content">
+
+        <h3>Coolie</h3>
+
+        <div class="muted">
+          Tamil • Action • Thriller
+        </div>
+
+        <span class="book">
+          Book Tickets
+        </span>
+
+      </div>
+
+    </a>
+
+
+    <a class="card" href="movie.html?movie=interstellar">
+
+      <div class="poster">
+        🚀
+      </div>
+
+      <div class="card-content">
+
+        <h3>Interstellar</h3>
+
+        <div class="muted">
+          English • Sci-Fi • Adventure
+        </div>
+
+        <span class="book">
+          Book Tickets
+        </span>
+
+      </div>
+
+    </a>
+
+
+    <a class="card" href="movie.html?movie=kingdom">
+
+      <div class="poster">
+        👑
+      </div>
+
+      <div class="card-content">
+
+        <h3>Kingdom</h3>
+
+        <div class="muted">
+          Telugu • Action • Drama
+        </div>
+
+        <span class="book">
+          Book Tickets
+        </span>
+
+      </div>
+
+    </a>
+
+  </div>
+
+</section>
+
+
+<!-- LIVE EVENTS -->
+
+<section id="events">
+
+  <h2>Live Events</h2>
+
+  <div class="cards">
+
+    <a class="card event-card" href="events.html">
+
+      <div class="poster">
+        🎤
+      </div>
+
+      <div class="card-content">
+
+        <h3>Live Music & Concerts</h3>
+
+        <div class="muted">
+          Bengaluru • Concerts
+        </div>
+
+        <span class="book">
+          Explore Events
+        </span>
+
+      </div>
+
+    </a>
+
+
+    <a class="card event-card" href="events.html">
+
+      <div class="poster">
+        🎧
+      </div>
+
+      <div class="card-content">
+
+        <h3>DJ Nights</h3>
+
+        <div class="muted">
+          Bengaluru • Music
+        </div>
+
+        <span class="book">
+          Explore Events
+        </span>
+
+      </div>
+
+    </a>
+
+  </div>
+
+</section>
+
+
+<!-- THEATRES -->
+
+<section id="theatres">
+
+  <h2>Popular Theatres</h2>
+
+  <div class="cards">
+
+    <a class="card theatre-card" href="theatres.html">
+
+      <div class="poster">
+        🏢
+      </div>
+
+      <div class="card-content">
+
+        <h3>Show Mitra Cinema</h3>
+
+        <div class="muted">
+          Bengaluru
+        </div>
+
+        <span class="book">
+          View Theatres
+        </span>
+
+      </div>
+
+    </a>
+
+
+    <a class="card theatre-card" href="theatres.html">
+
+      <div class="poster">
+        🍿
+      </div>
+
+      <div class="card-content">
+
+        <h3>Premium Screens</h3>
+
+        <div class="muted">
+          Bengaluru
+        </div>
+
+        <span class="book">
+          View Theatres
+        </span>
+
+      </div>
+
+    </a>
+
+  </div>
+
+</section>
+
 </main>
-<footer>© 2026 Show Mitra • Movies • Events • Tickets</footer>
+
+
+<footer>
+  © 2026 Show Mitra • Movies • Events • Tickets
+</footer>
+
+
 <script>
-function searchSite(){const q=document.getElementById('search').value.trim();if(q) alert('Search is ready for backend integration: '+q);else alert('Enter a movie, event or theatre.')}
+
+function searchSite(){
+
+  const q =
+    document.getElementById("search")
+    .value
+    .trim();
+
+  if(!q){
+    alert("Please enter a movie, event or theatre.");
+    return;
+  }
+
+  window.location.href =
+    "movies.html?search=" +
+    encodeURIComponent(q);
+}
+
 </script>
-</body></html>
+
+</body>
+</html>
