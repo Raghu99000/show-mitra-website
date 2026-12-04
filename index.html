@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="en">
 <head>
@@ -9,6 +10,77 @@
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:#08090d;color:#f7f7fa;font-family:Arial,Helvetica,sans-serif}
 a{text-decoration:none;color:inherit}
+button{font-family:inherit}
+
+/* WELCOME SCREEN */
+#welcomeScreen{
+min-height:100vh;
+background:#08090d;
+display:flex;
+align-items:center;
+justify-content:center;
+padding:20px;
+}
+
+.welcome-card{
+width:100%;
+max-width:650px;
+border:1px solid #292d39;
+border-radius:15px;
+padding:12px;
+text-align:center;
+background:#08090d;
+}
+
+.welcome-card h2{
+font-size:22px;
+margin:0 0 12px;
+}
+
+.welcome-image{
+width:100%;
+height:310px;
+object-fit:cover;
+border-radius:12px;
+display:block;
+background:#171b29;
+}
+
+.welcome-card h3{
+font-size:18px;
+margin:15px 0 10px;
+}
+
+.welcome-card p{
+font-size:14px;
+color:#c9cbd4;
+margin-bottom:12px;
+}
+
+.guest-button{
+width:100%;
+padding:17px;
+border:0;
+border-radius:9px;
+background:#ff2864;
+color:white;
+font-size:16px;
+font-weight:bold;
+cursor:pointer;
+transition:.2s;
+}
+
+.guest-button:hover{background:#e51c55}
+
+.welcome-note{
+font-size:12px!important;
+color:#aaa!important;
+margin-top:12px;
+margin-bottom:5px!important;
+}
+
+/* MAIN WEBSITE */
+#mainWebsite{display:none}
 
 header{
 height:70px;
@@ -179,6 +251,8 @@ padding-top:55px
 }
 
 @media(max-width:600px){
+.welcome-image{height:260px}
+.welcome-card h2{font-size:20px}
 header{
 height:auto;
 padding:18px 5%;
@@ -197,6 +271,39 @@ justify-content:center
 
 <body>
 
+<!-- WELCOME / GUEST SCREEN -->
+
+<div id="welcomeScreen">
+
+<div class="welcome-card">
+
+<h2>Welcome to ShowMitra</h2>
+
+<img
+class="welcome-image"
+src="https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1200&q=85"
+alt="Cinema auditorium">
+
+<h3>Enjoy. Explore. Experience.</h3>
+
+<p>Book your favourite movies and live events.</p>
+
+<button class="guest-button" onclick="enterGuest()">
+Continue as Guest
+</button>
+
+<p class="welcome-note">
+No mobile number • No OTP • No registration
+</p>
+
+</div>
+</div>
+
+
+<!-- MAIN SHOWMITRA WEBSITE -->
+
+<div id="mainWebsite">
+
 <header>
 
 <a class="logo" href="index.html">
@@ -212,7 +319,7 @@ show<span>mitra</span>
 <a href="membership.html">Membership</a>
 </nav>
 
-<a class="btn" href="login.html">Login as Guest</a>
+<a class="btn" href="login.html">Guest</a>
 
 </header>
 
@@ -263,90 +370,42 @@ Search
 <div class="cards">
 
 <a class="card" href="movie.html?movie=kantara">
-
 <div class="poster">🎬</div>
-
 <div class="card-content">
-
 <h3>Kantara: A Legend</h3>
-
-<div class="muted">
-Kannada • Action • Drama
+<div class="muted">Kannada • Action • Drama</div>
+<span class="book">Book Tickets</span>
 </div>
-
-<span class="book">
-Book Tickets
-</span>
-
-</div>
-
 </a>
-
 
 <a class="card" href="movie.html?movie=coolie">
-
 <div class="poster">🎭</div>
-
 <div class="card-content">
-
 <h3>Coolie</h3>
-
-<div class="muted">
-Tamil • Action • Thriller
+<div class="muted">Tamil • Action • Thriller</div>
+<span class="book">Book Tickets</span>
 </div>
-
-<span class="book">
-Book Tickets
-</span>
-
-</div>
-
 </a>
-
 
 <a class="card" href="movie.html?movie=interstellar">
-
 <div class="poster">🚀</div>
-
 <div class="card-content">
-
 <h3>Interstellar</h3>
-
-<div class="muted">
-English • Sci-Fi • Adventure
+<div class="muted">English • Sci-Fi • Adventure</div>
+<span class="book">Book Tickets</span>
 </div>
-
-<span class="book">
-Book Tickets
-</span>
-
-</div>
-
 </a>
-
 
 <a class="card" href="movie.html?movie=kingdom">
-
 <div class="poster">👑</div>
-
 <div class="card-content">
-
 <h3>Kingdom</h3>
-
-<div class="muted">
-Telugu • Action • Drama
+<div class="muted">Telugu • Action • Drama</div>
+<span class="book">Book Tickets</span>
 </div>
-
-<span class="book">
-Book Tickets
-</span>
-
-</div>
-
 </a>
 
 </div>
-
 </section>
 
 
@@ -357,48 +416,24 @@ Book Tickets
 <div class="cards">
 
 <a class="card event-card" href="events.html">
-
 <div class="poster">🎤</div>
-
 <div class="card-content">
-
 <h3>Live Music & Concerts</h3>
-
-<div class="muted">
-Bengaluru • Concerts
+<div class="muted">Bengaluru • Concerts</div>
+<span class="book">Explore Events</span>
 </div>
-
-<span class="book">
-Explore Events
-</span>
-
-</div>
-
 </a>
-
 
 <a class="card event-card" href="events.html">
-
 <div class="poster">🎧</div>
-
 <div class="card-content">
-
 <h3>DJ Nights</h3>
-
-<div class="muted">
-Bengaluru • Music
+<div class="muted">Bengaluru • Music</div>
+<span class="book">Explore Events</span>
 </div>
-
-<span class="book">
-Explore Events
-</span>
-
-</div>
-
 </a>
 
 </div>
-
 </section>
 
 
@@ -409,59 +444,46 @@ Explore Events
 <div class="cards">
 
 <a class="card theatre-card" href="theatres.html">
-
 <div class="poster">🏢</div>
-
 <div class="card-content">
-
 <h3>Show Mitra Cinemas</h3>
-
-<div class="muted">
-Bengaluru
+<div class="muted">Bengaluru</div>
+<span class="book">View Theatres</span>
 </div>
-
-<span class="book">
-View Theatres
-</span>
-
-</div>
-
 </a>
-
 
 <a class="card theatre-card" href="theatres.html">
-
 <div class="poster">🍿</div>
-
 <div class="card-content">
-
 <h3>Premium Screens</h3>
-
-<div class="muted">
-Bengaluru
+<div class="muted">Bengaluru</div>
+<span class="book">View Theatres</span>
 </div>
-
-<span class="book">
-View Theatres
-</span>
-
-</div>
-
 </a>
 
 </div>
-
 </section>
 
 </main>
-
 
 <footer>
 © 2026 Show Mitra • Movies • Events • Tickets
 </footer>
 
+</div>
+
 
 <script>
+
+function enterGuest(){
+
+document.getElementById("welcomeScreen").style.display="none";
+
+document.getElementById("mainWebsite").style.display="block";
+
+window.scrollTo(0,0);
+
+}
 
 function searchSite(){
 
