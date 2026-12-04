@@ -4,219 +4,268 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Movies - ShowMitra</title>
+<title>Real Movies - ShowMitra</title>
 
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#070a10;color:#fff}
+body{margin:0;background:#08090d;color:#fff;font-family:Arial,sans-serif}
 a{text-decoration:none;color:inherit}
-header{min-height:70px;background:#0c111a;border-bottom:1px solid #202938;display:flex;align-items:center;justify-content:space-between;padding:15px 6%;position:sticky;top:0;z-index:5}
-.logo{font-size:25px;font-weight:900;color:#ff315c}
-.nav{display:flex;gap:20px;align-items:center}
-.nav a{color:#bdc5d2}
-.btn,.search button,.book{background:#ff315c;color:white;border:0;border-radius:8px;padding:11px 16px;font-weight:bold;cursor:pointer}
-.wrap{width:90%;max-width:1150px;margin:auto}
+header{background:#0c111a;border-bottom:1px solid #252b38;padding:18px 6%;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:10}
+.logo{font-size:25px;font-weight:900;color:#fff}
+.logo span{color:#ff2864}
+nav{display:flex;gap:20px;align-items:center}
+nav a{font-size:14px;color:#c9cbd4}
+nav a:hover{color:#ff2864}
+.btn{background:#ff2864;color:white;padding:12px 18px;border-radius:9px;font-weight:bold}
+.wrap{width:90%;max-width:1250px;margin:auto}
 .hero{padding:55px 0 25px}
-.hero h1{font-size:48px;margin:0 0 12px}
-.pink{color:#ff315c}
-.muted{color:#929daf}
-.search{display:flex;gap:10px;max-width:700px;margin-top:25px}
-.search input{flex:1;padding:15px;background:#101621;border:1px solid #30394a;color:#fff;border-radius:9px}
-.section{padding:25px 0 55px}
-.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:20px}
-.card{background:#101621;border:1px solid #202a39;border-radius:14px;overflow:hidden;display:block;transition:.2s}
-.card:hover{border-color:#ff315c;transform:translateY(-3px)}
-.poster{height:270px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:25px;font-weight:900;overflow:hidden;background:linear-gradient(135deg,#64233b,#171a29)}
+.hero h1{font-size:45px;margin:0 0 12px}
+.pink{color:#ff2864}
+.muted{color:#929aaa;line-height:1.6}
+.search{display:flex;gap:10px;max-width:700px;margin:25px 0}
+.search input{flex:1;padding:15px;border-radius:9px;border:1px solid #343a49;background:#151923;color:white;font-size:15px}
+button{cursor:pointer}
+.search button,.category{background:#ff2864;border:0;color:white;padding:13px 19px;border-radius:9px;font-weight:bold}
+.categories{display:flex;gap:10px;flex-wrap:wrap;margin:25px 0}
+.category{background:#191e29;border:1px solid #343a49}
+.category.active{background:#ff2864;border-color:#ff2864}
+.heading{display:flex;justify-content:space-between;align-items:center;margin:25px 0}
+.heading h2{font-size:26px}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:20px}
+.card{background:#151923;border:1px solid #292f3d;border-radius:13px;overflow:hidden;transition:.2s}
+.card:hover{transform:translateY(-4px);border-color:#ff2864}
+.poster{height:280px;background:#222938;position:relative}
 .poster img{width:100%;height:100%;object-fit:cover}
-.info{padding:16px}
-.info h3{margin:0 0 7px}
-.info p{font-size:13px;color:#929daf}
-.book{display:block;text-align:center;margin-top:12px}
-#loading{padding:20px;color:#929daf}
-#empty{padding:20px;color:#929daf;display:none}
-footer{text-align:center;border-top:1px solid #202938;color:#748094;padding:28px;margin-top:20px}
-@media(max-width:850px){.grid{grid-template-columns:repeat(2,1fr)}}
+.rating{position:absolute;top:10px;left:10px;background:#08090de8;padding:7px 10px;border-radius:7px;font-size:12px;color:#ffd166}
+.info{padding:13px}
+.info h3{font-size:15px;margin:0 0 9px;line-height:1.4}
+.info p{font-size:12px;color:#929aaa;margin:5px 0}
+.release{color:#ff789b!important}
+.book{display:block;text-align:center;background:#ff2864;padding:10px;border-radius:7px;margin-top:12px;font-size:13px;font-weight:bold}
+.status{text-align:center;padding:35px;color:#aaa}
+footer{text-align:center;border-top:1px solid #252b38;margin-top:55px;padding:25px;color:#858b99;font-size:12px}
+@media(max-width:1000px){.grid{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:650px){
-header{flex-direction:column;gap:14px}
-.nav{flex-wrap:wrap;justify-content:center}
-.grid{grid-template-columns:1fr}
-.hero h1{font-size:38px}
+header{flex-direction:column;gap:15px}
+nav{flex-wrap:wrap;justify-content:center;gap:12px}
+.hero h1{font-size:34px}
+.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.poster{height:230px}
 .search{flex-direction:column}
 }
+@media(max-width:380px){.grid{grid-template-columns:1fr 1fr}.poster{height:190px}}
 </style>
 </head>
 
 <body>
 
 <header>
-<a class="logo" href="index.html">SHOW MITRA</a>
-<nav class="nav">
+<a href="index.html" class="logo">show<span>mitra</span></a>
+<nav>
 <a href="index.html">Home</a>
 <a href="movies.html">Movies</a>
 <a href="events.html">Events</a>
 <a href="theatres.html">Theatres</a>
 <a href="offers.html">Offers</a>
-<a class="btn" href="login.html">Guest</a>
+<a href="membership.html">Membership</a>
+<a class="btn" href="login.html">Guest Login</a>
 </nav>
 </header>
 
 <main class="wrap">
 
 <section class="hero">
-<h1>Discover <span class="pink">Movies</span></h1>
-<p class="muted">Explore movies and find your next cinema experience.</p>
+<h1>Explore <span class="pink">Real Movies</span></h1>
+<p class="muted">Discover movies playing now, popular releases and upcoming films.</p>
 
 <div class="search">
-<input id="q" type="text" placeholder="Search movies by name, language or genre...">
-<button onclick="filterMovies()">Search</button>
+<input id="searchInput" type="search" placeholder="Search movie titles...">
+<button id="searchButton">Search</button>
+</div>
+
+<div class="categories">
+<button class="category active" data-type="now_playing">Now Playing</button>
+<button class="category" data-type="popular">Popular</button>
+<button class="category" data-type="upcoming">Upcoming</button>
+<button class="category" data-type="top_rated">Top Rated</button>
 </div>
 </section>
 
-<section class="section">
+<section>
+<div class="heading">
+<h2 id="sectionTitle">Now Playing</h2>
+<span class="muted" id="count"></span>
+</div>
 
-<h2>Now Showing & Upcoming Movies</h2>
-<p class="muted" id="loading">Loading movies...</p>
-
-<div class="grid" id="grid"></div>
-
-<p id="empty">No movies found. Try another search.</p>
+<div id="loading" class="status">Loading real movies...</div>
+<div class="grid" id="movieGrid"></div>
+<div id="empty" class="status" hidden>No movies found. Try another search.</div>
+<div id="error" class="status" hidden></div>
 
 </section>
+
 </main>
 
 <footer>
-© 2026 ShowMitra • Movies • Events • Tickets
+<p>© 2026 ShowMitra • Movies • Events • Tickets</p>
+<p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
 </footer>
 
-<script type="module">
+<script>
+const API_URL="/api/movies";
 
-import { supabase } from "./supabase.js";
+const grid=document.getElementById("movieGrid");
+const loading=document.getElementById("loading");
+const empty=document.getElementById("empty");
+const errorBox=document.getElementById("error");
+const count=document.getElementById("count");
+const searchInput=document.getElementById("searchInput");
+const sectionTitle=document.getElementById("sectionTitle");
 
-const grid = document.getElementById("grid");
-const loading = document.getElementById("loading");
-const empty = document.getElementById("empty");
-const searchInput = document.getElementById("q");
+let movies=[];
+let currentType="now_playing";
 
-let allMovies = [];
+const titles={
+now_playing:"Now Playing",
+popular:"Popular Movies",
+upcoming:"Upcoming Movies",
+top_rated:"Top Rated Movies"
+};
 
-const fallbackMovies = [
-{title:"Kantara: A Legend",language:"Kannada",genre:"Action • Drama",status:"now_showing"},
-{title:"Coolie",language:"Tamil",genre:"Action • Thriller",status:"now_showing"},
-{title:"Interstellar",language:"English",genre:"Sci-Fi • Adventure",status:"now_showing"},
-{title:"Kingdom",language:"Telugu",genre:"Action • Drama",status:"now_showing"},
-{title:"KGF Chapter 2",language:"Kannada",genre:"Action • Drama",status:"now_showing"},
-{title:"Leo",language:"Tamil",genre:"Action • Thriller",status:"now_showing"}
-];
+async function loadMovies(type){
 
-function makeSlug(title){
-return title.toLowerCase()
-.replace(/[^a-z0-9]+/g,"-")
-.replace(/^-|-$/g,"");
+currentType=type;
+grid.innerHTML="";
+empty.hidden=true;
+errorBox.hidden=true;
+loading.hidden=false;
+loading.textContent="Loading real movies...";
+count.textContent="";
+sectionTitle.textContent=titles[type];
+
+document.querySelectorAll(".category").forEach(button=>{
+button.classList.toggle("active",button.dataset.type===type);
+});
+
+try{
+
+const response=await fetch(`${API_URL}?type=${encodeURIComponent(type)}`);
+
+const data=await response.json();
+
+if(!response.ok || !data.success){
+throw new Error(data.details || data.error || "Movie API failed");
 }
 
-function createMovieCard(movie,index){
+movies=data.results || [];
 
-const card=document.createElement("a");
+loading.hidden=true;
+
+displayMovies(movies);
+
+}catch(err){
+
+console.error("ShowMitra movie error:",err);
+loading.hidden=true;
+errorBox.hidden=false;
+errorBox.textContent="Unable to load movies. Please try again later.";
+
+}
+
+}
+
+function displayMovies(list){
+
+grid.innerHTML="";
+count.textContent=list.length+" movies";
+
+if(!list.length){
+empty.hidden=false;
+return;
+}
+
+empty.hidden=true;
+
+list.forEach(movie=>{
+
+const card=document.createElement("article");
 card.className="card";
-card.href="movie.html?movie="+encodeURIComponent(movie.slug || makeSlug(movie.title));
 
 const poster=document.createElement("div");
 poster.className="poster";
 
 if(movie.poster_url){
+
 const img=document.createElement("img");
 img.src=movie.poster_url;
 img.alt=movie.title;
 img.loading="lazy";
+img.onerror=()=>{img.style.display="none"};
 poster.appendChild(img);
+
 }else{
-poster.textContent=movie.title;
+poster.textContent="Poster unavailable";
 }
+
+const rating=document.createElement("span");
+rating.className="rating";
+rating.textContent="★ "+Number(movie.rating || 0).toFixed(1);
+poster.appendChild(rating);
 
 const info=document.createElement("div");
 info.className="info";
 
-const title=document.createElement("h3");
-title.textContent=movie.title;
+const name=document.createElement("h3");
+name.textContent=movie.title;
 
-const details=document.createElement("p");
-details.textContent=[movie.language,movie.genre].filter(Boolean).join(" • ") || "Movie";
+const language=document.createElement("p");
+language.textContent="Language: "+(movie.language || "N/A").toUpperCase();
 
-const book=document.createElement("span");
-book.className="book";
-book.textContent="Book Tickets";
+const release=document.createElement("p");
+release.className="release";
+release.textContent="Release: "+(movie.release_date || "TBA");
 
-info.append(title,details,book);
+const link=document.createElement("a");
+link.className="book";
+link.textContent="View Movie";
+link.href="movie.html?tmdb_id="+encodeURIComponent(movie.id)+"&title="+encodeURIComponent(movie.title);
+
+info.append(name,language,release,link);
 card.append(poster,info);
+grid.appendChild(card);
 
-return card;
-}
-
-function renderMovies(movies){
-
-grid.innerHTML="";
-
-movies.forEach((movie,index)=>{
-grid.appendChild(createMovieCard(movie,index));
 });
 
-empty.style.display=movies.length ? "none":"block";
 }
 
-window.filterMovies=function(){
+function searchMovies(){
 
 const query=searchInput.value.trim().toLowerCase();
 
-const filtered=allMovies.filter(movie=>{
-return [
-movie.title,
-movie.language,
-movie.genre
-].filter(Boolean).join(" ").toLowerCase().includes(query);
+const filtered=movies.filter(movie=>
+(movie.title || "").toLowerCase().includes(query)
+);
+
+displayMovies(filtered);
+
+}
+
+document.querySelectorAll(".category").forEach(button=>{
+button.addEventListener("click",()=>{
+searchInput.value="";
+loadMovies(button.dataset.type);
+});
 });
 
-renderMovies(filtered);
-};
+document.getElementById("searchButton").addEventListener("click",searchMovies);
 
-searchInput.addEventListener("input",window.filterMovies);
+searchInput.addEventListener("input",searchMovies);
 
-async function loadMovies(){
+searchInput.addEventListener("keydown",event=>{
+if(event.key==="Enter") searchMovies();
+});
 
-loading.textContent="Loading movies...";
-
-try{
-
-const {data,error}=await supabase
-.from("movies")
-.select("id,title,description,language,genre,poster_url,trailer_url,release_date,duration_minutes,status")
-.in("status",["now_showing","upcoming"])
-.order("created_at",{ascending:false});
-
-if(error) throw error;
-
-allMovies=(data && data.length>0) ? data : fallbackMovies;
-
-loading.textContent=data && data.length>0
-? "Live movie listings from ShowMitra database."
-: "Showing demo movies. Add movies in Supabase to publish live listings.";
-
-renderMovies(allMovies);
-
-}catch(error){
-
-console.error("Movie loading error:",error);
-
-allMovies=fallbackMovies;
-loading.textContent="Database connection unavailable. Showing demo movies.";
-
-renderMovies(allMovies);
-
-}
-
-}
-
-loadMovies();
-
+loadMovies("now_playing");
 </script>
 
 </body>
