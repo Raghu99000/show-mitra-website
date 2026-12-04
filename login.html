@@ -1,31 +1,79 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ShowMitra - Guest Access</title>
-    <style>
-        body {
-            margin: 0;
-            font-family: Arial, sans-serif;
-            background: #080d1b;
-            color: white;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            text-align: center;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ShowMitra - Guest Login</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #080d1b;
+    color: white;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px;
+}
+
+.container {
+    width: 100%;
+    max-width: 420px;
+}
+
+h1 {
+    font-size: 34px;
+    color: #ff4055;
+}
+
+p {
+    color: #c4c8d3;
+    line-height: 1.6;
+}
+
+button {
+    width: 100%;
+    padding: 17px;
+    margin-top: 25px;
+    border: none;
+    border-radius: 10px;
+    background: #e83e52;
+    color: white;
+    font-size: 17px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #c92d42;
+}
+</style>
 </head>
+
 <body>
-    <div>
-        <h1>Welcome to ShowMitra</h1>
-        <p>Enjoy movies, live shows and events.</p>
-        <p>Entering ShowMitra...</p>
-        <script>
-            window.location.replace("index.html");
-        </script>
-    </div>
+
+<div class="container">
+
+<h1>SHOWMITRA</h1>
+
+<h2>Welcome!</h2>
+
+<p>Discover movies, live shows and exciting events.</p>
+
+<button onclick="window.location.href='index.html'">
+LOGIN AS GUEST
+</button>
+
+<p>No mobile number. No OTP. No registration.</p>
+
+</div>
+
 </body>
 </html>
