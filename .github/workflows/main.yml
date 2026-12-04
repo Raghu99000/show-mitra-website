@@ -1,0 +1,110 @@
+name: ShowMitra India Theatre Import
+
+on:
+  workflow_dispatch:
+
+jobs:
+  import-theatres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y osmium-tool
+          pip install osmium requests
+
+      - name: Download India map data
+        run: |
+          wget -O india.osm.pbf \
+          https://download.geofabrik.de/asia/india-latest.osm.pbf
+
+      - name: Extract theatre records
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          python - <<'PY'
+          import osmium
+          import requests
+          import os
+          import json
+          import time
+
+          rows = []
+
+          class TheatreHandler(osmium.SimpleHandler):
+              def add(self, obj, lat, lon):
+                  tags = obj.tags
+                  name = tags.get("name")
+                  if not name:
+                      return
+
+                  rows.append({
+                      "name": name,
+                      "city": tags.get("addr:city"),
+                      "address": ", ".join(filter(None, [
+                          tags.get("addr:housenumber"),
+                          tags.get("addr:street"),
+                          tags.get("addr:suburb")
+                      ])) or None,
+                      "state": tags.get("addr:state"),
+                      "latitude": lat,
+                      "longitude": lon,
+                      "brand": tags.get("brand"),
+                      "operator": tags.get("operator"),
+                      "osm_type": obj.__class__.__name__.lower(),
+                      "osm_id": str(obj.id),
+                      "data_source": "OpenStreetMap"
+                  })
+
+              def node(self, n):
+                  if n.tags.get("amenity") == "cinema" or n.tags.get("building") == "cinema":
+                      if n.location.valid():
+                          self.add(n, n.location.lat, n.location.lon)
+
+              def way(self, w):
+                  if w.tags.get("amenity") == "cinema" or w.tags.get("building") == "cinema":
+                      points = [n.location for n in w.nodes if n.location.valid()]
+                      if points:
+                          lat = sum(p.lat for p in points) / len(points)
+                          lon = sum(p.lon for p in points) / len(points)
+                          self.add(w, lat, lon)
+
+          handler = TheatreHandler()
+          handler.apply_file("india.osm.pbf", locations=True)
+
+          print("Theatres found:", len(rows))
+
+          url = os.environ["SUPABASE_URL"].rstrip("/")
+          key = os.environ["SUPABASE_KEY"]
+
+          headers = {
+              "apikey": key,
+              "Authorization": "Bearer " + key,
+              "Content-Type": "application/json",
+              "Prefer": "resolution=merge-duplicates"
+          }
+
+          imported = 0
+
+          for i in range(0, len(rows), 200):
+              batch = rows[i:i + 200]
+
+              response = requests.post(
+                  url + "/rest/v1/theatres?on_conflict=osm_type,osm_id",
+                  headers=headers,
+                  json=batch,
+                  timeout=60
+              )
+
+              response.raise_for_status()
+              imported += len(batch)
+              print("Imported:", imported)
+
+          print("IMPORT COMPLETE:", imported)
+          PY
