@@ -1,196 +1,44 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Show Mitra - Movie Details</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ShowMitra - Movie Details</title>
 
 <style>
-*{
-  box-sizing:border-box;
-  margin:0;
-  padding:0;
-}
-
-body{
-  background:#08090d;
-  color:#fff;
-  font-family:Arial,Helvetica,sans-serif;
-}
-
-a{
-  text-decoration:none;
-  color:inherit;
-}
-
-header{
-  height:70px;
-  border-bottom:1px solid #20232d;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  padding:0 6%;
-  background:#08090d;
-}
-
-.logo{
-  font-size:25px;
-  font-weight:900;
-}
-
-.logo span{
-  color:#ff2864;
-}
-
-nav{
-  display:flex;
-  gap:22px;
-}
-
-nav a{
-  color:#c9cbd4;
-  font-size:14px;
-}
-
-nav a:hover{
-  color:#ff2864;
-}
-
-.container{
-  max-width:1100px;
-  margin:auto;
-  padding:50px 6%;
-}
-
-.movie{
-  display:grid;
-  grid-template-columns:300px 1fr;
-  gap:40px;
-  align-items:start;
-}
-
-.poster{
-  height:430px;
-  border-radius:18px;
-  background:linear-gradient(145deg,#252b3b,#11131b);
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  font-size:90px;
-  border:1px solid #303544;
-}
-
-.info h1{
-  font-size:42px;
-  margin-bottom:15px;
-}
-
-.meta{
-  color:#aeb2c0;
-  margin-bottom:20px;
-  line-height:1.7;
-}
-
-.description{
-  color:#c9cbd4;
-  line-height:1.7;
-  margin-bottom:30px;
-}
-
-h2{
-  margin:45px 0 20px;
-}
-
-.date-list{
-  display:flex;
-  gap:10px;
-  flex-wrap:wrap;
-}
-
-.date{
-  background:#141722;
-  border:1px solid #303544;
-  padding:12px 18px;
-  border-radius:10px;
-  color:#fff;
-}
-
-.date:hover{
-  border-color:#ff2864;
-}
-
-.theatre{
-  background:#141722;
-  border:1px solid #292d39;
-  border-radius:15px;
-  padding:20px;
-  margin-bottom:15px;
-}
-
-.theatre h3{
-  margin-bottom:8px;
-}
-
-.location{
-  color:#969bab;
-  font-size:13px;
-  margin-bottom:15px;
-}
-
-.times{
-  display:flex;
-  gap:10px;
-  flex-wrap:wrap;
-}
-
-.time{
-  background:#ff2864;
-  padding:10px 15px;
-  border-radius:8px;
-  font-weight:bold;
-  font-size:14px;
-}
-
-.back{
-  display:inline-block;
-  margin-bottom:30px;
-  color:#ff2864;
-}
-
-footer{
-  border-top:1px solid #20232d;
-  margin-top:50px;
-  padding:30px;
-  text-align:center;
-  color:#777d8e;
-}
-
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#08090d;color:white;font-family:Arial,sans-serif}
+a{text-decoration:none;color:inherit}
+header{height:70px;border-bottom:1px solid #20232d;display:flex;align-items:center;justify-content:space-between;padding:0 6%;background:#08090d}
+.logo{font-size:25px;font-weight:900}
+.logo span{color:#ff2864}
+nav{display:flex;gap:22px}
+nav a{color:#c9cbd4;font-size:14px}
+nav a:hover{color:#ff2864}
+.container{max-width:1100px;margin:auto;padding:45px 6%}
+.back{display:inline-block;margin-bottom:30px;color:#ff2864}
+.movie{display:grid;grid-template-columns:300px 1fr;gap:40px;align-items:start}
+.poster{width:100%;height:430px;border-radius:18px;background:#171a22;object-fit:cover;border:1px solid #303544}
+.info h1{font-size:40px;margin-bottom:15px}
+.meta{color:#aeb2c0;margin-bottom:20px;line-height:1.8}
+.description{color:#c9cbd4;line-height:1.8;margin-bottom:25px}
+h2{margin:40px 0 20px}
+.date-list,.times{display:flex;gap:10px;flex-wrap:wrap}
+.date,.time{background:#141722;border:1px solid #303544;padding:12px 18px;border-radius:9px;color:white;cursor:pointer}
+.date.active,.date:hover,.time:hover{background:#ff2864;border-color:#ff2864}
+.theatre{background:#141722;border:1px solid #292d39;border-radius:15px;padding:20px;margin-bottom:15px}
+.theatre h3{margin-bottom:8px}
+.location{color:#969bab;font-size:13px;margin-bottom:15px}
+.time{background:#ff2864;border:0;font-weight:bold}
+.status{color:#aaa;padding:25px 0}
+footer{border-top:1px solid #20232d;margin-top:50px;padding:30px;text-align:center;color:#777d8e}
 @media(max-width:700px){
-
-  header{
-    height:auto;
-    padding:18px 5%;
-    flex-direction:column;
-    gap:15px;
-  }
-
-  nav{
-    flex-wrap:wrap;
-    justify-content:center;
-    gap:12px;
-  }
-
-  .movie{
-    grid-template-columns:1fr;
-  }
-
-  .poster{
-    height:350px;
-  }
-
-  .info h1{
-    font-size:32px;
-  }
+header{height:auto;padding:18px 5%;flex-direction:column;gap:15px}
+nav{flex-wrap:wrap;justify-content:center;gap:12px}
+.movie{grid-template-columns:1fr}
+.poster{height:350px;max-width:280px}
+.info h1{font-size:30px}
 }
 </style>
 </head>
@@ -198,227 +46,250 @@ footer{
 <body>
 
 <header>
-
-<a class="logo" href="index.html">
-show<span>mitra</span>
-</a>
-
+<a class="logo" href="index.html">show<span>mitra</span></a>
 <nav>
 <a href="index.html">Home</a>
 <a href="movies.html">Movies</a>
 <a href="events.html">Events</a>
 <a href="theatres.html">Theatres</a>
 </nav>
-
 </header>
 
-<div class="container">
+<main class="container">
 
-<a class="back" href="movies.html">
-← Back to Movies
-</a>
+<a class="back" href="movies.html">← Back to Movies</a>
 
 <div class="movie">
-
-<div class="poster" id="poster">
-🎬
-</div>
+<img class="poster" id="poster"
+src="https://placehold.co/500x750/171a22/ffffff?text=Loading"
+alt="Movie poster">
 
 <div class="info">
-
-<h1 id="title">Movie</h1>
-
-<div class="meta" id="meta">
-Loading movie details...
-</div>
-
+<h1 id="title">Loading movie...</h1>
+<div class="meta" id="meta">Please wait...</div>
 <p class="description" id="description">
-Choose your movie and select a showtime to continue.
+Loading movie information...
 </p>
-
 </div>
-
 </div>
 
 <h2>Select Date</h2>
 
 <div class="date-list">
-
-<a class="date" href="#" onclick="selectDate('Today');return false;">
-Today
-</a>
-
-<a class="date" href="#" onclick="selectDate('Tomorrow');return false;">
-Tomorrow
-</a>
-
-<a class="date" href="#" onclick="selectDate('Day After');return false;">
-Day After
-</a>
-
+<button class="date active" onclick="selectDate('Today',this)">Today</button>
+<button class="date" onclick="selectDate('Tomorrow',this)">Tomorrow</button>
+<button class="date" onclick="selectDate('Day After',this)">Day After</button>
 </div>
 
 <h2>Available Theatres</h2>
 
 <div class="theatre">
-
 <h3>Show Mitra Cinemas</h3>
-
-<div class="location">
-Bengaluru
-</div>
-
+<div class="location">Bengaluru</div>
 <div class="times">
-
-<a class="time" id="time1" href="#">
-10:00 AM
-</a>
-
-<a class="time" id="time2" href="#">
-1:30 PM
-</a>
-
-<a class="time" id="time3" href="#">
-6:30 PM
-</a>
-
-<a class="time" id="time4" href="#">
-9:30 PM
-</a>
-
+<button class="time" onclick="book('10:00 AM')">10:00 AM</button>
+<button class="time" onclick="book('1:30 PM')">1:30 PM</button>
+<button class="time" onclick="book('6:30 PM')">6:30 PM</button>
+<button class="time" onclick="book('9:30 PM')">9:30 PM</button>
 </div>
-
 </div>
 
 <div class="theatre">
-
 <h3>Premium Screens</h3>
-
-<div class="location">
-Bengaluru
-</div>
-
+<div class="location">Bengaluru</div>
 <div class="times">
-
-<a class="time" id="time5" href="#">
-11:00 AM
-</a>
-
-<a class="time" id="time6" href="#">
-3:00 PM
-</a>
-
-<a class="time" id="time7" href="#">
-7:00 PM
-</a>
-
-<a class="time" id="time8" href="#">
-10:00 PM
-</a>
-
+<button class="time" onclick="book('11:00 AM')">11:00 AM</button>
+<button class="time" onclick="book('3:00 PM')">3:00 PM</button>
+<button class="time" onclick="book('7:00 PM')">7:00 PM</button>
+<button class="time" onclick="book('10:00 PM')">10:00 PM</button>
+</div>
 </div>
 
-</div>
+<div id="error" class="status"></div>
 
-</div>
+</main>
 
 <footer>
-© 2026 Show Mitra • Movies • Events • Tickets
+© 2026 ShowMitra • Movies • Events • Tickets
 </footer>
 
 <script>
+const params = new URLSearchParams(window.location.search);
 
-const movies = {
+const movieId = params.get("tmdb_id");
+const oldMovieId = params.get("movie");
+const passedTitle = params.get("title") || "";
 
-kantara:{
+let selectedDate = "Today";
+let currentMovie = null;
+
+const oldMovies = {
+kantara: {
 title:"Kantara: A Legend",
 meta:"Kannada • Action • Drama • 2D",
-description:"Experience Kantara on the big screen. Select your preferred date, theatre and showtime to book your tickets.",
+description:"Experience Kantara on the big screen.",
 icon:"🎬"
 },
-
 coolie:{
 title:"Coolie",
 meta:"Tamil • Action • Thriller • 2D",
-description:"Book your Coolie movie tickets with Show Mitra. Choose your theatre and preferred showtime.",
+description:"Book your Coolie movie tickets.",
 icon:"🎭"
 },
-
 interstellar:{
 title:"Interstellar",
 meta:"English • Sci-Fi • Adventure • 2D",
-description:"Experience the epic journey of Interstellar on the big screen.",
+description:"Experience the epic journey of Interstellar.",
 icon:"🚀"
 },
-
 kingdom:{
 title:"Kingdom",
 meta:"Telugu • Action • Drama • 2D",
-description:"Book your Kingdom movie tickets through Show Mitra.",
+description:"Book your Kingdom movie tickets.",
 icon:"👑"
 },
-
 kgf2:{
 title:"KGF Chapter 2",
 meta:"Kannada • Action • Drama • 2D",
-description:"Book KGF Chapter 2 tickets with Show Mitra.",
+description:"Book KGF Chapter 2 tickets.",
 icon:"🔥"
 },
-
 leo:{
 title:"Leo",
 meta:"Tamil • Action • Thriller • 2D",
-description:"Book Leo movie tickets with Show Mitra.",
+description:"Book Leo movie tickets.",
 icon:"🦁"
 }
-
 };
 
-const params = new URLSearchParams(window.location.search);
+function showMovie(movie){
 
-const movieId = params.get("movie") || "kantara";
+currentMovie = movie;
 
-const movie = movies[movieId] || movies.kantara;
+document.getElementById("title").textContent =
+movie.title || "Movie";
 
-document.getElementById("title").textContent = movie.title;
+document.getElementById("meta").textContent =
+[
+movie.language ? movie.language.toUpperCase() : "",
+movie.release_date || "",
+movie.rating != null ? "★ " + Number(movie.rating).toFixed(1) : "",
+movie.runtime ? movie.runtime + " min" : "",
+(movie.genres || []).join(" • ")
+].filter(Boolean).join(" • ");
 
-document.getElementById("meta").textContent = movie.meta;
+document.getElementById("description").textContent =
+movie.overview || movie.description ||
+"No description available.";
 
-document.getElementById("description").textContent = movie.description;
+const poster = document.getElementById("poster");
 
-document.getElementById("poster").textContent = movie.icon;
+if(movie.poster_url){
+poster.src = movie.poster_url;
+}else{
+poster.src = "https://placehold.co/500x750/171a22/ffffff?text=Poster+Unavailable";
+}
 
-let selectedDate = "Today";
+poster.alt = movie.title || "Movie poster";
+document.title = (movie.title || "Movie") + " - ShowMitra";
+}
 
-function selectDate(date){
+async function loadMovie(){
+
+const error = document.getElementById("error");
+
+try{
+
+if(movieId){
+
+if(!/^\d+$/.test(movieId)){
+throw new Error("Invalid movie ID.");
+}
+
+const response = await fetch(
+"/api/movie?id=" + encodeURIComponent(movieId)
+);
+
+const data = await response.json();
+
+if(!response.ok || !data.success || !data.movie){
+throw new Error(data.error || "Movie details could not be loaded.");
+}
+
+showMovie(data.movie);
+return;
+
+}
+
+if(oldMovieId && oldMovies[oldMovieId]){
+const movie = oldMovies[oldMovieId];
+showMovie(movie);
+return;
+}
+
+if(passedTitle){
+showMovie({
+title:passedTitle,
+description:"Movie details are not available."
+});
+return;
+}
+
+throw new Error("Please select a movie from the Movies page.");
+
+}catch(err){
+
+console.error(err);
+
+document.getElementById("title").textContent =
+"Unable to load movie";
+
+document.getElementById("meta").textContent =
+"Please try again.";
+
+document.getElementById("description").textContent =
+err.message;
+
+error.textContent = err.message;
+
+}
+
+}
+
+function selectDate(date,button){
 
 selectedDate = date;
 
-alert("Selected date: " + date);
+document.querySelectorAll(".date").forEach(item=>{
+item.classList.remove("active");
+});
+
+button.classList.add("active");
 
 }
 
-function bookingLink(time){
+function book(time){
 
-return "booking.html?movie=" +
-encodeURIComponent(movieId) +
-"&time=" +
-encodeURIComponent(time) +
-"&date=" +
-encodeURIComponent(selectedDate);
+if(!currentMovie){
+alert("Movie details are still loading.");
+return;
+}
+
+const title = currentMovie.title || passedTitle;
+
+const id = movieId || oldMovieId || "";
+
+const url =
+"booking.html?movie=" + encodeURIComponent(id) +
+"&title=" + encodeURIComponent(title) +
+"&time=" + encodeURIComponent(time) +
+"&date=" + encodeURIComponent(selectedDate);
+
+window.location.href = url;
 
 }
 
-document.getElementById("time1").href = bookingLink("10:00 AM");
-document.getElementById("time2").href = bookingLink("1:30 PM");
-document.getElementById("time3").href = bookingLink("6:30 PM");
-document.getElementById("time4").href = bookingLink("9:30 PM");
-
-document.getElementById("time5").href = bookingLink("11:00 AM");
-document.getElementById("time6").href = bookingLink("3:00 PM");
-document.getElementById("time7").href = bookingLink("7:00 PM");
-document.getElementById("time8").href = bookingLink("10:00 PM");
-
+loadMovie();
 </script>
 
 </body>
