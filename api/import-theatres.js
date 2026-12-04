@@ -3,27 +3,50 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Use POST method" });
   }
 
-  const secret = req.headers["x-import-secret"];
-
-  if (!process.env.THEATRE_IMPORT_SECRET ||
-      secret !== process.env.THEATRE_IMPORT_SECRET) {
+  if (req.headers["x-import-secret"] !== process.env.THEATRE_IMPORT_SECRET) {
     return res.status(401).json({ error: "Unauthorized" });
+  }
+
+  const states = [
+    "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar",
+    "Chhattisgarh", "Goa", "Gujarat", "Haryana",
+    "Himachal Pradesh", "Jharkhand", "Karnataka", "Kerala",
+    "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya",
+    "Mizoram", "Nagaland", "Odisha", "Punjab",
+    "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana",
+    "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal",
+    "Andaman and Nicobar Islands", "Chandigarh",
+    "Dadra and Nagar Haveli and Daman and Diu",
+    "Delhi", "Jammu and Kashmir", "Ladakh",
+    "Lakshadweep", "Puducherry"
+  ];
+
+  const state = req.body?.state;
+
+  if (!states.includes(state)) {
+    return res.status(400).json({
+      error: "Invalid state",
+      availableStates: states
+    });
   }
 
   const supabaseUrl = process.env.SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   if (!supabaseUrl || !serviceKey) {
-    return res.status(500).json({ error: "Supabase environment variables missing" });
+    return res.status(500).json({
+      error: "Supabase environment variables missing"
+    });
   }
 
   try {
     const query = `
-      [out:json][timeout:90];
+      [out:json][timeout:25];
+      area["name"="${state}"]["admin_level"="4"]->.searchArea;
       (
-        node["amenity"="cinema"](area:3600304716);
-        way["amenity"="cinema"](area:3600304716);
-        relation["amenity"="cinema"](area:3600304716);
+        node["amenity"="cinema"](area.searchArea);
+        way["amenity"="cinema"](area.searchArea);
+        relation["amenity"="cinema"](area.searchArea);
       );
       out center tags;
     `;
@@ -32,7 +55,9 @@ export default async function handler(req, res) {
       "https://overpass-api.de/api/interpreter",
       {
         method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded"
+        },
         body: "data=" + encodeURIComponent(query)
       }
     );
@@ -44,7 +69,7 @@ export default async function handler(req, res) {
     const osmData = await osmResponse.json();
 
     const theatres = osmData.elements
-      .filter(item => item.tags && item.tags.name)
+      .filter(item => item.tags?.name)
       .map(item => ({
         name: item.tags.name,
         city: item.tags["addr:city"] || null,
@@ -53,7 +78,7 @@ export default async function handler(req, res) {
           item.tags["addr:street"],
           item.tags["addr:suburb"]
         ].filter(Boolean).join(", ") || null,
-        state: item.tags["addr:state"] || null,
+        state: item.tags["addr:state"] || state,
         latitude: item.lat ?? item.center?.lat ?? null,
         longitude: item.lon ?? item.center?.lon ?? null,
         brand: item.tags.brand || null,
@@ -65,25 +90,25 @@ export default async function handler(req, res) {
 
     let imported = 0;
 
-    for (let i = 0; i < theatres.length; i += 200) {
-      const batch = theatres.slice(i, i + 200);
+    for (let i = 0; i < theatres.length; i += 100) {
+      const batch = theatres.slice(i, i + 100);
 
       const response = await fetch(
         `${supabaseUrl}/rest/v1/theatres?on_conflict=osm_type,osm_id`,
         {
           method: "POST",
           headers: {
-            "apikey": serviceKey,
-            "Authorization": `Bearer ${serviceKey}`,
+            apikey: serviceKey,
+            Authorization: `Bearer ${serviceKey}`,
             "Content-Type": "application/json",
-            "Prefer": "resolution=merge-duplicates"
+            Prefer: "resolution=merge-duplicates"
           },
           body: JSON.stringify(batch)
         }
       );
 
       if (!response.ok) {
-        throw new Error("Supabase import failed: " + await response.text());
+        throw new Error(await response.text());
       }
 
       imported += batch.length;
@@ -91,9 +116,10 @@ export default async function handler(req, res) {
 
     return res.status(200).json({
       success: true,
+      state,
       found: theatres.length,
       imported,
-      message: "Import completed. OpenStreetMap data may be incomplete."
+      message: "State import completed"
     });
 
   } catch (error) {
