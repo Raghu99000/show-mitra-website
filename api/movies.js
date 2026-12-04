@@ -51,11 +51,14 @@ module.exports = async (req, res) => {
     });
 
     if (!response.ok) {
-      return res.status(response.status).json({
-        error: "TMDB request failed"
-      });
-    }
+  const details = await response.text();
 
+  return res.status(502).json({
+    error: "TMDB request failed",
+    tmdb_status: response.status,
+    details: details.slice(0, 500)
+  });
+}
     const data = await response.json();
 
     res.setHeader(
