@@ -266,7 +266,108 @@ justify-content:center
 .cards{grid-template-columns:1fr}
 .search{flex-direction:column}
 }
-</style>
+/* SHOWMITRA BOOKMYSHOW STYLE UPGRADE */
+
+:root {
+  --sm-red: #f84464;
+  --sm-dark: #08090d;
+  --sm-card: #171a22;
+}
+
+body {
+  background: var(--sm-dark);
+  color: #ffffff;
+  font-family: Arial, sans-serif;
+}
+
+header {
+  background: #10131b;
+  border-bottom: 1px solid #292d38;
+}
+
+nav {
+  gap: 12px;
+  align-items: center;
+}
+
+nav a {
+  padding: 10px 14px;
+  border-radius: 8px;
+  transition: 0.2s;
+}
+
+nav a:hover {
+  background: #292d38;
+  color: var(--sm-red);
+}
+
+.search {
+  border: 1px solid #444957;
+  border-radius: 10px;
+  background: #171a22;
+  padding: 12px;
+  color: white;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 18px;
+}
+
+.cards > * {
+  background: var(--sm-card);
+  border-radius: 12px;
+  overflow: hidden;
+  transition: transform 0.2s;
+}
+
+.cards > *:hover {
+  transform: translateY(-4px);
+}
+
+button {
+  background: var(--sm-red);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 11px 18px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+button:hover {
+  background: #df3152;
+}
+
+.welcome-card {
+  background: #171a22;
+  border-radius: 16px;
+}
+
+.welcome-card h2 {
+  color: white;
+}
+
+.welcome-image {
+  border-radius: 14px;
+  object-fit: cover;
+}
+
+@media(max-width:600px) {
+  .cards {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+
+  header {
+    padding: 12px;
+  }
+
+  nav {
+    flex-wrap: wrap;
+  }
+}</style>
 </head>
 
 <body>
