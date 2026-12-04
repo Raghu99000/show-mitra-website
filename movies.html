@@ -1,19 +1,223 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Movies — Show Mitra</title><style>
-*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#070a10;color:#fff}a{text-decoration:none;color:inherit}
-header{height:70px;background:#0c111a;border-bottom:1px solid #202938;display:flex;align-items:center;justify-content:space-between;padding:0 6%;position:sticky;top:0;z-index:5}
-.logo{font-size:25px;font-weight:900;color:#ff315c}.nav{display:flex;gap:20px;align-items:center}.nav a{color:#bdc5d2}.btn{background:#ff315c!important;color:#fff!important;padding:10px 15px;border-radius:8px}
-.wrap{width:90%;max-width:1150px;margin:auto}.hero{padding:70px 0}.hero h1{font-size:clamp(40px,6vw,68px);margin:0 0 15px}.pink{color:#ff315c}.muted{color:#929daf}.search{display:flex;gap:10px;max-width:700px;margin-top:25px}.search input{flex:1;padding:15px;background:#101621;border:1px solid #30394a;color:#fff;border-radius:9px}.search button,.book,.pay{background:#ff315c;color:#fff;border:0;border-radius:9px;padding:12px 20px;font-weight:bold}
-.section{padding:25px 0 55px}.head{display:flex;justify-content:space-between;align-items:center}.head a{color:#ff315c}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:20px}.card{background:#101621;border:1px solid #202a39;border-radius:14px;overflow:hidden}.card:hover{border-color:#ff315c}.poster{height:270px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:25px;font-weight:900}.p1{background:linear-gradient(135deg,#64233b,#171a29)}.p2{background:linear-gradient(135deg,#164c72,#121826)}.p3{background:linear-gradient(135deg,#49316c,#171827)}.p4{background:linear-gradient(135deg,#6c4a1e,#171820)}.p5{background:linear-gradient(135deg,#215c46,#111b20)}.p6{background:linear-gradient(135deg,#633023,#151820)}.info{padding:16px}.info h3{margin:0 0 7px}.info p{font-size:13px;color:#929daf}.book{display:block;text-align:center;margin-top:12px}
-.panel{background:#101621;border:1px solid #202a39;border-radius:14px;padding:22px;margin:18px 0}.movie{display:grid;grid-template-columns:300px 1fr;gap:30px;padding:45px 0}.bigposter{height:410px;border-radius:14px;background:linear-gradient(135deg,#64233b,#171a29);display:flex;align-items:center;justify-content:center;text-align:center;font-size:30px;font-weight:900}.times{display:flex;flex-wrap:wrap;gap:10px}.time{border:1px solid #ff315c;padding:11px 15px;border-radius:8px}.time:hover{background:#ff315c}.seats{text-align:center}.screen{background:#ddd;color:#111;padding:8px;margin:30px auto;width:75%;border-radius:50% 50% 8px 8px}.row{display:flex;justify-content:center;gap:6px;margin:7px}.seat{width:30px;height:30px;background:#172130;border:1px solid #3b4a61;color:#fff;border-radius:5px}.seat.sel{background:#ff315c;border-color:#ff315c}.seat.sold{background:#555;border-color:#555}.summary{max-width:650px;margin:30px auto}.line{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid #252f3e;color:#aeb7c5}.line b{color:#fff}label{display:block;margin:14px 0 7px}input{width:100%;padding:13px;background:#070a10;color:#fff;border:1px solid #303a4b;border-radius:8px}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Movies - ShowMitra</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#070a10;color:#fff}
+a{text-decoration:none;color:inherit}
+header{min-height:70px;background:#0c111a;border-bottom:1px solid #202938;display:flex;align-items:center;justify-content:space-between;padding:15px 6%;position:sticky;top:0;z-index:5}
+.logo{font-size:25px;font-weight:900;color:#ff315c}
+.nav{display:flex;gap:20px;align-items:center}
+.nav a{color:#bdc5d2}
+.btn,.search button,.book{background:#ff315c;color:white;border:0;border-radius:8px;padding:11px 16px;font-weight:bold;cursor:pointer}
+.wrap{width:90%;max-width:1150px;margin:auto}
+.hero{padding:55px 0 25px}
+.hero h1{font-size:48px;margin:0 0 12px}
+.pink{color:#ff315c}
+.muted{color:#929daf}
+.search{display:flex;gap:10px;max-width:700px;margin-top:25px}
+.search input{flex:1;padding:15px;background:#101621;border:1px solid #30394a;color:#fff;border-radius:9px}
+.section{padding:25px 0 55px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:20px}
+.card{background:#101621;border:1px solid #202a39;border-radius:14px;overflow:hidden;display:block;transition:.2s}
+.card:hover{border-color:#ff315c;transform:translateY(-3px)}
+.poster{height:270px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:25px;font-weight:900;overflow:hidden;background:linear-gradient(135deg,#64233b,#171a29)}
+.poster img{width:100%;height:100%;object-fit:cover}
+.info{padding:16px}
+.info h3{margin:0 0 7px}
+.info p{font-size:13px;color:#929daf}
+.book{display:block;text-align:center;margin-top:12px}
+#loading{padding:20px;color:#929daf}
+#empty{padding:20px;color:#929daf;display:none}
 footer{text-align:center;border-top:1px solid #202938;color:#748094;padding:28px;margin-top:20px}
-@media(max-width:850px){.grid{grid-template-columns:repeat(2,1fr)}}@media(max-width:650px){header{height:auto;padding:18px 5%;flex-direction:column;gap:14px}.nav{flex-wrap:wrap;justify-content:center}.grid{grid-template-columns:1fr}.movie{grid-template-columns:1fr}.bigposter{height:300px}.search{flex-direction:column}.search button{padding:14px}}
-</style></head><body>
-<header><a class="logo" href="index.html">SHOW MITRA</a><nav class="nav"><a href="index.html">Home</a><a href="movies.html">Movies</a><a href="events.html">Events</a><a href="theatres.html">Theatres</a><a href="offers.html">Offers</a><a class="btn" href="login.html">Login</a></nav></header>
-<main class="wrap"><section class="section"><h1>Movies</h1><p class="muted">Choose a movie to see theatres and showtimes.</p><div class="search"><input id="q" placeholder="Search movies..." oninput="filter()"><button onclick="filter()">Search</button></div><div class="grid" id="grid">
-<a class="card" data-name="Kantara A Legend" href="movie.html?movie=kantara"><div class="poster p1">KANTARA<br>A LEGEND</div><div class="info"><h3>Kantara: A Legend</h3><p>Kannada • Action • Drama</p><span class="book">Book Tickets</span></div></a>
-<a class="card" data-name="Coolie" href="movie.html?movie=coolie"><div class="poster p2">COOLIE</div><div class="info"><h3>Coolie</h3><p>Tamil • Action • Thriller</p><span class="book">Book Tickets</span></div></a>
-<a class="card" data-name="Interstellar" href="movie.html?movie=interstellar"><div class="poster p3">INTERSTELLAR</div><div class="info"><h3>Interstellar</h3><p>English • Sci-Fi • Adventure</p><span class="book">Book Tickets</span></div></a>
-<a class="card" data-name="Kingdom" href="movie.html?movie=kingdom"><div class="poster p4">KINGDOM</div><div class="info"><h3>Kingdom</h3><p>Telugu • Action • Drama</p><span class="book">Book Tickets</span></div></a>
-<a class="card" data-name="KGF Chapter 2" href="movie.html?movie=kgf2"><div class="poster p5">KGF<br>CHAPTER 2</div><div class="info"><h3>KGF Chapter 2</h3><p>Kannada • Action • Drama</p><span class="book">Book Tickets</span></div></a>
-<a class="card" data-name="Leo" href="movie.html?movie=leo"><div class="poster p6">LEO</div><div class="info"><h3>Leo</h3><p>Tamil • Action • Thriller</p><span class="book">Book Tickets</span></div></a>
-</div></section></main><script>let p=new URLSearchParams(location.search);q.value=p.get('search')||'';filter();function filter(){let s=q.value.toLowerCase();document.querySelectorAll('.card').forEach(x=>x.style.display=x.dataset.name.toLowerCase().includes(s)?'block':'none')}</script></body></html>
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:650px){
+header{flex-direction:column;gap:14px}
+.nav{flex-wrap:wrap;justify-content:center}
+.grid{grid-template-columns:1fr}
+.hero h1{font-size:38px}
+.search{flex-direction:column}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<a class="logo" href="index.html">SHOW MITRA</a>
+<nav class="nav">
+<a href="index.html">Home</a>
+<a href="movies.html">Movies</a>
+<a href="events.html">Events</a>
+<a href="theatres.html">Theatres</a>
+<a href="offers.html">Offers</a>
+<a class="btn" href="login.html">Guest</a>
+</nav>
+</header>
+
+<main class="wrap">
+
+<section class="hero">
+<h1>Discover <span class="pink">Movies</span></h1>
+<p class="muted">Explore movies and find your next cinema experience.</p>
+
+<div class="search">
+<input id="q" type="text" placeholder="Search movies by name, language or genre...">
+<button onclick="filterMovies()">Search</button>
+</div>
+</section>
+
+<section class="section">
+
+<h2>Now Showing & Upcoming Movies</h2>
+<p class="muted" id="loading">Loading movies...</p>
+
+<div class="grid" id="grid"></div>
+
+<p id="empty">No movies found. Try another search.</p>
+
+</section>
+</main>
+
+<footer>
+© 2026 ShowMitra • Movies • Events • Tickets
+</footer>
+
+<script type="module">
+
+import { supabase } from "./supabase.js";
+
+const grid = document.getElementById("grid");
+const loading = document.getElementById("loading");
+const empty = document.getElementById("empty");
+const searchInput = document.getElementById("q");
+
+let allMovies = [];
+
+const fallbackMovies = [
+{title:"Kantara: A Legend",language:"Kannada",genre:"Action • Drama",status:"now_showing"},
+{title:"Coolie",language:"Tamil",genre:"Action • Thriller",status:"now_showing"},
+{title:"Interstellar",language:"English",genre:"Sci-Fi • Adventure",status:"now_showing"},
+{title:"Kingdom",language:"Telugu",genre:"Action • Drama",status:"now_showing"},
+{title:"KGF Chapter 2",language:"Kannada",genre:"Action • Drama",status:"now_showing"},
+{title:"Leo",language:"Tamil",genre:"Action • Thriller",status:"now_showing"}
+];
+
+function makeSlug(title){
+return title.toLowerCase()
+.replace(/[^a-z0-9]+/g,"-")
+.replace(/^-|-$/g,"");
+}
+
+function createMovieCard(movie,index){
+
+const card=document.createElement("a");
+card.className="card";
+card.href="movie.html?movie="+encodeURIComponent(movie.slug || makeSlug(movie.title));
+
+const poster=document.createElement("div");
+poster.className="poster";
+
+if(movie.poster_url){
+const img=document.createElement("img");
+img.src=movie.poster_url;
+img.alt=movie.title;
+img.loading="lazy";
+poster.appendChild(img);
+}else{
+poster.textContent=movie.title;
+}
+
+const info=document.createElement("div");
+info.className="info";
+
+const title=document.createElement("h3");
+title.textContent=movie.title;
+
+const details=document.createElement("p");
+details.textContent=[movie.language,movie.genre].filter(Boolean).join(" • ") || "Movie";
+
+const book=document.createElement("span");
+book.className="book";
+book.textContent="Book Tickets";
+
+info.append(title,details,book);
+card.append(poster,info);
+
+return card;
+}
+
+function renderMovies(movies){
+
+grid.innerHTML="";
+
+movies.forEach((movie,index)=>{
+grid.appendChild(createMovieCard(movie,index));
+});
+
+empty.style.display=movies.length ? "none":"block";
+}
+
+window.filterMovies=function(){
+
+const query=searchInput.value.trim().toLowerCase();
+
+const filtered=allMovies.filter(movie=>{
+return [
+movie.title,
+movie.language,
+movie.genre
+].filter(Boolean).join(" ").toLowerCase().includes(query);
+});
+
+renderMovies(filtered);
+};
+
+searchInput.addEventListener("input",window.filterMovies);
+
+async function loadMovies(){
+
+loading.textContent="Loading movies...";
+
+try{
+
+const {data,error}=await supabase
+.from("movies")
+.select("id,title,description,language,genre,poster_url,trailer_url,release_date,duration_minutes,status")
+.in("status",["now_showing","upcoming"])
+.order("created_at",{ascending:false});
+
+if(error) throw error;
+
+allMovies=(data && data.length>0) ? data : fallbackMovies;
+
+loading.textContent=data && data.length>0
+? "Live movie listings from ShowMitra database."
+: "Showing demo movies. Add movies in Supabase to publish live listings.";
+
+renderMovies(allMovies);
+
+}catch(error){
+
+console.error("Movie loading error:",error);
+
+allMovies=fallbackMovies;
+loading.textContent="Database connection unavailable. Showing demo movies.";
+
+renderMovies(allMovies);
+
+}
+
+}
+
+loadMovies();
+
+</script>
+
+</body>
+</html>
