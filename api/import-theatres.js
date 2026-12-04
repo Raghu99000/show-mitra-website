@@ -55,9 +55,11 @@ export default async function handler(req, res) {
       "https://overpass-api.de/api/interpreter",
       {
         method: "POST",
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded"
-        },
+       headers: {
+  "Content-Type": "application/x-www-form-urlencoded",
+  "User-Agent": "ShowMitra/1.0 (https://showmitrawebsitevercel.vercel.app)",
+  "Accept": "application/json"
+},
         body: "data=" + encodeURIComponent(query)
       }
     );
