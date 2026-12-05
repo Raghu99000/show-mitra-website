@@ -129,7 +129,7 @@ jobs:
               for name, plat, plon, place_type in places:
                   distance = distance_km(lat, lon, plat, plon)
 
-                  if distance <= 5:
+                  if distance <= 1:
                       priority = {
                           "neighbourhood": 0,
                           "suburb": 1,
