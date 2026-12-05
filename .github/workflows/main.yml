@@ -1,3 +1,4 @@
+
 name: ShowMitra India Theatre Import
 
 on:
@@ -21,7 +22,7 @@ jobs:
       - name: Download India map data
         run: |
           wget -O india.osm.pbf \
-          https://download.geofabrik.de/asia/india-latest.osm.pbf
+            https://download.geofabrik.de/asia/india-latest.osm.pbf
 
       - name: Extract theatre records
         env:
@@ -32,26 +33,35 @@ jobs:
           import osmium
           import requests
           import os
-          import json
-          import time
 
           rows = []
 
           class TheatreHandler(osmium.SimpleHandler):
+
               def add(self, obj, lat, lon):
                   tags = obj.tags
                   name = tags.get("name")
+
                   if not name:
                       return
 
                   rows.append({
                       "name": name,
-                      "city": tags.get("addr:city"),
+
+                      "city": (
+                          tags.get("addr:city")
+                          or tags.get("addr:town")
+                          or tags.get("addr:village")
+                          or tags.get("addr:suburb")
+                          or tags.get("addr:neighbourhood")
+                      ),
+
                       "address": ", ".join(filter(None, [
                           tags.get("addr:housenumber"),
                           tags.get("addr:street"),
                           tags.get("addr:suburb")
                       ])) or None,
+
                       "state": tags.get("addr:state"),
                       "latitude": lat,
                       "longitude": lon,
@@ -63,16 +73,31 @@ jobs:
                   })
 
               def node(self, n):
-                  if n.tags.get("amenity") == "cinema" or n.tags.get("building") == "cinema":
+                  if (
+                      n.tags.get("amenity") == "cinema"
+                      or n.tags.get("building") == "cinema"
+                  ):
                       if n.location.valid():
-                          self.add(n, n.location.lat, n.location.lon)
+                          self.add(
+                              n,
+                              n.location.lat,
+                              n.location.lon
+                          )
 
               def way(self, w):
-                  if w.tags.get("amenity") == "cinema" or w.tags.get("building") == "cinema":
-                      points = [n.location for n in w.nodes if n.location.valid()]
+                  if (
+                      w.tags.get("amenity") == "cinema"
+                      or w.tags.get("building") == "cinema"
+                  ):
+                      points = [
+                          n.location for n in w.nodes
+                          if n.location.valid()
+                      ]
+
                       if points:
                           lat = sum(p.lat for p in points) / len(points)
                           lon = sum(p.lon for p in points) / len(points)
+
                           self.add(w, lat, lon)
 
           handler = TheatreHandler()
@@ -101,8 +126,10 @@ jobs:
                   json=batch,
                   timeout=60
               )
+
               print("SUPABASE RESPONSE:", response.text)
               response.raise_for_status()
+
               imported += len(batch)
               print("Imported:", imported)
 
