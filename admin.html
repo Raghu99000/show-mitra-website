@@ -13,11 +13,12 @@
 body{margin:0;background:#080d18;color:#fff;font-family:Arial,sans-serif}
 header{background:#101827;padding:20px 5%;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #263248}
 .logo{font-size:24px;font-weight:bold;color:#ff315c}
-button{background:#ff315c;color:white;border:0;border-radius:7px;padding:12px 18px;cursor:pointer;font-weight:bold}
+button{background:#ff315c;color:white;border:0;border-radius:7px;padding:13px 18px;cursor:pointer;font-weight:bold}
 input{width:100%;padding:14px;margin:10px 0;background:#111c2e;border:1px solid #344158;border-radius:7px;color:white;font-size:15px}
-.login{max-width:420px;margin:90px auto;padding:30px;background:#111c2e;border:1px solid #26364e;border-radius:14px}
+.login{max-width:420px;margin:80px auto;padding:30px;background:#111c2e;border:1px solid #26364e;border-radius:14px}
 .login h2{text-align:center}
 .login button{width:100%;margin-top:12px}
+.link{display:block;text-align:center;color:#ff6684;margin-top:18px;cursor:pointer;text-decoration:underline}
 #message{color:#ff6684;margin-top:15px;line-height:1.5}
 .container{max-width:1150px;margin:auto;padding:30px 20px}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;margin-top:25px}
@@ -47,46 +48,52 @@ input{width:100%;padding:14px;margin:10px 0;background:#111c2e;border:1px solid 
 <button type="submit">Login to Admin</button>
 </form>
 
+<a class="link" id="forgotLink">Forgot Password?</a>
 <div id="message"></div>
 </div>
 
-<div id="dashboard" class="container hidden">
+<div id="resetArea" class="login hidden">
+<h2>Create New Password</h2>
+<p class="small">Enter your new ShowMitra account password.</p>
 
+<form id="resetForm">
+<input id="newPassword" type="password" placeholder="New password (minimum 8 characters)" minlength="8" required>
+<input id="confirmPassword" type="password" placeholder="Confirm new password" minlength="8" required>
+<button type="submit">Update Password</button>
+</form>
+
+<div id="resetMessage"></div>
+</div>
+
+<div id="dashboard" class="container hidden">
 <h1>Welcome to ShowMitra</h1>
 <p class="small">Platform Administration Dashboard</p>
 
 <div class="cards">
-
 <div class="card">
 <h3>Theatre Management</h3>
 <p>Add, approve and manage theatres across India.</p>
 </div>
-
 <div class="card">
 <h3>Theatre Owners</h3>
 <p>Manage owner accounts and theatre assignments.</p>
 </div>
-
 <div class="card">
 <h3>Movie Management</h3>
 <p>Manage movie details, posters and languages.</p>
 </div>
-
 <div class="card">
 <h3>Showtime Management</h3>
 <p>Manage show schedules and ticket prices.</p>
 </div>
-
 <div class="card">
 <h3>Seat Management</h3>
 <p>Configure theatre screens and seat layouts.</p>
 </div>
-
 <div class="card">
 <h3>Booking Management</h3>
 <p>View customer bookings and booking records.</p>
 </div>
-
 </div>
 
 <div class="section">
@@ -95,7 +102,6 @@ input{width:100%;padding:14px;margin:10px 0;background:#111c2e;border:1px solid 
 <p id="adminEmail"></p>
 <button id="logoutButton">Logout</button>
 </div>
-
 </div>
 
 <script>
@@ -108,77 +114,77 @@ const supabaseClient = window.supabase.createClient(
 );
 
 const loginArea = document.getElementById("loginArea");
+const resetArea = document.getElementById("resetArea");
 const dashboard = document.getElementById("dashboard");
 const message = document.getElementById("message");
 
-let checking = false;
+let recoveryMode = false;
 
 function showLogin(text) {
   loginArea.classList.remove("hidden");
+  resetArea.classList.add("hidden");
   dashboard.classList.add("hidden");
   message.textContent = text || "";
 }
 
+function showReset() {
+  recoveryMode = true;
+  loginArea.classList.add("hidden");
+  dashboard.classList.add("hidden");
+  resetArea.classList.remove("hidden");
+}
+
 async function checkAdmin() {
-  if (checking) return;
-  checking = true;
+  const { data: { user }, error: userError } =
+    await supabaseClient.auth.getUser();
 
-  try {
-    const { data: { user }, error: userError } =
-      await supabaseClient.auth.getUser();
-
-    if (userError || !user) {
-      showLogin("Please log in with your administrator account.");
-      return;
-    }
-
-    const { data: role, error: roleError } =
-      await supabaseClient
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", user.id)
-        .maybeSingle();
-
-    if (roleError) {
-      showLogin("Could not verify your role: " + roleError.message);
-      return;
-    }
-
-    if (!role || role.role !== "admin") {
-      await supabaseClient.auth.signOut();
-      showLogin("Access denied. This account is not a ShowMitra admin.");
-      return;
-    }
-
-    loginArea.classList.add("hidden");
-    dashboard.classList.remove("hidden");
-    document.getElementById("adminEmail").textContent =
-      "Logged in as: " + user.email;
-
-  } catch (error) {
-    showLogin("Error: " + error.message);
-  } finally {
-    checking = false;
+  if (userError || !user) {
+    showLogin("Please log in with your administrator account.");
+    return;
   }
+
+  const { data: role, error: roleError } =
+    await supabaseClient
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+  if (roleError) {
+    showLogin("Could not verify your role: " + roleError.message);
+    return;
+  }
+
+  if (!role || role.role !== "admin") {
+    await supabaseClient.auth.signOut();
+    showLogin("Access denied. This account is not a ShowMitra admin.");
+    return;
+  }
+
+  loginArea.classList.add("hidden");
+  resetArea.classList.add("hidden");
+  dashboard.classList.remove("hidden");
+
+  document.getElementById("adminEmail").textContent =
+    "Logged in as: " + user.email;
 }
 
 document.getElementById("loginForm").addEventListener(
   "submit",
   async function(event) {
     event.preventDefault();
-
     message.textContent = "Checking login...";
 
     const email = document.getElementById("email").value.trim();
     const password = document.getElementById("password").value;
 
     const { error } = await supabaseClient.auth.signInWithPassword({
-      email: email,
-      password: password
+      email,
+      password
     });
 
     if (error) {
-      showLogin("Login failed: " + error.message);
+      message.textContent = "Login failed: " + error.message;
       return;
     }
 
@@ -186,21 +192,101 @@ document.getElementById("loginForm").addEventListener(
   }
 );
 
+document.getElementById("forgotLink").addEventListener(
+  "click",
+  async function() {
+    const email = document.getElementById("email").value.trim();
+
+    if (!email) {
+      message.textContent = "Please enter your registered email address first.";
+      return;
+    }
+
+    message.textContent = "Sending password reset email...";
+
+    const { error } =
+      await supabaseClient.auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin + window.location.pathname
+      });
+
+    if (error) {
+      message.textContent = "Error: " + error.message;
+      return;
+    }
+
+    message.textContent =
+      "Password reset email requested. Check your inbox and spam folder.";
+  }
+);
+
+document.getElementById("resetForm").addEventListener(
+  "submit",
+  async function(event) {
+    event.preventDefault();
+
+    const password = document.getElementById("newPassword").value;
+    const confirm = document.getElementById("confirmPassword").value;
+    const resetMessage = document.getElementById("resetMessage");
+
+    if (password.length < 8) {
+      resetMessage.textContent = "Password must contain at least 8 characters.";
+      return;
+    }
+
+    if (password !== confirm) {
+      resetMessage.textContent = "Passwords do not match.";
+      return;
+    }
+
+    resetMessage.textContent = "Updating password...";
+
+    const { error } = await supabaseClient.auth.updateUser({
+      password: password
+    });
+
+    if (error) {
+      resetMessage.textContent = "Error: " + error.message;
+      return;
+    }
+
+    await supabaseClient.auth.signOut();
+    recoveryMode = false;
+    showLogin("Password updated successfully. Please log in with your new password.");
+  }
+);
+
 document.getElementById("logoutButton").addEventListener(
   "click",
   async function() {
     await supabaseClient.auth.signOut();
-    showLogin("You have logged out successfully.");
+    showLogin("You have logged out.");
   }
 );
 
-supabaseClient.auth.onAuthStateChange((event) => {
-  if (event === "SIGNED_OUT") {
+supabaseClient.auth.onAuthStateChange(async (event) => {
+  if (event === "PASSWORD_RECOVERY") {
+    showReset();
+  } else if (event === "SIGNED_OUT" && !recoveryMode) {
     showLogin("You have logged out.");
   }
 });
 
-checkAdmin();
+async function initialize() {
+  const { data: { session } } = await supabaseClient.auth.getSession();
+
+  if (session && window.location.hash.includes("type=recovery")) {
+    showReset();
+    return;
+  }
+
+  if (session) {
+    await checkAdmin();
+  } else {
+    showLogin("");
+  }
+}
+
+initialize();
 </script>
 
 </body>
