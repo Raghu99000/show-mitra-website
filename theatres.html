@@ -59,7 +59,7 @@ button{padding:12px 18px;background:#ff315c;color:white;border:0;border-radius:8
 
 <script>
 const SUPABASE_URL = "https://pbtageddfdpnxgbhcdiw.supabase.co";
-const SUPABASE_KEY = "sb_publishable_dBZQucklR1U4aR7oLVR-Jw__UPXqbJL";
+const SUPABASE_KEY = "sb_publishable_dBZQucklR1U4aR7oLVR-Jw__UPxqbJL";
 
 let allTheatres = [];
 
@@ -72,14 +72,13 @@ function isBengaluru(t) {
   const insideBounds =
     Number.isFinite(lat) &&
     Number.isFinite(lon) &&
-    lat >= 12.70 &&
-    lat <= 13.20 &&
-    lon >= 77.30 &&
-    lon <= 77.85;
+    lat >= 12.70 && lat <= 13.20 &&
+    lon >= 77.30 && lon <= 77.85;
 
   return insideBounds ||
-    (t.city || "").trim().toLowerCase() === "bangalore" ||
-    (t.city || "").trim().toLowerCase() === "bengaluru";
+    ["bangalore", "bengaluru"].includes(
+      (t.city || "").trim().toLowerCase()
+    );
 }
 
 async function loadTheatres() {
@@ -104,13 +103,15 @@ async function loadTheatres() {
 
       const response = await fetch(url, {
         headers: {
-          "apikey": SUPABASE_KEY,
-          "Authorization": "Bearer " + SUPABASE_KEY
+          "apikey": SUPABASE_KEY
         }
       });
 
       if (!response.ok) {
-        throw new Error("Database error: " + response.status);
+        const errorText = await response.text();
+        throw new Error(
+          "Supabase error " + response.status + ": " + errorText
+        );
       }
 
       const batch = await response.json();
@@ -124,8 +125,11 @@ async function loadTheatres() {
     const cities = [...new Set(
       allTheatres
         .map(t => (t.city || "").trim())
-        .filter(city => city && city.toLowerCase() !== "bangalore" &&
-          city.toLowerCase() !== "bengaluru")
+        .filter(city =>
+          city &&
+          city.toLowerCase() !== "bangalore" &&
+          city.toLowerCase() !== "bengaluru"
+        )
     )].sort();
 
     const cityFilter = document.getElementById("cityFilter");
@@ -149,7 +153,7 @@ async function loadTheatres() {
   } catch (error) {
     status.textContent = "Could not load theatres: " + error.message;
     grid.innerHTML =
-      '<div class="empty">Please check the Supabase connection and database permissions.</div>';
+      '<div class="empty">Please check the Supabase API key and database permissions.</div>';
   }
 }
 
