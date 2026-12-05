@@ -6,7 +6,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ShowMitra Admin Dashboard</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#080d18;color:white;font-family:Arial,sans-serif}
@@ -28,17 +27,19 @@ textarea{min-height:75px}
 .link{display:block;text-align:center;color:#ff6684;margin-top:15px;cursor:pointer}
 .hidden{display:none}
 .small{color:#aab5c8;font-size:13px}
-#message,#status,#formMessage{color:#ffb2c2;margin:12px 0;line-height:1.5}
+#message,#status,#formMessage,#ownerMessage{color:#ffb2c2;margin:12px 0;line-height:1.5}
 .table-wrap{overflow-x:auto;margin-top:20px}
 table{width:100%;border-collapse:collapse;min-width:900px}
 th,td{padding:12px;text-align:left;border-bottom:1px solid #26364e;font-size:13px}
 th{color:#ff6684;background:#17243a}
 .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
 .actions{margin:15px 0}
+.request-card{border:1px solid #344158;padding:16px;border-radius:10px;margin:14px 0;background:#17243a}
+.request-card h3{color:#ff6684;margin-top:0}
 </style>
 </head>
-
 <body>
+
 <header>
 <div class="logo">SHOW MITRA ADMIN</div>
 <a href="index.html" style="color:white;text-decoration:none">Visit Website</a>
@@ -65,26 +66,31 @@ th{color:#ff6684;background:#17243a}
 <p>Manage cinemas across India.</p>
 <button onclick="openTheatres()">View All Theatres</button>
 </div>
+
 <div class="card">
 <h3>Add Theatre</h3>
 <p>Add a new cinema to ShowMitra.</p>
 <button onclick="openAddForm()">Add New Theatre</button>
 </div>
+
 <div class="card">
 <h3>Theatre Owners</h3>
-<p>Manage owner accounts.</p>
-<button class="secondary" onclick="comingSoon()">Coming Soon</button>
+<p>Review and manage owner registration requests.</p>
+<button onclick="openOwnerRequests()">View Owner Requests</button>
 </div>
+
 <div class="card">
 <h3>Movie Management</h3>
 <p>Manage movies and languages.</p>
 <button class="secondary" onclick="comingSoon()">Coming Soon</button>
 </div>
+
 <div class="card">
 <h3>Showtime Management</h3>
 <p>Manage movie schedules and prices.</p>
 <button class="secondary" onclick="comingSoon()">Coming Soon</button>
 </div>
+
 <div class="card">
 <h3>Booking Management</h3>
 <p>View customer bookings.</p>
@@ -92,6 +98,7 @@ th{color:#ff6684;background:#17243a}
 </div>
 </div>
 
+<!-- THEATRE LIST -->
 <div id="theatrePanel" class="panel hidden">
 <h2>All ShowMitra Theatres</h2>
 <div class="actions">
@@ -99,7 +106,6 @@ th{color:#ff6684;background:#17243a}
 <button class="secondary" onclick="loadTheatres()">Refresh</button>
 <button class="secondary" onclick="closePanels()">Close</button>
 </div>
-
 <div class="form-grid">
 <input id="search" placeholder="Search theatre, city or address..." oninput="renderTheatres()">
 <select id="statusFilter" onchange="renderTheatres()">
@@ -109,33 +115,25 @@ th{color:#ff6684;background:#17243a}
 <option value="rejected">Rejected</option>
 </select>
 </div>
-
 <div id="status">Loading theatres...</div>
 <div class="table-wrap">
 <table>
-<thead>
-<tr>
-<th>Theatre</th>
-<th>City / Locality</th>
-<th>Address</th>
-<th>State</th>
-<th>Status</th>
-<th>Actions</th>
-</tr>
-</thead>
+<thead><tr>
+<th>Theatre</th><th>City / Locality</th><th>Address</th>
+<th>State</th><th>Status</th><th>Actions</th>
+</tr></thead>
 <tbody id="theatreTable"></tbody>
 </table>
 </div>
-
 <button id="previousButton" class="secondary" onclick="changePage(-1)">Previous</button>
 <button id="nextButton" class="secondary" onclick="changePage(1)">Next</button>
 </div>
 
+<!-- ADD / EDIT THEATRE -->
 <div id="formPanel" class="panel hidden">
 <h2 id="formTitle">Add Theatre</h2>
 <form id="theatreForm">
 <input type="hidden" id="editId">
-
 <div class="form-grid">
 <div><label>Theatre Name *</label><input id="name" required></div>
 <div><label>City / Locality *</label><input id="city" required></div>
@@ -144,16 +142,25 @@ th{color:#ff6684;background:#17243a}
 <div><label>Latitude</label><input id="latitude" type="number" step="any"></div>
 <div><label>Longitude</label><input id="longitude" type="number" step="any"></div>
 </div>
-
 <label>Full Address</label>
 <textarea id="address"></textarea>
-
 <div class="actions">
 <button type="submit">Save Theatre</button>
 <button type="button" class="secondary" onclick="closePanels()">Cancel</button>
 </div>
 <div id="formMessage"></div>
 </form>
+</div>
+
+<!-- OWNER REQUESTS -->
+<div id="ownerPanel" class="panel hidden">
+<h2>Theatre Owner Registration Requests</h2>
+<div class="actions">
+<button class="secondary" onclick="loadOwnerRequests()">Refresh Requests</button>
+<button class="secondary" onclick="closePanels()">Close</button>
+</div>
+<div id="ownerMessage">Loading owner requests...</div>
+<div id="ownerRequestsList"></div>
 </div>
 
 <div class="panel">
@@ -200,12 +207,10 @@ async function checkAdmin(){
 document.getElementById("loginForm").addEventListener("submit",async e=>{
  e.preventDefault();
  document.getElementById("message").textContent="Checking login...";
-
  const {error}=await db.auth.signInWithPassword({
   email:document.getElementById("email").value.trim(),
   password:document.getElementById("password").value
  });
-
  if(error){document.getElementById("message").textContent=error.message;return;}
  await checkAdmin();
 });
@@ -213,11 +218,9 @@ document.getElementById("loginForm").addEventListener("submit",async e=>{
 document.getElementById("forgotLink").addEventListener("click",async()=>{
  const email=document.getElementById("email").value.trim();
  if(!email){document.getElementById("message").textContent="Enter your email first.";return;}
-
  const {error}=await db.auth.resetPasswordForEmail(email,{
   redirectTo:location.origin+location.pathname
  });
-
  document.getElementById("message").textContent=error
   ?error.message:"Password reset email requested. Check your inbox.";
 });
@@ -232,6 +235,7 @@ function comingSoon(){alert("This feature will be developed next.");}
 function closePanels(){
  document.getElementById("theatrePanel").classList.add("hidden");
  document.getElementById("formPanel").classList.add("hidden");
+ document.getElementById("ownerPanel").classList.add("hidden");
 }
 
 function openTheatres(){
@@ -243,7 +247,6 @@ function openTheatres(){
 async function loadTheatres(){
  const status=document.getElementById("status");
  status.textContent="Loading theatres...";
-
  try{
   allTheatres=[];
   let offset=0;
@@ -267,12 +270,10 @@ async function loadTheatres(){
 function renderTheatres(){
  const query=document.getElementById("search").value.toLowerCase().trim();
  const filter=document.getElementById("statusFilter").value;
-
  const filtered=allTheatres.filter(t=>{
   const text=[t.name,t.city,t.address,t.state,t.brand].filter(Boolean).join(" ").toLowerCase();
   return text.includes(query)&&(!filter||(t.verification_status||"pending")===filter);
  });
-
  const pages=Math.max(1,Math.ceil(filtered.length/pageSize));
  currentPage=Math.min(currentPage,pages-1);
  const start=currentPage*pageSize;
@@ -287,24 +288,16 @@ function renderTheatres(){
    td.textContent=v||"—";
    tr.appendChild(td);
   });
-
   const actions=document.createElement("td");
-
   const edit=document.createElement("button");
-  edit.textContent="Edit";
-  edit.className="secondary";
+  edit.textContent="Edit";edit.className="secondary";
   edit.onclick=()=>editTheatre(t);
-
   const approve=document.createElement("button");
-  approve.textContent="Approve";
-  approve.className="approve";
+  approve.textContent="Approve";approve.className="approve";
   approve.onclick=()=>updateStatus(t.id,"approved");
-
   const reject=document.createElement("button");
-  reject.textContent="Reject";
-  reject.className="reject";
+  reject.textContent="Reject";reject.className="reject";
   reject.onclick=()=>updateStatus(t.id,"rejected");
-
   actions.append(edit,approve,reject);
   tr.appendChild(actions);
   tbody.appendChild(tr);
@@ -314,7 +307,6 @@ function renderTheatres(){
   "Showing "+(filtered.length?start+1:0)+"–"+
   Math.min(start+pageSize,filtered.length)+" of "+
   filtered.length+" matching theatres. Total: "+allTheatres.length;
-
  document.getElementById("previousButton").disabled=currentPage===0;
  document.getElementById("nextButton").disabled=currentPage>=pages-1;
 }
@@ -349,7 +341,6 @@ document.getElementById("theatreForm").addEventListener("submit",async e=>{
  e.preventDefault();
  const message=document.getElementById("formMessage");
  message.textContent="Saving theatre...";
-
  const id=document.getElementById("editId").value;
  const record={
   name:document.getElementById("name").value.trim(),
@@ -360,7 +351,6 @@ document.getElementById("theatreForm").addEventListener("submit",async e=>{
   latitude:document.getElementById("latitude").value===""?null:Number(document.getElementById("latitude").value),
   longitude:document.getElementById("longitude").value===""?null:Number(document.getElementById("longitude").value)
  };
-
  let result;
  if(id){
   result=await db.from("theatres").update(record).eq("id",id);
@@ -368,7 +358,6 @@ document.getElementById("theatreForm").addEventListener("submit",async e=>{
   record.verification_status="pending";
   result=await db.from("theatres").insert(record);
  }
-
  if(result.error){message.textContent="Error: "+result.error.message;return;}
  message.textContent="Theatre saved successfully.";
  await loadTheatres();
@@ -380,6 +369,161 @@ async function updateStatus(id,status){
  if(error){alert("Could not update: "+error.message);return;}
  alert("Theatre status updated.");
  await loadTheatres();
+}
+
+// OWNER REQUEST MANAGEMENT
+
+function openOwnerRequests(){
+ closePanels();
+ document.getElementById("ownerPanel").classList.remove("hidden");
+ loadOwnerRequests();
+}
+
+async function loadOwnerRequests(){
+ const message=document.getElementById("ownerMessage");
+ const list=document.getElementById("ownerRequestsList");
+ message.textContent="Loading owner requests...";
+ list.innerHTML="";
+
+ const {data,error}=await db.from("theatre_owner_requests")
+  .select("*").order("created_at",{ascending:false});
+
+ if(error){
+  message.textContent="Could not load requests: "+error.message;
+  return;
+ }
+
+ message.textContent=data.length
+  ? "Total registration requests: "+data.length
+  : "No theatre owner requests found.";
+
+ data.forEach(r=>{
+  const card=document.createElement("div");
+  card.className="request-card";
+
+  const heading=document.createElement("h3");
+  heading.textContent=r.full_name||"Owner application";
+  card.appendChild(heading);
+
+  const details=[
+   "Email: "+(r.email||"—"),
+   "Phone: "+(r.phone||"—"),
+   "Request status: "+(r.status||"pending"),
+   "Submitted: "+(r.created_at?new Date(r.created_at).toLocaleString():"—")
+  ];
+
+  if(r.theatre_id){
+   const t=allTheatres.find(x=>String(x.id)===String(r.theatre_id));
+   details.push("Requested listed theatre: "+(t?t.name+" - "+(t.city||""):"Theatre ID "+r.theatre_id));
+  }else{
+   details.push("New theatre: "+(r.requested_theatre_name||"—"));
+   details.push("Address: "+(r.requested_theatre_address||"—"));
+   details.push("City: "+(r.requested_theatre_city||"—"));
+   details.push("State: "+(r.requested_theatre_state||"—"));
+  }
+
+  details.forEach(line=>{
+   const p=document.createElement("p");
+   p.textContent=line;
+   card.appendChild(p);
+  });
+
+  if(r.status==="pending"){
+   const approve=document.createElement("button");
+   approve.textContent="Approve & Assign Theatre";
+   approve.className="approve";
+   approve.onclick=()=>approveOwnerRequest(r);
+   const reject=document.createElement("button");
+   reject.textContent="Reject Request";
+   reject.className="reject";
+   reject.onclick=()=>rejectOwnerRequest(r);
+   card.append(approve,reject);
+  }
+
+  list.appendChild(card);
+ });
+}
+
+async function approveOwnerRequest(r){
+ if(!confirm("Approve this owner and assign the theatre? Please verify the owner's claim first."))return;
+
+ const message=document.getElementById("ownerMessage");
+ message.textContent="Processing approval...";
+
+ try{
+  let theatreId=r.theatre_id;
+
+  // For an unlisted theatre, create a new theatre record first.
+  if(!theatreId){
+   if(!r.requested_theatre_name||!r.requested_theatre_address||
+      !r.requested_theatre_city||!r.requested_theatre_state){
+    throw new Error("The new theatre details are incomplete.");
+   }
+
+   const newTheatre={
+    name:r.requested_theatre_name,
+    address:r.requested_theatre_address,
+    city:r.requested_theatre_city,
+    state:r.requested_theatre_state,
+    verification_status:"approved",
+    owner_user_id:r.user_id
+   };
+
+   const {data:newRow,error:createError}=await db
+    .from("theatres").insert(newTheatre).select("id").single();
+
+   if(createError)throw createError;
+   theatreId=newRow.id;
+  }else{
+   // Assign the selected existing theatre to this owner.
+   const {error:assignError}=await db.from("theatres")
+    .update({
+     owner_user_id:r.user_id,
+     verification_status:"approved"
+    })
+    .eq("id",theatreId);
+
+   if(assignError)throw assignError;
+  }
+
+  // Give the approved user the theatre_owner role.
+  const {error:roleError}=await db.from("user_roles").upsert({
+   user_id:r.user_id,
+   role:"theatre_owner"
+  },{onConflict:"user_id"});
+
+  if(roleError)throw roleError;
+
+  // Mark the request approved and save the linked theatre ID.
+  const {error:requestError}=await db.from("theatre_owner_requests")
+   .update({status:"approved",theatre_id:theatreId})
+   .eq("id",r.id);
+
+  if(requestError)throw requestError;
+
+  message.textContent="Owner approved and theatre assigned successfully.";
+  await loadOwnerRequests();
+
+ }catch(error){
+  message.textContent="Approval error: "+error.message+
+   ". Check the database before trying again to avoid duplicate theatre records.";
+ }
+}
+
+async function rejectOwnerRequest(r){
+ if(!confirm("Are you sure you want to reject this owner request?"))return;
+
+ const {error}=await db.from("theatre_owner_requests")
+  .update({status:"rejected"}).eq("id",r.id);
+
+ if(error){
+  document.getElementById("ownerMessage").textContent=
+   "Could not reject request: "+error.message;
+  return;
+ }
+
+ document.getElementById("ownerMessage").textContent="Request rejected.";
+ await loadOwnerRequests();
 }
 
 async function initialize(){
