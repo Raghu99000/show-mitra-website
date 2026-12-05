@@ -24,7 +24,7 @@ jobs:
           wget -O india.osm.pbf \
             https://download.geofabrik.de/asia/india-latest.osm.pbf
 
-      - name: Extract theatre records
+      - name: Extract and import theatre records
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -45,9 +45,8 @@ jobs:
                   if not name:
                       return
 
-                  rows.append({
+                  row = {
                       "name": name,
-
                       "city": (
                           tags.get("addr:city")
                           or tags.get("addr:town")
@@ -55,13 +54,11 @@ jobs:
                           or tags.get("addr:suburb")
                           or tags.get("addr:neighbourhood")
                       ),
-
                       "address": ", ".join(filter(None, [
                           tags.get("addr:housenumber"),
                           tags.get("addr:street"),
                           tags.get("addr:suburb")
                       ])) or None,
-
                       "state": tags.get("addr:state"),
                       "latitude": lat,
                       "longitude": lon,
@@ -70,7 +67,16 @@ jobs:
                       "osm_type": obj.__class__.__name__.lower(),
                       "osm_id": str(obj.id),
                       "data_source": "OpenStreetMap"
-                  })
+                  }
+
+                  # Do not send empty optional values.
+                  row = {
+                      key: value
+                      for key, value in row.items()
+                      if value is not None and value != ""
+                  }
+
+                  rows.append(row)
 
               def node(self, n):
                   if (
@@ -78,11 +84,7 @@ jobs:
                       or n.tags.get("building") == "cinema"
                   ):
                       if n.location.valid():
-                          self.add(
-                              n,
-                              n.location.lat,
-                              n.location.lon
-                          )
+                          self.add(n, n.location.lat, n.location.lon)
 
               def way(self, w):
                   if (
@@ -97,7 +99,6 @@ jobs:
                       if points:
                           lat = sum(p.lat for p in points) / len(points)
                           lon = sum(p.lon for p in points) / len(points)
-
                           self.add(w, lat, lon)
 
           handler = TheatreHandler()
@@ -112,7 +113,7 @@ jobs:
               "apikey": key,
               "Authorization": "Bearer " + key,
               "Content-Type": "application/json",
-              "Prefer": "resolution=merge-duplicates"
+              "Prefer": "resolution=merge-duplicates,missing=default"
           }
 
           imported = 0
