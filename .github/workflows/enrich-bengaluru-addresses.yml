@@ -1,0 +1,151 @@
+
+name: ShowMitra Bengaluru Address Enrichment
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply_changes:
+        description: "Apply address updates after reviewing suggestions"
+        required: true
+        type: boolean
+        default: false
+
+jobs:
+  enrich:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Install tools
+        run: pip install requests
+
+      - name: Find missing theatre addresses
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          APPLY_CHANGES: ${{ inputs.apply_changes }}
+        run: |
+          python - <<'PY'
+          import os
+          import time
+          import requests
+
+          url = os.environ["SUPABASE_URL"].rstrip("/")
+          key = os.environ["SUPABASE_KEY"]
+          apply_changes = os.environ["APPLY_CHANGES"].lower() == "true"
+
+          headers = {
+              "apikey": key,
+              "Authorization": "Bearer " + key,
+              "Content-Type": "application/json"
+          }
+
+          response = requests.get(
+              url + "/rest/v1/theatres",
+              headers=headers,
+              params={
+                  "select": "id,name,latitude,longitude,city,address",
+                  "address": "is.null",
+                  "latitude": "gte.12.70",
+                  "longitude": "gte.77.30",
+                  "limit": "1000"
+              },
+              timeout=60
+          )
+          response.raise_for_status()
+
+          theatres = [
+              t for t in response.json()
+              if t.get("latitude") is not None
+              and t.get("longitude") is not None
+              and 12.70 <= float(t["latitude"]) <= 13.20
+              and 77.30 <= float(t["longitude"]) <= 77.85
+          ]
+
+          print("THEATRES NEEDING ADDRESSES:", len(theatres))
+
+          session = requests.Session()
+          session.headers.update({
+              "User-Agent": "ShowMitra-Address-Enrichment/1.0"
+          })
+
+          updated = 0
+          skipped = 0
+
+          for theatre in theatres:
+              lat = float(theatre["latitude"])
+              lon = float(theatre["longitude"])
+
+              try:
+                  result = session.get(
+                      "https://nominatim.openstreetmap.org/reverse",
+                      params={
+                          "format": "jsonv2",
+                          "lat": lat,
+                          "lon": lon,
+                          "zoom": 18,
+                          "addressdetails": 1
+                      },
+                      timeout=30
+                  )
+                  result.raise_for_status()
+                  data = result.json()
+                  parts = data.get("address", {})
+
+                  street = parts.get("road") or parts.get("pedestrian") or parts.get("residential")
+                  number = parts.get("house_number")
+                  locality = (
+                      parts.get("neighbourhood")
+                      or parts.get("suburb")
+                      or parts.get("quarter")
+                  )
+
+                  address_parts = []
+
+                  if number and street:
+                      address_parts.append(number + " " + street)
+                  elif street:
+                      address_parts.append(street)
+
+                  if locality and locality not in address_parts:
+                      address_parts.append(locality)
+
+                  address = ", ".join(address_parts)
+
+                  if not address:
+                      print("NO ADDRESS:", theatre["name"])
+                      skipped += 1
+                      time.sleep(1.1)
+                      continue
+
+                  print("SUGGESTION:", theatre["name"], "->", address)
+
+                  if apply_changes:
+                      patch = session.patch(
+                          url + "/rest/v1/theatres",
+                          params={
+                              "id": "eq." + theatre["id"],
+                              "address": "is.null"
+                          },
+                          headers={
+                              **headers,
+                              "Prefer": "return=minimal"
+                          },
+                          json={"address": address},
+                          timeout=30
+                      )
+                      patch.raise_for_status()
+                      updated += 1
+
+                  time.sleep(1.1)
+
+              except Exception as error:
+                  print("ERROR:", theatre["name"], str(error))
+                  skipped += 1
+                  time.sleep(2)
+
+          print("APPLY_CHANGES:", apply_changes)
+          print("UPDATED:", updated)
+          print("SKIPPED:", skipped)
+          print("DONE")
+          PY
