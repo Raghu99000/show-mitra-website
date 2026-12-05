@@ -1,0 +1,177 @@
+
+name: ShowMitra Bengaluru Location Enrichment
+
+on:
+  workflow_dispatch:
+
+jobs:
+  enrich:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y osmium-tool
+          pip install osmium requests
+
+      - name: Download Karnataka map data
+        run: |
+          wget -O karnataka.osm.pbf \
+            https://download.geofabrik.de/asia/india/karnataka-latest.osm.pbf
+
+      - name: Find and update missing localities
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          python - <<'PY'
+          import osmium
+          import requests
+          import os
+          import math
+
+          url = os.environ["SUPABASE_URL"].rstrip("/")
+          key = os.environ["SUPABASE_KEY"]
+
+          headers = {
+              "apikey": key,
+              "Authorization": "Bearer " + key,
+              "Content-Type": "application/json"
+          }
+
+          params = {
+              "select": "id,name,latitude,longitude,city",
+              "city": "is.null",
+              "latitude": "gte.12.70",
+              "longitude": "gte.77.30",
+              "limit": "1000"
+          }
+
+          params["latitude"] = "gte.12.70"
+          params["longitude"] = "gte.77.30"
+
+          response = requests.get(
+              url + "/rest/v1/theatres",
+              headers=headers,
+              params=params,
+              timeout=60
+          )
+          response.raise_for_status()
+
+          theatres = [
+              t for t in response.json()
+              if t.get("latitude") is not None
+              and t.get("longitude") is not None
+              and 12.70 <= float(t["latitude"]) <= 13.20
+              and 77.30 <= float(t["longitude"]) <= 77.85
+          ]
+
+          print("Theatres needing locality:", len(theatres))
+
+          places = []
+
+          class PlaceHandler(osmium.SimpleHandler):
+              def node(self, n):
+                  place = n.tags.get("place")
+                  name = n.tags.get("name")
+
+                  allowed = {
+                      "city", "town", "village", "suburb",
+                      "neighbourhood", "quarter", "locality",
+                      "hamlet"
+                  }
+
+                  if (
+                      place in allowed
+                      and name
+                      and n.location.valid()
+                  ):
+                      places.append((
+                          name,
+                          n.location.lat,
+                          n.location.lon,
+                          place
+                      ))
+
+          handler = PlaceHandler()
+          handler.apply_file("karnataka.osm.pbf")
+
+          print("OSM localities found:", len(places))
+
+          def distance_km(lat1, lon1, lat2, lon2):
+              lat1, lon1, lat2, lon2 = map(
+                  math.radians, [lat1, lon1, lat2, lon2]
+              )
+              dlat = lat2 - lat1
+              dlon = lon2 - lon1
+
+              a = (
+                  math.sin(dlat / 2) ** 2
+                  + math.cos(lat1) * math.cos(lat2)
+                  * math.sin(dlon / 2) ** 2
+              )
+
+              return 6371 * 2 * math.atan2(
+                  math.sqrt(a), math.sqrt(1 - a)
+              )
+
+          updated = 0
+          skipped = 0
+
+          for theatre in theatres:
+              lat = float(theatre["latitude"])
+              lon = float(theatre["longitude"])
+
+              candidates = []
+
+              for name, plat, plon, place_type in places:
+                  distance = distance_km(lat, lon, plat, plon)
+
+                  if distance <= 5:
+                      priority = {
+                          "neighbourhood": 0,
+                          "suburb": 1,
+                          "quarter": 2,
+                          "locality": 3,
+                          "village": 4,
+                          "hamlet": 5,
+                          "town": 6,
+                          "city": 7
+                      }.get(place_type, 8)
+
+                      candidates.append(
+                          (priority, distance, name)
+                      )
+
+              if not candidates:
+                  print("No nearby locality:", theatre["name"])
+                  skipped += 1
+                  continue
+
+              candidates.sort()
+              locality = candidates[0][2]
+
+              patch_headers = dict(headers)
+              patch_headers["Prefer"] = "return=minimal"
+
+              result = requests.patch(
+                  url + "/rest/v1/theatres",
+                  params={
+                      "id": "eq." + theatre["id"],
+                      "city": "is.null"
+                  },
+                  headers=patch_headers,
+                  json={"city": locality},
+                  timeout=30
+              )
+
+              result.raise_for_status()
+              updated += 1
+
+              print(theatre["name"], "->", locality)
+
+          print("UPDATED:", updated)
+          print("SKIPPED:", skipped)
+          PY
