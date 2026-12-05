@@ -169,6 +169,11 @@ font-size:16px;
 outline:none;
 }
 .city-search:focus{border-color:#f84464}
+.state-select{
+width:100%;margin-top:12px;padding:14px;border:1px solid #ccc;
+border-radius:8px;font-size:15px;background:#fff;color:#222;
+}
+.location-hint{font-size:13px;color:#666;margin:12px 0 4px}
 .detect-location{
 display:block;
 margin-top:16px;
@@ -430,53 +435,15 @@ onclick="detectLocation()">
 
 <p class="location-status" id="locationStatus"></p>
 
-<div class="popular-title">Popular Cities</div>
+<div class="popular-title">Select a State or Union Territory</div>
+<select id="stateSelect" class="state-select" onchange="filterCities()">
+<option value="All">All India — All States & Union Territories</option>
+</select>
+<p class="location-hint" id="locationHint">Choose a state/UT to see its major cities, or search across India.</p>
 
-<div class="location-cities" id="cityList">
-
-<button data-city="Mumbai" onclick="chooseCity('Mumbai')">
-<span class="city-symbol">🏙️</span>Mumbai
-</button>
-
-<button data-city="Delhi" onclick="chooseCity('Delhi')">
-<span class="city-symbol">🏛️</span>Delhi
-</button>
-
-<button data-city="Bengaluru" onclick="chooseCity('Bengaluru')">
-<span class="city-symbol">🏢</span>Bengaluru
-</button>
-
-<button data-city="Hyderabad" onclick="chooseCity('Hyderabad')">
-<span class="city-symbol">🏰</span>Hyderabad
-</button>
-
-<button data-city="Chennai" onclick="chooseCity('Chennai')">
-<span class="city-symbol">🌆</span>Chennai
-</button>
-
-<button data-city="Pune" onclick="chooseCity('Pune')">
-<span class="city-symbol">🏙️</span>Pune
-</button>
-
-<button data-city="Kolkata" onclick="chooseCity('Kolkata')">
-<span class="city-symbol">🏛️</span>Kolkata
-</button>
-
-<button data-city="Kochi" onclick="chooseCity('Kochi')">
-<span class="city-symbol">🌴</span>Kochi
-</button>
-
-<button data-city="Ahmedabad" onclick="chooseCity('Ahmedabad')">
-<span class="city-symbol">🏢</span>Ahmedabad
-</button>
-
-<button data-city="Chandigarh" onclick="chooseCity('Chandigarh')">
-<span class="city-symbol">🌳</span>Chandigarh
-</button>
-
-</div>
-
-<p class="no-city" id="noCity">No matching city found.</p>
+<div class="popular-title">Available Cities</div>
+<div class="location-cities" id="cityList"></div>
+<p class="no-city" id="noCity">No matching city found. Try another search or state.</p>
 
 </div>
 </div>
@@ -629,30 +596,142 @@ closeLocation();
 }
 }
 
-function chooseCity(city){
+const indiaLocations = {
+"Karnataka":["Bengaluru","Mysuru","Mangaluru","Hubballi","Dharwad","Belagavi","Kalaburagi","Davangere","Ballari","Shivamogga","Tumakuru","Udupi","Hassan","Vijayapura","Chitradurga","Chikkamagaluru"],
+"Andhra Pradesh":["Visakhapatnam","Vijayawada","Guntur","Nellore","Kurnool","Tirupati","Rajahmundry","Kakinada","Kadapa","Anantapur","Eluru","Ongole"],
+"Arunachal Pradesh":["Itanagar","Naharlagun","Tawang","Pasighat","Ziro","Bomdila"],
+"Assam":["Guwahati","Silchar","Dibrugarh","Jorhat","Nagaon","Tinsukia","Tezpur","Sivasagar"],
+"Bihar":["Patna","Gaya","Bhagalpur","Muzaffarpur","Darbhanga","Purnia","Bihar Sharif","Arrah","Begusarai"],
+"Chhattisgarh":["Raipur","Bhilai","Bilaspur","Korba","Durg","Rajnandgaon","Jagdalpur","Raigarh"],
+"Goa":["Panaji","Margao","Vasco da Gama","Mapusa","Ponda"],
+"Gujarat":["Ahmedabad","Surat","Vadodara","Rajkot","Bhavnagar","Jamnagar","Junagadh","Gandhinagar","Anand","Nadiad","Morbi"],
+"Haryana":["Gurugram","Faridabad","Panipat","Ambala","Hisar","Karnal","Rohtak","Sonipat","Panchkula","Yamunanagar"],
+"Himachal Pradesh":["Shimla","Dharamshala","Manali","Solan","Mandi","Kullu","Hamirpur","Baddi"],
+"Jharkhand":["Ranchi","Jamshedpur","Dhanbad","Bokaro","Deoghar","Hazaribagh","Giridih"],
+"Kerala":["Thiruvananthapuram","Kochi","Kozhikode","Thrissur","Kollam","Kannur","Alappuzha","Kottayam","Palakkad","Malappuram","Kasaragod"],
+"Madhya Pradesh":["Indore","Bhopal","Jabalpur","Gwalior","Ujjain","Sagar","Dewas","Satna","Ratlam","Rewa"],
+"Maharashtra":["Mumbai","Pune","Nagpur","Nashik","Thane","Navi Mumbai","Chhatrapati Sambhajinagar","Solapur","Kolhapur","Amravati","Sangli","Jalgaon"],
+"Manipur":["Imphal","Thoubal","Bishnupur","Churachandpur"],
+"Meghalaya":["Shillong","Tura","Jowai","Nongstoin"],
+"Mizoram":["Aizawl","Lunglei","Champhai","Kolasib"],
+"Nagaland":["Kohima","Dimapur","Mokokchung","Tuensang"],
+"Odisha":["Bhubaneswar","Cuttack","Rourkela","Berhampur","Sambalpur","Puri","Balasore","Baripada"],
+"Punjab":["Ludhiana","Amritsar","Jalandhar","Patiala","Bathinda","Mohali","Pathankot","Hoshiarpur","Moga"],
+"Rajasthan":["Jaipur","Jodhpur","Udaipur","Kota","Ajmer","Bikaner","Alwar","Bhilwara","Sikar","Bharatpur"],
+"Sikkim":["Gangtok","Namchi","Gyalshing","Mangan"],
+"Tamil Nadu":["Chennai","Coimbatore","Madurai","Tiruchirappalli","Salem","Tiruppur","Erode","Vellore","Thoothukudi","Tirunelveli","Thanjavur","Dindigul","Hosur"],
+"Telangana":["Hyderabad","Warangal","Nizamabad","Karimnagar","Khammam","Ramagundam","Mahbubnagar","Siddipet"],
+"Tripura":["Agartala","Udaipur","Dharmanagar","Kailashahar"],
+"Uttar Pradesh":["Lucknow","Kanpur","Ghaziabad","Agra","Varanasi","Prayagraj","Meerut","Noida","Bareilly","Aligarh","Moradabad","Gorakhpur","Jhansi","Mathura"],
+"Uttarakhand":["Dehradun","Haridwar","Rishikesh","Haldwani","Roorkee","Rudrapur","Kashipur","Nainital"],
+"West Bengal":["Kolkata","Howrah","Durgapur","Asansol","Siliguri","Kharagpur","Bardhaman","Malda"],
+"Andaman and Nicobar Islands":["Sri Vijaya Puram (Port Blair)","Diglipur","Mayabunder","Car Nicobar"],
+"Chandigarh":["Chandigarh"],
+"Dadra and Nagar Haveli and Daman and Diu":["Daman","Diu","Silvassa"],
+"Delhi":["New Delhi","Delhi"],
+"Jammu and Kashmir":["Srinagar","Jammu","Anantnag","Baramulla","Udhampur","Kathua"],
+"Ladakh":["Leh","Kargil"],
+"Lakshadweep":["Kavaratti","Agatti","Minicoy"],
+"Puducherry":["Puducherry","Karaikal","Mahe","Yanam"]
+};
+
+function populateStates(){
+const select=document.getElementById("stateSelect");
+Object.keys(indiaLocations).sort().forEach(state=>{
+const option=document.createElement("option");
+option.value=state;
+option.textContent=state;
+select.appendChild(option);
+});
+}
+
+function chooseCity(city,state){
 localStorage.setItem("showmitra_city",city);
+localStorage.setItem("showmitra_state",state);
 document.getElementById("selectedCity").textContent=city;
 document.getElementById("locationStatus").textContent=
-"Your selected city is "+city+".";
+"Your selected location is "+city+", "+state+".";
 closeLocation();
 }
 
-function filterCities(){
-const search=document.getElementById("citySearch").value
-.trim().toLowerCase();
+let citySearchTimer=null;
+let citySearchRequest=0;
 
-const buttons=document.querySelectorAll("#cityList button");
-let visible=0;
+function addCityResult(list,city,state,seen){
+const key=(city+"|"+state).toLowerCase();
+if(seen.has(key)) return false;
+seen.add(key);
+const button=document.createElement("button");
+button.type="button";
+button.dataset.city=city;
+button.innerHTML='<span class="city-symbol">📍</span>'+city+'<small style="display:block;color:#777;margin-top:5px">'+state+'</small>';
+button.addEventListener("click",()=>chooseCity(city,state));
+list.appendChild(button);
+return true;
+}
 
-buttons.forEach(button=>{
-const city=button.dataset.city.toLowerCase();
-const show=city.includes(search);
-button.style.display=show?"block":"none";
-if(show) visible++;
+async function searchIndiaPlaces(search,selectedState,requestId){
+const status=document.getElementById("locationStatus");
+const list=document.getElementById("cityList");
+const noCity=document.getElementById("noCity");
+try{
+const query=selectedState==="All" ? search+", India" : search+", "+selectedState+", India";
+const url="https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&countrycodes=in&limit=20&q="+encodeURIComponent(query);
+const response=await fetch(url,{headers:{"Accept":"application/json"}});
+if(!response.ok) throw new Error("Place search unavailable");
+const places=await response.json();
+if(requestId!==citySearchRequest) return;
+const seen=new Set(Array.from(list.querySelectorAll("button")).map(b=>(b.dataset.city+"|"+(b.querySelector("small")?.textContent||"")).toLowerCase()));
+let added=0;
+places.forEach(place=>{
+const a=place.address||{};
+const state=a.state||a.state_district||selectedState;
+const city=a.city||a.town||a.village||a.municipality||a.county||a.suburb||a.hamlet||a.name;
+if(!city || !state || state==="India") return;
+if(selectedState!=="All" && state.toLowerCase()!==selectedState.toLowerCase()) return;
+if(addCityResult(list,city,state,seen)) added++;
 });
+const visible=list.querySelectorAll("button").length;
+noCity.style.display=visible===0?"block":"none";
+status.textContent=added?"More matching cities and towns found." : (visible?"Showing matching places. Try a more specific search for other towns.":"No mapped place found. Try another spelling or search.");
+}catch(error){
+if(requestId===citySearchRequest){
+status.textContent="Live place search is temporarily unavailable. The listed cities are still available; please try again shortly.";
+}
+}
+}
 
-document.getElementById("noCity").style.display=
-visible===0?"block":"none";
+function filterCities(){
+const search=document.getElementById("citySearch").value.trim().toLowerCase();
+const selectedState=document.getElementById("stateSelect").value;
+const list=document.getElementById("cityList");
+const hint=document.getElementById("locationHint");
+list.innerHTML="";
+let visible=0;
+const seen=new Set();
+Object.entries(indiaLocations).forEach(([state,cities])=>{
+if(selectedState!=="All" && state!==selectedState) return;
+cities.forEach(city=>{
+if(!city.toLowerCase().includes(search) && !state.toLowerCase().includes(search)) return;
+if(addCityResult(list,city,state,seen)) visible++;
+});
+});
+hint.textContent=selectedState==="All"
+?"Showing listed cities. Search to find more mapped cities and towns across India."
+:"Showing listed places in "+selectedState+". Search to find more towns.";
+document.getElementById("noCity").style.display=visible===0?"block":"none";
+clearTimeout(citySearchTimer);
+const requestId=++citySearchRequest;
+if(search.length>=3){
+citySearchTimer=setTimeout(()=>searchIndiaPlaces(search,selectedState,requestId),1100);
+}else if(!search){
+document.getElementById("locationStatus").textContent="";
+}
+}
+
+function loadSelectedCity(){
+const city=localStorage.getItem("showmitra_city");
+if(city) document.getElementById("selectedCity").textContent=city;
 }
 
 function detectLocation(){
@@ -663,7 +742,7 @@ status.textContent="Location detection is not supported by this browser.";
 return;
 }
 
-status.textContent="Requesting location permission...";
+status.textContent="Your browser will ask for location permission. Choose Allow to detect your city.";
 
 navigator.geolocation.getCurrentPosition(
 async function(position){
@@ -682,12 +761,23 @@ if(!response.ok) throw new Error("Location lookup failed");
 
 const data=await response.json();
 
-const city=data.city||data.locality||data.principalSubdivision;
+const city=data.city||data.locality||data.localityInfo?.administrative?.[3]?.name;
+const state=data.principalSubdivision||data.principalSubdivisionCode||"India";
 
 if(city){
-chooseCity(city);
+chooseCity(city,state);
+}else if(state && state!=="India"){
+status.textContent="We detected "+state+". Please choose your city from the list.";
+const stateSelect=document.getElementById("stateSelect");
+const matchingState=Object.keys(indiaLocations).find(
+name=>name.toLowerCase()===state.toLowerCase()
+);
+if(matchingState){
+stateSelect.value=matchingState;
+filterCities();
+}
 }else{
-status.textContent="City could not be identified. Please search manually.";
+status.textContent="Location detected, but the city could not be identified. Please search manually.";
 }
 }catch(error){
 status.textContent="Could not identify your city. Please select it manually.";
@@ -722,6 +812,8 @@ document.getElementById("selectedCity").textContent=city;
 }
 }
 
+populateStates();
+filterCities();
 loadSelectedCity();
 </script>
 
