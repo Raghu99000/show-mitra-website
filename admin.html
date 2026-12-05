@@ -1,0 +1,207 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ShowMitra Admin Dashboard</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080d18;color:#fff;font-family:Arial,sans-serif}
+header{background:#101827;padding:20px 5%;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #263248}
+.logo{font-size:24px;font-weight:bold;color:#ff315c}
+button{background:#ff315c;color:white;border:0;border-radius:7px;padding:12px 18px;cursor:pointer;font-weight:bold}
+input{width:100%;padding:14px;margin:10px 0;background:#111c2e;border:1px solid #344158;border-radius:7px;color:white;font-size:15px}
+.login{max-width:420px;margin:90px auto;padding:30px;background:#111c2e;border:1px solid #26364e;border-radius:14px}
+.login h2{text-align:center}
+.login button{width:100%;margin-top:12px}
+#message{color:#ff6684;margin-top:15px;line-height:1.5}
+.container{max-width:1150px;margin:auto;padding:30px 20px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;margin-top:25px}
+.card{background:#111c2e;border:1px solid #26364e;border-radius:12px;padding:24px}
+.card h3{margin-top:0;color:#ff6684}
+.card p{color:#aab5c8;font-size:14px;line-height:1.5}
+.section{margin-top:30px;background:#111c2e;padding:25px;border-radius:12px}
+.hidden{display:none}
+.small{color:#aab5c8;font-size:13px}
+</style>
+</head>
+
+<body>
+
+<header>
+<div class="logo">SHOW MITRA ADMIN</div>
+<a href="index.html" style="color:white;text-decoration:none">Visit Website</a>
+</header>
+
+<div id="loginArea" class="login">
+<h2>Admin Login</h2>
+<p class="small">Sign in using your ShowMitra administrator account.</p>
+
+<form id="loginForm">
+<input id="email" type="email" placeholder="Admin email address" required>
+<input id="password" type="password" placeholder="Password" required>
+<button type="submit">Login to Admin</button>
+</form>
+
+<div id="message"></div>
+</div>
+
+<div id="dashboard" class="container hidden">
+
+<h1>Welcome to ShowMitra</h1>
+<p class="small">Platform Administration Dashboard</p>
+
+<div class="cards">
+
+<div class="card">
+<h3>Theatre Management</h3>
+<p>Add, approve and manage theatres across India.</p>
+</div>
+
+<div class="card">
+<h3>Theatre Owners</h3>
+<p>Manage owner accounts and theatre assignments.</p>
+</div>
+
+<div class="card">
+<h3>Movie Management</h3>
+<p>Manage movie details, posters and languages.</p>
+</div>
+
+<div class="card">
+<h3>Showtime Management</h3>
+<p>Manage show schedules and ticket prices.</p>
+</div>
+
+<div class="card">
+<h3>Seat Management</h3>
+<p>Configure theatre screens and seat layouts.</p>
+</div>
+
+<div class="card">
+<h3>Booking Management</h3>
+<p>View customer bookings and booking records.</p>
+</div>
+
+</div>
+
+<div class="section">
+<h2>Admin Control Panel</h2>
+<p class="small">Your administrator login is verified through Supabase.</p>
+<p id="adminEmail"></p>
+<button id="logoutButton">Logout</button>
+</div>
+
+</div>
+
+<script>
+const SUPABASE_URL = "https://pbtageddfdpnxgbhcdiw.supabase.co";
+const SUPABASE_KEY = "sb_publishable_dBZQucklR1U4aR7oLVR-Jw__UPxqbJL";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+const loginArea = document.getElementById("loginArea");
+const dashboard = document.getElementById("dashboard");
+const message = document.getElementById("message");
+
+let checking = false;
+
+function showLogin(text) {
+  loginArea.classList.remove("hidden");
+  dashboard.classList.add("hidden");
+  message.textContent = text || "";
+}
+
+async function checkAdmin() {
+  if (checking) return;
+  checking = true;
+
+  try {
+    const { data: { user }, error: userError } =
+      await supabaseClient.auth.getUser();
+
+    if (userError || !user) {
+      showLogin("Please log in with your administrator account.");
+      return;
+    }
+
+    const { data: role, error: roleError } =
+      await supabaseClient
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+    if (roleError) {
+      showLogin("Could not verify your role: " + roleError.message);
+      return;
+    }
+
+    if (!role || role.role !== "admin") {
+      await supabaseClient.auth.signOut();
+      showLogin("Access denied. This account is not a ShowMitra admin.");
+      return;
+    }
+
+    loginArea.classList.add("hidden");
+    dashboard.classList.remove("hidden");
+    document.getElementById("adminEmail").textContent =
+      "Logged in as: " + user.email;
+
+  } catch (error) {
+    showLogin("Error: " + error.message);
+  } finally {
+    checking = false;
+  }
+}
+
+document.getElementById("loginForm").addEventListener(
+  "submit",
+  async function(event) {
+    event.preventDefault();
+
+    message.textContent = "Checking login...";
+
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+
+    const { error } = await supabaseClient.auth.signInWithPassword({
+      email: email,
+      password: password
+    });
+
+    if (error) {
+      showLogin("Login failed: " + error.message);
+      return;
+    }
+
+    await checkAdmin();
+  }
+);
+
+document.getElementById("logoutButton").addEventListener(
+  "click",
+  async function() {
+    await supabaseClient.auth.signOut();
+    showLogin("You have logged out successfully.");
+  }
+);
+
+supabaseClient.auth.onAuthStateChange((event) => {
+  if (event === "SIGNED_OUT") {
+    showLogin("You have logged out.");
+  }
+});
+
+checkAdmin();
+</script>
+
+</body>
+</html>
