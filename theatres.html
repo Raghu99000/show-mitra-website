@@ -46,6 +46,7 @@ button{padding:12px 18px;background:#ff315c;color:white;border:0;border-radius:8
 <input id="search" type="search" placeholder="Search theatre, locality or address...">
 <select id="cityFilter">
 <option value="">All cities and localities</option>
+<option value="__BENGALURU__">Bangalore (All Bengaluru Area)</option>
 </select>
 <button id="refreshButton">Refresh</button>
 </div>
@@ -58,9 +59,28 @@ button{padding:12px 18px;background:#ff315c;color:white;border:0;border-radius:8
 
 <script>
 const SUPABASE_URL = "https://pbtageddfdpnxgbhcdiw.supabase.co";
-const SUPABASE_KEY = "sb_publishable_dBZQucklR1U4aR7oLVR-Jw__UPxqbJL";
+const SUPABASE_KEY = "sb_publishable_dBZQucklR1U4aR7oLVR-Jw__UPXqbJL";
 
 let allTheatres = [];
+
+const BENGALURU = "__BENGALURU__";
+
+function isBengaluru(t) {
+  const lat = Number(t.latitude);
+  const lon = Number(t.longitude);
+
+  const insideBounds =
+    Number.isFinite(lat) &&
+    Number.isFinite(lon) &&
+    lat >= 12.70 &&
+    lat <= 13.20 &&
+    lon >= 77.30 &&
+    lon <= 77.85;
+
+  return insideBounds ||
+    (t.city || "").trim().toLowerCase() === "bangalore" ||
+    (t.city || "").trim().toLowerCase() === "bengaluru";
+}
 
 async function loadTheatres() {
   const status = document.getElementById("status");
@@ -70,30 +90,49 @@ async function loadTheatres() {
   grid.innerHTML = "";
 
   try {
-    const response = await fetch(
-      SUPABASE_URL +
-      "/rest/v1/theatres?select=id,name,city,address,state,brand,latitude,longitude&order=name.asc&limit=1000",
-      {
+    allTheatres = [];
+
+    let offset = 0;
+    const batchSize = 1000;
+
+    while (true) {
+      const url =
+        SUPABASE_URL +
+        "/rest/v1/theatres?select=id,name,city,address,state,brand,latitude,longitude&order=name.asc&limit=" +
+        batchSize +
+        "&offset=" + offset;
+
+      const response = await fetch(url, {
         headers: {
           "apikey": SUPABASE_KEY,
           "Authorization": "Bearer " + SUPABASE_KEY
         }
-      }
-    );
+      });
 
-    if (!response.ok) {
-      throw new Error("Database error: " + response.status);
+      if (!response.ok) {
+        throw new Error("Database error: " + response.status);
+      }
+
+      const batch = await response.json();
+      allTheatres.push(...batch);
+
+      if (batch.length < batchSize) break;
+
+      offset += batchSize;
     }
 
-    allTheatres = await response.json();
-
     const cities = [...new Set(
-      allTheatres.map(t => t.city).filter(Boolean)
+      allTheatres
+        .map(t => (t.city || "").trim())
+        .filter(city => city && city.toLowerCase() !== "bangalore" &&
+          city.toLowerCase() !== "bengaluru")
     )].sort();
 
     const cityFilter = document.getElementById("cityFilter");
+
     cityFilter.innerHTML =
-      '<option value="">All cities and localities</option>';
+      '<option value="">All cities and localities</option>' +
+      '<option value="__BENGALURU__">Bangalore (All Bengaluru Area)</option>';
 
     cities.forEach(city => {
       const option = document.createElement("option");
@@ -124,7 +163,15 @@ function displayTheatres() {
       t.name, t.city, t.address, t.state, t.brand
     ].filter(Boolean).join(" ").toLowerCase();
 
-    return text.includes(search) && (!city || t.city === city);
+    let cityMatches = true;
+
+    if (city === BENGALURU) {
+      cityMatches = isBengaluru(t);
+    } else if (city) {
+      cityMatches = (t.city || "").trim() === city;
+    }
+
+    return text.includes(search) && cityMatches;
   });
 
   grid.innerHTML = "";
@@ -132,6 +179,7 @@ function displayTheatres() {
   if (!filtered.length) {
     grid.innerHTML =
       '<div class="empty">No theatres found. Try another search.</div>';
+    document.getElementById("status").textContent = "No theatres found.";
     return;
   }
 
@@ -144,7 +192,7 @@ function displayTheatres() {
     card.appendChild(heading);
 
     const details = [
-      ["City / Locality", t.city],
+      ["City / Locality", t.city || "Bengaluru area"],
       ["Address", t.address],
       ["State", t.state],
       ["Brand", t.brand]
