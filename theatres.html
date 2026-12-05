@@ -1,10 +1,189 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Theatres — Show Mitra</title><style>
-*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#070a10;color:#fff}a{text-decoration:none;color:inherit}
-header{height:70px;background:#0c111a;border-bottom:1px solid #202938;display:flex;align-items:center;justify-content:space-between;padding:0 6%;position:sticky;top:0;z-index:5}
-.logo{font-size:25px;font-weight:900;color:#ff315c}.nav{display:flex;gap:20px;align-items:center}.nav a{color:#bdc5d2}.btn{background:#ff315c!important;color:#fff!important;padding:10px 15px;border-radius:8px}
-.wrap{width:90%;max-width:1150px;margin:auto}.hero{padding:70px 0}.hero h1{font-size:clamp(40px,6vw,68px);margin:0 0 15px}.pink{color:#ff315c}.muted{color:#929daf}.search{display:flex;gap:10px;max-width:700px;margin-top:25px}.search input{flex:1;padding:15px;background:#101621;border:1px solid #30394a;color:#fff;border-radius:9px}.search button,.book,.pay{background:#ff315c;color:#fff;border:0;border-radius:9px;padding:12px 20px;font-weight:bold}
-.section{padding:25px 0 55px}.head{display:flex;justify-content:space-between;align-items:center}.head a{color:#ff315c}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:20px}.card{background:#101621;border:1px solid #202a39;border-radius:14px;overflow:hidden}.card:hover{border-color:#ff315c}.poster{height:270px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:25px;font-weight:900}.p1{background:linear-gradient(135deg,#64233b,#171a29)}.p2{background:linear-gradient(135deg,#164c72,#121826)}.p3{background:linear-gradient(135deg,#49316c,#171827)}.p4{background:linear-gradient(135deg,#6c4a1e,#171820)}.p5{background:linear-gradient(135deg,#215c46,#111b20)}.p6{background:linear-gradient(135deg,#633023,#151820)}.info{padding:16px}.info h3{margin:0 0 7px}.info p{font-size:13px;color:#929daf}.book{display:block;text-align:center;margin-top:12px}
-.panel{background:#101621;border:1px solid #202a39;border-radius:14px;padding:22px;margin:18px 0}.movie{display:grid;grid-template-columns:300px 1fr;gap:30px;padding:45px 0}.bigposter{height:410px;border-radius:14px;background:linear-gradient(135deg,#64233b,#171a29);display:flex;align-items:center;justify-content:center;text-align:center;font-size:30px;font-weight:900}.times{display:flex;flex-wrap:wrap;gap:10px}.time{border:1px solid #ff315c;padding:11px 15px;border-radius:8px}.time:hover{background:#ff315c}.seats{text-align:center}.screen{background:#ddd;color:#111;padding:8px;margin:30px auto;width:75%;border-radius:50% 50% 8px 8px}.row{display:flex;justify-content:center;gap:6px;margin:7px}.seat{width:30px;height:30px;background:#172130;border:1px solid #3b4a61;color:#fff;border-radius:5px}.seat.sel{background:#ff315c;border-color:#ff315c}.seat.sold{background:#555;border-color:#555}.summary{max-width:650px;margin:30px auto}.line{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid #252f3e;color:#aeb7c5}.line b{color:#fff}label{display:block;margin:14px 0 7px}input{width:100%;padding:13px;background:#070a10;color:#fff;border:1px solid #303a4b;border-radius:8px}
-footer{text-align:center;border-top:1px solid #202938;color:#748094;padding:28px;margin-top:20px}
-@media(max-width:850px){.grid{grid-template-columns:repeat(2,1fr)}}@media(max-width:650px){header{height:auto;padding:18px 5%;flex-direction:column;gap:14px}.nav{flex-wrap:wrap;justify-content:center}.grid{grid-template-columns:1fr}.movie{grid-template-columns:1fr}.bigposter{height:300px}.search{flex-direction:column}.search button{padding:14px}}
-</style></head><body><header><a class="logo" href="index.html">SHOW MITRA</a></header><main class="wrap section"><h1>Theatres</h1><div class="panel"><h2>Show Mitra Cinemas</h2><p class="muted">Bengaluru • Premium Screen • Dolby Atmos</p></div><div class="panel"><h2>Show Mitra Multiplex</h2><p class="muted">Bengaluru • IMAX • 4K Projection</p></div></main></body></html>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ShowMitra - Theatre Directory</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#080d18;color:#fff}
+header{background:#101827;padding:20px 5%;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #263248}
+.logo{font-size:25px;font-weight:bold;color:#ff315c;text-decoration:none}
+.home{color:#fff;text-decoration:none}
+.container{max-width:1200px;margin:auto;padding:35px 20px}
+h1{margin-bottom:8px}
+.sub{color:#aab5c8;margin-bottom:25px}
+.filters{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:25px}
+input,select{padding:14px;border-radius:8px;border:1px solid #344158;background:#111c2e;color:#fff;font-size:15px}
+input{flex:1;min-width:220px}
+select{min-width:180px}
+.status{color:#aab5c8;margin:15px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px}
+.card{background:#111c2e;border:1px solid #26364e;border-radius:12px;padding:20px}
+.card h3{margin:0 0 12px;color:#fff}
+.card p{color:#bdc7d8;line-height:1.5;margin:7px 0}
+.tag{display:inline-block;background:#26364e;color:#ff6684;padding:8px 12px;border-radius:20px;font-size:12px;margin-top:8px;text-decoration:none}
+.empty{padding:35px;text-align:center;color:#aab5c8;grid-column:1/-1}
+footer{text-align:center;color:#8793a8;padding:30px}
+button{padding:12px 18px;background:#ff315c;color:white;border:0;border-radius:8px;cursor:pointer}
+@media(max-width:600px){header{padding:16px}.container{padding:25px 15px}}
+</style>
+</head>
+
+<body>
+<header>
+<a class="logo" href="index.html">SHOW MITRA</a>
+<a class="home" href="index.html">Home</a>
+</header>
+
+<main class="container">
+<h1>Explore Movie Theatres</h1>
+<p class="sub">Find theatres and cinema locations across India.</p>
+
+<div class="filters">
+<input id="search" type="search" placeholder="Search theatre, locality or address...">
+<select id="cityFilter">
+<option value="">All cities and localities</option>
+</select>
+<button id="refreshButton">Refresh</button>
+</div>
+
+<div id="status" class="status">Loading theatres...</div>
+<div id="theatreGrid" class="grid"></div>
+</main>
+
+<footer>© ShowMitra. Discover movies and theatres.</footer>
+
+<script>
+const SUPABASE_URL = "https://pbtageddfdpnxgbhcdiw.supabase.co";
+const SUPABASE_KEY = "sb_publishable_dBZQucklR1U4aR7oLVR-Jw__UPxqbJL";
+
+let allTheatres = [];
+
+async function loadTheatres() {
+  const status = document.getElementById("status");
+  const grid = document.getElementById("theatreGrid");
+
+  status.textContent = "Loading theatres...";
+  grid.innerHTML = "";
+
+  try {
+    const response = await fetch(
+      SUPABASE_URL +
+      "/rest/v1/theatres?select=id,name,city,address,state,brand,latitude,longitude&order=name.asc&limit=1000",
+      {
+        headers: {
+          "apikey": SUPABASE_KEY,
+          "Authorization": "Bearer " + SUPABASE_KEY
+        }
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("Database error: " + response.status);
+    }
+
+    allTheatres = await response.json();
+
+    const cities = [...new Set(
+      allTheatres.map(t => t.city).filter(Boolean)
+    )].sort();
+
+    const cityFilter = document.getElementById("cityFilter");
+    cityFilter.innerHTML =
+      '<option value="">All cities and localities</option>';
+
+    cities.forEach(city => {
+      const option = document.createElement("option");
+      option.value = city;
+      option.textContent = city;
+      cityFilter.appendChild(option);
+    });
+
+    status.textContent =
+      "Successfully loaded " + allTheatres.length + " theatres.";
+
+    displayTheatres();
+
+  } catch (error) {
+    status.textContent = "Could not load theatres: " + error.message;
+    grid.innerHTML =
+      '<div class="empty">Please check the Supabase connection and database permissions.</div>';
+  }
+}
+
+function displayTheatres() {
+  const search = document.getElementById("search").value.toLowerCase().trim();
+  const city = document.getElementById("cityFilter").value;
+  const grid = document.getElementById("theatreGrid");
+
+  const filtered = allTheatres.filter(t => {
+    const text = [
+      t.name, t.city, t.address, t.state, t.brand
+    ].filter(Boolean).join(" ").toLowerCase();
+
+    return text.includes(search) && (!city || t.city === city);
+  });
+
+  grid.innerHTML = "";
+
+  if (!filtered.length) {
+    grid.innerHTML =
+      '<div class="empty">No theatres found. Try another search.</div>';
+    return;
+  }
+
+  filtered.forEach(t => {
+    const card = document.createElement("article");
+    card.className = "card";
+
+    const heading = document.createElement("h3");
+    heading.textContent = t.name || "Unnamed Theatre";
+    card.appendChild(heading);
+
+    const details = [
+      ["City / Locality", t.city],
+      ["Address", t.address],
+      ["State", t.state],
+      ["Brand", t.brand]
+    ];
+
+    details.forEach(([label, value]) => {
+      if (value) {
+        const p = document.createElement("p");
+        const strong = document.createElement("strong");
+        strong.textContent = label + ": ";
+        p.appendChild(strong);
+        p.appendChild(document.createTextNode(value));
+        card.appendChild(p);
+      }
+    });
+
+    if (t.latitude && t.longitude) {
+      const map = document.createElement("a");
+      map.href = "https://www.google.com/maps?q=" +
+        encodeURIComponent(t.latitude + "," + t.longitude);
+      map.target = "_blank";
+      map.rel = "noopener noreferrer";
+      map.className = "tag";
+      map.textContent = "View on Map";
+      card.appendChild(map);
+    }
+
+    grid.appendChild(card);
+  });
+
+  document.getElementById("status").textContent =
+    "Showing " + filtered.length + " of " + allTheatres.length + " theatres.";
+}
+
+document.getElementById("search").addEventListener("input", displayTheatres);
+document.getElementById("cityFilter").addEventListener("change", displayTheatres);
+document.getElementById("refreshButton").addEventListener("click", loadTheatres);
+
+loadTheatres();
+</script>
+</body>
+</html>
