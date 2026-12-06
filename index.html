@@ -562,7 +562,6 @@ async function loadHomeListings(){
   eventRoot.innerHTML=events.length?events.map(homeEventCard).join(""):'<p class="muted">No published upcoming events yet. <a href="events.html">Explore all events</a>.</p>';
  }catch(err){eventRoot.innerHTML='<p class="muted">Events are temporarily unavailable. <a href="events.html">Browse all events</a>.</p>';}
 }
-<script>
 function enterGuest(){
 document.getElementById("welcomeScreen").style.display="none";
 document.getElementById("mainWebsite").style.display="block";
