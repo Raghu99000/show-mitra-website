@@ -111,9 +111,12 @@ nav{flex-wrap:wrap;justify-content:center;gap:12px}
 <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
 </footer>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+const SUPABASE_URL="https://pbtageddfdpnxgbhcdiw.supabase.co";
+const SUPABASE_KEY="sb_publishable_dBZQucklR1U4aR7oLVR-Jw__UPxqbJL";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const API_URL="/api/movies";
-
 const grid=document.getElementById("movieGrid");
 const loading=document.getElementById("loading");
 const empty=document.getElementById("empty");
@@ -121,150 +124,69 @@ const errorBox=document.getElementById("error");
 const count=document.getElementById("count");
 const searchInput=document.getElementById("searchInput");
 const sectionTitle=document.getElementById("sectionTitle");
-
 let movies=[];
 let currentType="now_playing";
-
-const titles={
-now_playing:"Now Playing",
-popular:"Popular Movies",
-upcoming:"Upcoming Movies",
-top_rated:"Top Rated Movies"
-};
+const titles={now_playing:"Now Playing",popular:"Popular Movies",upcoming:"Upcoming Movies",top_rated:"Top Rated Movies"};
 
 async function loadMovies(type){
-
-currentType=type;
-grid.innerHTML="";
-empty.hidden=true;
-errorBox.hidden=true;
-loading.hidden=false;
-loading.textContent="Loading real movies...";
-count.textContent="";
-sectionTitle.textContent=titles[type];
-
-document.querySelectorAll(".category").forEach(button=>{
-button.classList.toggle("active",button.dataset.type===type);
-});
-
-try{
-
-const response=await fetch(`${API_URL}?type=${encodeURIComponent(type)}`);
-
-const data=await response.json();
-
-if(!response.ok || !data.success){
-throw new Error(data.details || data.error || "Movie API failed");
+ currentType=type; grid.innerHTML=""; empty.hidden=true; errorBox.hidden=true;
+ loading.hidden=false; loading.textContent="Loading movies..."; count.textContent="";
+ sectionTitle.textContent=titles[type];
+ document.querySelectorAll(".category").forEach(button=>button.classList.toggle("active",button.dataset.type===type));
+ try{
+  const [apiResult,customResult]=await Promise.allSettled([
+   fetch(`${API_URL}?type=${encodeURIComponent(type)}`).then(async response=>{
+    const data=await response.json();
+    if(!response.ok||!data.success) throw new Error(data.details||data.error||"Movie API failed");
+    return data.results||[];
+   }),
+   db.from("movies").select("id,title,description,language,genre,release_date,duration_minutes,status,poster_url,trailer_url")
+    .in("status",["now_showing","upcoming"]).order("created_at",{ascending:false})
+  ]);
+  let tmdbMovies=[];
+  if(apiResult.status==="fulfilled") tmdbMovies=apiResult.value;
+  else console.warn("TMDB movies unavailable:",apiResult.reason);
+  if(customResult.status==="rejected") throw customResult.reason;
+  if(customResult.value.error) throw customResult.value.error;
+  const customMovies=(customResult.value.data||[])
+   .filter(movie=>type==="upcoming"?movie.status==="upcoming":type==="now_playing"?movie.status==="now_showing":true)
+   .map(movie=>({...movie,custom_id:movie.id,id:"custom-"+movie.id,overview:movie.description,poster_url:movie.poster_url,rating:null,language:movie.language||"N/A"}));
+  movies=[...customMovies,...tmdbMovies];
+  loading.hidden=true;
+  if(apiResult.status==="rejected" && customMovies.length===0){
+   throw new Error("Could not load movies from the catalogue or movie service.");
+  }
+  displayMovies(movies);
+ }catch(err){
+  console.error("ShowMitra movie error:",err); loading.hidden=true;
+  errorBox.hidden=false; errorBox.textContent="Unable to load movies: "+(err.message||"Please try again later.");
+ }
 }
-
-movies=data.results || [];
-
-loading.hidden=true;
-
-displayMovies(movies);
-
-}catch(err){
-
-console.error("ShowMitra movie error:",err);
-loading.hidden=true;
-errorBox.hidden=false;
-errorBox.textContent="Unable to load movies. Please try again later.";
-
-}
-
-}
-
 function displayMovies(list){
-
-grid.innerHTML="";
-count.textContent=list.length+" movies";
-
-if(!list.length){
-empty.hidden=false;
-return;
+ grid.innerHTML=""; count.textContent=list.length+" movies";
+ if(!list.length){empty.hidden=false;return;} empty.hidden=true;
+ list.forEach(movie=>{
+  const card=document.createElement("article"); card.className="card";
+  const poster=document.createElement("div"); poster.className="poster";
+  if(movie.poster_url){
+   const img=document.createElement("img"); img.src=movie.poster_url; img.alt=(movie.title||"")+" poster"; img.loading="lazy";
+   img.onerror=()=>{img.style.display="none";}; poster.appendChild(img);
+  }else{poster.textContent="Poster unavailable";}
+  if(movie.rating!=null){const rating=document.createElement("span");rating.className="rating";rating.textContent="★ "+Number(movie.rating||0).toFixed(1);poster.appendChild(rating);}
+  const info=document.createElement("div");info.className="info";
+  const name=document.createElement("h3");name.textContent=movie.title||"Untitled movie";
+  const language=document.createElement("p");language.textContent="Language: "+(movie.language||"N/A").toUpperCase();
+  const release=document.createElement("p");release.className="release";release.textContent="Release: "+(movie.release_date||"TBA");
+  const link=document.createElement("a");link.className="book";link.textContent="View Movie";
+  link.href=movie.custom_id?"movie.html?custom_id="+encodeURIComponent(movie.custom_id):"movie.html?tmdb_id="+encodeURIComponent(movie.id)+"&title="+encodeURIComponent(movie.title||"");
+  info.append(name,language,release,link);card.append(poster,info);grid.appendChild(card);
+ });
 }
-
-empty.hidden=true;
-
-list.forEach(movie=>{
-
-const card=document.createElement("article");
-card.className="card";
-
-const poster=document.createElement("div");
-poster.className="poster";
-
-if(movie.poster_url){
-
-const img=document.createElement("img");
-img.src=movie.poster_url;
-img.alt=movie.title;
-img.loading="lazy";
-img.onerror=()=>{img.style.display="none"};
-poster.appendChild(img);
-
-}else{
-poster.textContent="Poster unavailable";
-}
-
-const rating=document.createElement("span");
-rating.className="rating";
-rating.textContent="★ "+Number(movie.rating || 0).toFixed(1);
-poster.appendChild(rating);
-
-const info=document.createElement("div");
-info.className="info";
-
-const name=document.createElement("h3");
-name.textContent=movie.title;
-
-const language=document.createElement("p");
-language.textContent="Language: "+(movie.language || "N/A").toUpperCase();
-
-const release=document.createElement("p");
-release.className="release";
-release.textContent="Release: "+(movie.release_date || "TBA");
-
-const link=document.createElement("a");
-link.className="book";
-link.textContent="View Movie";
-link.href="movie.html?tmdb_id="+encodeURIComponent(movie.id)+"&title="+encodeURIComponent(movie.title);
-
-info.append(name,language,release,link);
-card.append(poster,info);
-grid.appendChild(card);
-
-});
-
-}
-
-function searchMovies(){
-
-const query=searchInput.value.trim().toLowerCase();
-
-const filtered=movies.filter(movie=>
-(movie.title || "").toLowerCase().includes(query)
-);
-
-displayMovies(filtered);
-
-}
-
-document.querySelectorAll(".category").forEach(button=>{
-button.addEventListener("click",()=>{
-searchInput.value="";
-loadMovies(button.dataset.type);
-});
-});
-
+function searchMovies(){const query=searchInput.value.trim().toLowerCase();displayMovies(movies.filter(movie=>(movie.title||"").toLowerCase().includes(query)));}
+document.querySelectorAll(".category").forEach(button=>button.addEventListener("click",()=>{searchInput.value="";loadMovies(button.dataset.type);}));
 document.getElementById("searchButton").addEventListener("click",searchMovies);
-
 searchInput.addEventListener("input",searchMovies);
-
-searchInput.addEventListener("keydown",event=>{
-if(event.key==="Enter") searchMovies();
-});
-
+searchInput.addEventListener("keydown",event=>{if(event.key==="Enter")searchMovies();});
 loadMovies("now_playing");
 </script>
 
