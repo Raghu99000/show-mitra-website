@@ -224,10 +224,7 @@ async function loadMovies(){
 
  try{
   const queryPromise = supabase
-   .from("movies")
-   .select("id,title,language,genre,status")
-   .order("title")
-   .limit(500);
+   .rpc("get_showmitra_movies");
 
   const timeoutPromise = new Promise((_,reject)=>
    setTimeout(()=>reject(new Error("Movie database request timed out after 15 seconds. Please refresh and check Supabase connection.")),15000)
