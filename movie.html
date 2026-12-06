@@ -41,6 +41,7 @@ nav{flex-wrap:wrap;justify-content:center;gap:12px}
 .info h1{font-size:30px}
 }
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 
 <body>
@@ -114,181 +115,64 @@ Loading movie information...
 </footer>
 
 <script>
-const params = new URLSearchParams(window.location.search);
-
-const movieId = params.get("tmdb_id");
-const oldMovieId = params.get("movie");
-const passedTitle = params.get("title") || "";
-
-let selectedDate = "Today";
-let currentMovie = null;
-
-const oldMovies = {
-kantara: {
-title:"Kantara: A Legend",
-meta:"Kannada • Action • Drama • 2D",
-description:"Experience Kantara on the big screen.",
-icon:"🎬"
-},
-coolie:{
-title:"Coolie",
-meta:"Tamil • Action • Thriller • 2D",
-description:"Book your Coolie movie tickets.",
-icon:"🎭"
-},
-interstellar:{
-title:"Interstellar",
-meta:"English • Sci-Fi • Adventure • 2D",
-description:"Experience the epic journey of Interstellar.",
-icon:"🚀"
-},
-kingdom:{
-title:"Kingdom",
-meta:"Telugu • Action • Drama • 2D",
-description:"Book your Kingdom movie tickets.",
-icon:"👑"
-},
-kgf2:{
-title:"KGF Chapter 2",
-meta:"Kannada • Action • Drama • 2D",
-description:"Book KGF Chapter 2 tickets.",
-icon:"🔥"
-},
-leo:{
-title:"Leo",
-meta:"Tamil • Action • Thriller • 2D",
-description:"Book Leo movie tickets.",
-icon:"🦁"
-}
+const params=new URLSearchParams(window.location.search);
+const movieId=params.get("tmdb_id");
+const customId=params.get("custom_id");
+const oldMovieId=params.get("movie");
+const passedTitle=params.get("title")||"";
+const SUPABASE_URL="https://pbtageddfdpnxgbhcdiw.supabase.co";
+const SUPABASE_KEY="sb_publishable_dBZQucklR1U4aR7oLVR-Jw__UPxqbJL";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let selectedDate="Today";let currentMovie=null;
+const oldMovies={
+kantara:{title:"Kantara: A Legend",meta:"Kannada • Action • Drama • 2D",description:"Experience Kantara on the big screen.",icon:"🎬"},
+coolie:{title:"Coolie",meta:"Tamil • Action • Thriller • 2D",description:"Book your Coolie movie tickets.",icon:"🎭"},
+interstellar:{title:"Interstellar",meta:"English • Sci-Fi • Adventure • 2D",description:"Experience the epic journey of Interstellar.",icon:"🚀"},
+kingdom:{title:"Kingdom",meta:"Telugu • Action • Drama • 2D",description:"Book your Kingdom movie tickets.",icon:"👑"},
+kgf2:{title:"KGF Chapter 2",meta:"Kannada • Action • Drama • 2D",description:"Book KGF Chapter 2 tickets.",icon:"🔥"},
+leo:{title:"Leo",meta:"Tamil • Action • Thriller • 2D",description:"Book Leo movie tickets.",icon:"🦁"}
 };
-
 function showMovie(movie){
-
-currentMovie = movie;
-
-document.getElementById("title").textContent =
-movie.title || "Movie";
-
-document.getElementById("meta").textContent =
-[
-movie.language ? movie.language.toUpperCase() : "",
-movie.release_date || "",
-movie.rating != null ? "★ " + Number(movie.rating).toFixed(1) : "",
-movie.runtime ? movie.runtime + " min" : "",
-(movie.genres || []).join(" • ")
-].filter(Boolean).join(" • ");
-
-document.getElementById("description").textContent =
-movie.overview || movie.description ||
-"No description available.";
-
-const poster = document.getElementById("poster");
-
-if(movie.poster_url){
-poster.src = movie.poster_url;
-}else{
-poster.src = "https://placehold.co/500x750/171a22/ffffff?text=Poster+Unavailable";
+ currentMovie=movie;
+ document.getElementById("title").textContent=movie.title||"Movie";
+ document.getElementById("meta").textContent=[movie.language?movie.language.toUpperCase():"",movie.release_date||"",movie.rating!=null?"★ "+Number(movie.rating).toFixed(1):"",movie.runtime?movie.runtime+" min":movie.duration_minutes?movie.duration_minutes+" min":"",Array.isArray(movie.genres)?movie.genres.join(" • "):movie.genre||""].filter(Boolean).join(" • ");
+ document.getElementById("description").textContent=movie.overview||movie.description||"No description available.";
+ const poster=document.getElementById("poster");
+ poster.src=movie.poster_url||"https://placehold.co/500x750/171a22/ffffff?text=Poster+Unavailable";
+ poster.alt=(movie.title||"Movie")+" poster";
+ document.title=(movie.title||"Movie")+" - ShowMitra";
 }
-
-poster.alt = movie.title || "Movie poster";
-document.title = (movie.title || "Movie") + " - ShowMitra";
-}
-
 async function loadMovie(){
-
-const error = document.getElementById("error");
-
-try{
-
-if(movieId){
-
-if(!/^\d+$/.test(movieId)){
-throw new Error("Invalid movie ID.");
+ const error=document.getElementById("error");
+ try{
+  if(customId){
+   const {data,error:dbError}=await db.from("movies").select("id,title,description,language,genre,release_date,duration_minutes,status,poster_url,trailer_url").eq("id",customId).maybeSingle();
+   if(dbError)throw dbError;
+   if(!data)throw new Error("This movie is unavailable or not published.");
+   showMovie({...data,overview:data.description});return;
+  }
+  if(movieId){
+   if(!/^\d+$/.test(movieId))throw new Error("Invalid movie ID.");
+   const response=await fetch("/api/movie?id="+encodeURIComponent(movieId));
+   const data=await response.json();
+   if(!response.ok||!data.success||!data.movie)throw new Error(data.error||"Movie details could not be loaded.");
+   showMovie(data.movie);return;
+  }
+  if(oldMovieId&&oldMovies[oldMovieId]){showMovie(oldMovies[oldMovieId]);return;}
+  if(passedTitle){showMovie({title:passedTitle,description:"Movie details are not available."});return;}
+  throw new Error("Please select a movie from the Movies page.");
+ }catch(err){
+  console.error(err);document.getElementById("title").textContent="Unable to load movie";
+  document.getElementById("meta").textContent="Please try again.";
+  document.getElementById("description").textContent=err.message;error.textContent=err.message;
+ }
 }
-
-const response = await fetch(
-"/api/movie?id=" + encodeURIComponent(movieId)
-);
-
-const data = await response.json();
-
-if(!response.ok || !data.success || !data.movie){
-throw new Error(data.error || "Movie details could not be loaded.");
-}
-
-showMovie(data.movie);
-return;
-
-}
-
-if(oldMovieId && oldMovies[oldMovieId]){
-const movie = oldMovies[oldMovieId];
-showMovie(movie);
-return;
-}
-
-if(passedTitle){
-showMovie({
-title:passedTitle,
-description:"Movie details are not available."
-});
-return;
-}
-
-throw new Error("Please select a movie from the Movies page.");
-
-}catch(err){
-
-console.error(err);
-
-document.getElementById("title").textContent =
-"Unable to load movie";
-
-document.getElementById("meta").textContent =
-"Please try again.";
-
-document.getElementById("description").textContent =
-err.message;
-
-error.textContent = err.message;
-
-}
-
-}
-
-function selectDate(date,button){
-
-selectedDate = date;
-
-document.querySelectorAll(".date").forEach(item=>{
-item.classList.remove("active");
-});
-
-button.classList.add("active");
-
-}
-
+function selectDate(date,button){selectedDate=date;document.querySelectorAll(".date").forEach(item=>item.classList.remove("active"));button.classList.add("active");}
 function book(time){
-
-if(!currentMovie){
-alert("Movie details are still loading.");
-return;
+ if(!currentMovie){alert("Movie details are still loading.");return;}
+ const title=currentMovie.title||passedTitle;const id=customId||movieId||oldMovieId||"";
+ window.location.href="booking.html?movie="+encodeURIComponent(id)+"&title="+encodeURIComponent(title)+"&time="+encodeURIComponent(time)+"&date="+encodeURIComponent(selectedDate);
 }
-
-const title = currentMovie.title || passedTitle;
-
-const id = movieId || oldMovieId || "";
-
-const url =
-"booking.html?movie=" + encodeURIComponent(id) +
-"&title=" + encodeURIComponent(title) +
-"&time=" + encodeURIComponent(time) +
-"&date=" + encodeURIComponent(selectedDate);
-
-window.location.href = url;
-
-}
-
 loadMovie();
 </script>
 
