@@ -35,9 +35,9 @@ if(customId){
   const match=rows.find(row=>normalize(row.title)===wanted)
    ||rows.find(row=>normalize(row.title).includes(wanted)||wanted.includes(normalize(row.title)));
   if(match){
-   const detail=await db.from("movies").select(movieFields).eq("id",match.id).maybeSingle();
-   if(detail.error)throw detail.error;
-   m=detail.data||match;
+   // The public catalogue RPC already returns the fields needed to identify
+   // the imported movie. Avoid a second table query that may be blocked by RLS.
+   m=match;
    showMitraMovieId=match.id;
   }
  }
