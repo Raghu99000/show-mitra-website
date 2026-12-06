@@ -8,65 +8,27 @@
 
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;
- font-family:Arial,sans-serif;
- background:#080d1b;
- color:white;
-}
-header{
- background:#111c2e;
- padding:20px 5%;
- display:flex;
- justify-content:space-between;
- align-items:center;
- gap:15px;
- flex-wrap:wrap;
- border-bottom:1px solid #26364e;
-}
+body{margin:0;font-family:Arial,sans-serif;background:#080d1b;color:white}
+header{background:#111c2e;padding:20px 5%;display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;border-bottom:1px solid #26364e}
 .brand{color:#ff4055;font-size:25px;font-weight:bold}
-button{
- background:#ff4055;
- color:white;
- border:0;
- padding:12px 18px;
- border-radius:7px;
- cursor:pointer;
- font-weight:bold;
-}
-.secondary{background:#26364e}
 main{max-width:1100px;margin:30px auto;padding:0 18px}
-h2{margin-top:0}
+button{background:#ff4055;color:white;border:0;padding:13px 18px;border-radius:7px;cursor:pointer;font-weight:bold}
+button:disabled{opacity:.5;cursor:wait}
+.secondary{background:#26364e}
+.card{background:#111c2e;border:1px solid #26364e;border-radius:12px;padding:20px;margin-bottom:18px}
+.theatre-name{color:#ff4055}
 .muted{color:#aab5c8}
-.theatre-card,.stat-card,.show-card{
- background:#111c2e;
- border:1px solid #26364e;
- border-radius:12px;
- padding:20px;
- margin-bottom:18px;
-}
-.theatre-card h2{color:#ff4055}
-.stats{
- display:grid;
- grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
- gap:15px;
- margin:22px 0;
-}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px;margin:22px 0}
 .stat-card h3{color:#aab5c8;font-size:14px}
 .stat-number{font-size:30px;font-weight:bold}
-.show-card{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}
+label{display:block;margin:15px 0 7px}
+input,select{width:100%;padding:13px;border-radius:7px;border:1px solid #34445b;background:#080d1b;color:white}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.show-card{background:#080d1b;border:1px solid #34445b;border-radius:9px;padding:16px;margin:12px 0}
 .show-title{font-weight:bold;color:#ffbd59}
-#message{
- padding:12px;
- margin:15px 0;
- border-radius:7px;
- overflow-wrap:anywhere;
-}
-.empty{color:#aab5c8;padding:15px 0}
-@media(max-width:600px){
- header{padding:16px}
- main{margin:20px auto}
-}
+#message{padding:12px;margin:15px 0;border-radius:7px;overflow-wrap:anywhere}
+.note{font-size:13px;color:#aab5c8;line-height:1.5}
+@media(max-width:600px){header{padding:16px}}
 </style>
 </head>
 
@@ -83,37 +45,77 @@ h2{margin-top:0}
 <main>
 
  <h1>Theatre Owner Dashboard</h1>
- <p class="muted">Manage your theatre and view your upcoming shows.</p>
+ <p class="muted">Manage your theatre, movies and show timings.</p>
 
  <div id="message">Loading your theatre...</div>
 
- <section id="theatreSection" class="theatre-card" hidden>
-  <h2 id="theatreName"></h2>
+ <section id="theatreSection" class="card" hidden>
+  <h2 id="theatreName" class="theatre-name"></h2>
   <p id="theatreCity"></p>
   <p id="theatreAddress" class="muted"></p>
   <p id="ownerName" class="muted"></p>
  </section>
 
  <section class="stats">
-  <div class="stat-card">
+  <div class="card">
    <h3>YOUR THEATRE</h3>
    <div class="stat-number" id="theatreCount">0</div>
   </div>
-
-  <div class="stat-card">
+  <div class="card">
    <h3>TOTAL SHOWS</h3>
    <div class="stat-number" id="showCount">0</div>
   </div>
-
-  <div class="stat-card">
+  <div class="card">
    <h3>UPCOMING SHOWS</h3>
    <div class="stat-number" id="upcomingCount">0</div>
   </div>
  </section>
 
+ <section class="card" id="addShowSection" hidden>
+  <h2>Add a Movie Show</h2>
+  <p class="note">Select a movie and enter the show details below.</p>
+
+  <form id="showForm">
+
+   <label>Select Movie</label>
+   <select id="movieSelect" required>
+    <option value="">Loading movies...</option>
+   </select>
+
+   <div class="form-grid">
+    <div>
+     <label>Show Date & Time</label>
+     <input type="datetime-local" id="startsAt" required>
+    </div>
+
+    <div>
+     <label>Language</label>
+     <input id="showLanguage" placeholder="Example: Kannada" required>
+    </div>
+
+    <div>
+     <label>Screen Name</label>
+     <input id="screenName" placeholder="Example: Screen 1" required>
+    </div>
+
+    <div>
+     <label>Ticket Price (₹)</label>
+     <input type="number" id="ticketPrice" min="1" step="0.01" placeholder="Example: 150" required>
+    </div>
+
+    <div>
+     <label>Total Seats</label>
+     <input type="number" id="totalSeats" min="1" step="1" placeholder="Example: 150" required>
+    </div>
+   </div>
+
+   <button id="publishButton" type="submit">PUBLISH SHOW</button>
+  </form>
+ </section>
+
  <h2>Upcoming & Scheduled Shows</h2>
  <div id="showsList">
-  <p class="empty">Loading shows...</p>
+  <p class="muted">Loading shows...</p>
  </div>
 
  <button class="secondary" onclick="loadDashboard()">REFRESH DASHBOARD</button>
@@ -121,29 +123,16 @@ h2{margin-top:0}
 </main>
 
 <script type="module">
-
 import { supabase } from "./supabase.js";
 
 const $ = id => document.getElementById(id);
 
 let currentUser = null;
 let currentTheatre = null;
+let movies = [];
 
 function message(text){
  $("message").textContent = text;
-}
-
-function formatDate(value){
- if(!value) return "Date not available";
-
- const date = new Date(value);
-
- if(Number.isNaN(date.getTime())) return value;
-
- return date.toLocaleString("en-IN",{
-  dateStyle:"medium",
-  timeStyle:"short"
- });
 }
 
 function addText(parent,tag,className,text){
@@ -154,11 +143,20 @@ function addText(parent,tag,className,text){
  return element;
 }
 
-// LOAD OWNER DASHBOARD
+function formatDate(value){
+ if(!value) return "Date not available";
+ const date = new Date(value);
+ if(Number.isNaN(date.getTime())) return value;
+ return date.toLocaleString("en-IN",{
+  dateStyle:"medium",
+  timeStyle:"short"
+ });
+}
+
+// LOAD DASHBOARD
 async function loadDashboard(){
 
  try{
-
   const {data:sessionData,error:sessionError} =
    await supabase.auth.getSession();
 
@@ -172,7 +170,6 @@ async function loadDashboard(){
   }
 
   $("ownerEmail").textContent = currentUser.email || "";
-
   message("Finding your approved theatre...");
 
   const {data:theatre,error:theatreError} = await supabase
@@ -185,24 +182,23 @@ async function loadDashboard(){
   if(theatreError) throw theatreError;
 
   if(!theatre){
-   message("No theatre is linked to this account yet. Please contact ShowMitra administration.");
+   message("No theatre is linked to this account. Please contact ShowMitra administration.");
    return;
   }
 
   currentTheatre = theatre;
 
   $("theatreSection").hidden = false;
+  $("addShowSection").hidden = false;
 
   $("theatreName").textContent = theatre.name || "Your Theatre";
   $("theatreCity").textContent = theatre.city || "";
   $("theatreAddress").textContent = theatre.address || "";
-
   $("theatreCount").textContent = "1";
 
-  // Load theatre owner profile
   const {data:owner} = await supabase
    .from("theatre_owners")
-   .select("*")
+   .select("full_name")
    .eq("theatre_id",theatre.id)
    .limit(1)
    .maybeSingle();
@@ -210,19 +206,51 @@ async function loadDashboard(){
   $("ownerName").textContent =
    owner?.full_name ? "Owner: " + owner.full_name : "";
 
+  await loadMovies();
   await loadShows(theatre.id);
 
   message("Your theatre dashboard is ready.");
 
  }catch(error){
-
   message("Dashboard error: " + error.message);
-
  }
-
 }
 
-// LOAD SHOWS FOR THIS THEATRE
+// LOAD AVAILABLE MOVIES
+async function loadMovies(){
+
+ const select = $("movieSelect");
+ select.innerHTML = '<option value="">Choose a movie</option>';
+
+ const {data,error} = await supabase
+  .from("movies")
+  .select("id,title,language,genre,status")
+  .in("status",["now_showing","upcoming"])
+  .order("title");
+
+ if(error) throw error;
+
+ movies = data || [];
+
+ movies.forEach(movie=>{
+  const option = document.createElement("option");
+  option.value = movie.id;
+  option.textContent = movie.title;
+  select.appendChild(option);
+ });
+
+ if(movies.length === 0){
+  select.innerHTML = '<option value="">No available movies found</option>';
+ }
+}
+
+// AUTO-FILL MOVIE LANGUAGE
+$("movieSelect").addEventListener("change",()=>{
+ const movie = movies.find(m=>m.id === $("movieSelect").value);
+ $("showLanguage").value = movie?.language || "";
+});
+
+// LOAD SHOWS
 async function loadShows(theatreId){
 
  $("showsList").innerHTML = "";
@@ -236,10 +264,9 @@ async function loadShows(theatreId){
  if(error) throw error;
 
  const allShows = shows || [];
-
  const now = new Date();
 
- const upcoming = allShows.filter(show =>
+ const upcoming = allShows.filter(show=>
   show.starts_at && new Date(show.starts_at) >= now
  );
 
@@ -247,98 +274,125 @@ async function loadShows(theatreId){
  $("upcomingCount").textContent = upcoming.length;
 
  if(allShows.length === 0){
-  addText(
-   $("showsList"),
-   "p",
-   "empty",
-   "No shows have been added to your theatre yet."
-  );
+  addText($("showsList"),"p","muted","No shows have been added to your theatre yet.");
   return;
  }
 
- // Get movie titles using the existing movies table
- const movieIds = [
-  ...new Set(allShows.map(show=>show.movie_id).filter(Boolean))
- ];
-
+ const movieIds = [...new Set(allShows.map(s=>s.movie_id).filter(Boolean))];
  let movieMap = {};
 
  if(movieIds.length){
-
-  const {data:movies,error:movieError} = await supabase
+  const {data:movieData,error:movieError} = await supabase
    .from("movies")
    .select("id,title")
    .in("id",movieIds);
 
   if(movieError) throw movieError;
 
-  (movies || []).forEach(movie=>{
+  (movieData || []).forEach(movie=>{
    movieMap[movie.id] = movie.title;
   });
-
  }
 
  allShows.forEach(show=>{
-
   const card = document.createElement("div");
   card.className = "show-card";
 
-  const details = document.createElement("div");
+  addText(card,"div","show-title",movieMap[show.movie_id] || "Movie");
+  addText(card,"p","","Date & Time: " + formatDate(show.starts_at));
+  addText(card,"p","","Screen: " + (show.screen_name || "Not specified"));
+  addText(card,"p","","Language: " + (show.language || "Not specified"));
+  addText(card,"p","","Ticket Price: ₹" + show.ticket_price);
+  addText(card,"p","","Seats: " + show.available_seats + " / " + show.total_seats);
+  addText(card,"p","muted","Status: " + (show.status || "unknown"));
 
-  addText(
-   details,
-   "div",
-   "show-title",
-   movieMap[show.movie_id] || "Movie title unavailable"
-  );
-
-  addText(
-   details,
-   "p",
-   "",
-   "Date & Time: " + formatDate(show.starts_at)
-  );
-
-  addText(
-   details,
-   "p",
-   "muted",
-   "Screen: " + (show.screen_name || "Not specified")
-  );
-
-  addText(
-   details,
-   "p",
-   "muted",
-   "Language: " + (show.language || "Not specified")
-  );
-
-  card.appendChild(details);
   $("showsList").appendChild(card);
-
  });
-
 }
+
+// PUBLISH A SHOW
+$("showForm").addEventListener("submit",async event=>{
+ event.preventDefault();
+
+ if(!currentUser || !currentTheatre){
+  message("Your theatre account is not ready. Please login again.");
+  return;
+ }
+
+ const movieId = $("movieSelect").value;
+ const startsAtValue = $("startsAt").value;
+ const language = $("showLanguage").value.trim();
+ const screenName = $("screenName").value.trim();
+ const ticketPrice = Number($("ticketPrice").value);
+ const totalSeats = Number($("totalSeats").value);
+
+ if(!movieId || !startsAtValue || !language || !screenName){
+  message("Please complete all show details.");
+  return;
+ }
+
+ const startsAt = new Date(startsAtValue);
+
+ if(Number.isNaN(startsAt.getTime()) || startsAt <= new Date()){
+  message("Please select a future show date and time.");
+  return;
+ }
+
+ if(!Number.isFinite(ticketPrice) || ticketPrice <= 0 ||
+    !Number.isInteger(totalSeats) || totalSeats <= 0){
+  message("Enter a valid ticket price and total seat count.");
+  return;
+ }
+
+ const payload = {
+  movie_id:movieId,
+  theatre_id:currentTheatre.id,
+  starts_at:startsAt.toISOString(),
+  language:language,
+  screen_name:screenName,
+  ticket_price:ticketPrice,
+  total_seats:totalSeats,
+  available_seats:totalSeats,
+  status:"active"
+ };
+
+ const button = $("publishButton");
+ button.disabled = true;
+ button.textContent = "PUBLISHING...";
+
+ try{
+  const {error} = await supabase
+   .from("showtimes")
+   .insert(payload);
+
+  if(error) throw error;
+
+  $("showForm").reset();
+  message("Show published successfully!");
+  await loadShows(currentTheatre.id);
+
+ }catch(error){
+  message("Unable to publish show: " + error.message);
+ }finally{
+  button.disabled = false;
+  button.textContent = "PUBLISH SHOW";
+ }
+});
 
 // LOGOUT
 window.logout = async function(){
-
  const {error} = await supabase.auth.signOut();
-
  if(error){
   message(error.message);
   return;
  }
-
  window.location.href = "./theatre-owner.html";
-
 };
 
 // REFRESH
 window.loadDashboard = loadDashboard;
 
 loadDashboard();
-
 </script>
 
 </body>
