@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>List Your Event | ShowMitra</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080d17;color:#fff;font-family:Arial,sans-serif}header{padding:18px 6%;background:#111a29;border-bottom:1px solid #29364b;display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}.brand{font-size:25px;font-weight:900;color:#ff315c;text-decoration:none}nav{display:flex;gap:18px}nav a{color:#c5cede;text-decoration:none}.wrap{max-width:950px;margin:35px auto;padding:0 18px}.intro{margin-bottom:24px}.intro p,.hint{color:#aab5c8;line-height:1.55}.panel{background:#111a29;border:1px solid #29364b;border-radius:14px;padding:24px;margin:18px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}label{display:block;font-size:14px;margin:12px 0 7px;color:#dce4f1}input,select,textarea{width:100%;padding:13px;border-radius:8px;border:1px solid #394860;background:#080d17;color:#fff;font:inherit}textarea{min-height:100px;resize:vertical}button{background:#ff315c;color:#fff;border:0;border-radius:8px;padding:13px 18px;font-weight:700;cursor:pointer;margin-top:16px}button.secondary{background:#34445c}button:disabled{opacity:.6}.hidden{display:none!important}.message{padding:12px;border-radius:8px;background:#18263a;margin:14px 0;white-space:pre-wrap}.submission{border-top:1px solid #29364b;padding:14px 0}.pill{font-size:12px;color:#ffd28a}.actions{display:flex;gap:10px;flex-wrap:wrap}.actions button{margin-top:8px}@media(max-width:650px){.grid{grid-template-columns:1fr}header{padding:16px 5%}nav{gap:12px;flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="index.html">SHOWMITRA</a><nav><a href="events.html">Events</a><a href="movies.html">Movies</a><a href="theatres.html">Theatres</a></nav></header>
+<main class="wrap">
+<section class="intro"><h1>List Your Event on <span style="color:#ff315c">ShowMitra</span></h1><p>Are you an event organiser? Submit your concert, festival, workshop, comedy show or other event. Our team will review it before it appears publicly.</p></section>
+<section id="authPanel" class="panel">
+<h2>Organiser account</h2><p class="hint">Create an account or sign in to submit and track your events.</p>
+<div class="grid"><div><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="email" required></div><div><label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="current-password" minlength="6" required></div></div>
+<div class="actions"><button id="signIn">Sign In</button><button id="signUp" class="secondary">Create Organiser Account</button></div><div id="authMessage" class="message" hidden></div>
+</section>
+<section id="submitPanel" class="panel hidden">
+<div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><h2>Submit an Event</h2><button id="signOut" class="secondary">Sign Out</button></div>
+<p class="hint">Submissions start as Pending Review. ShowMitra will verify the details before publishing.</p>
+<form id="eventForm">
+<div class="grid">
+<div><label for="organizerName">Your name / organisation *</label><input id="organizerName" required></div>
+<div><label for="organizerPhone">Contact phone *</label><input id="organizerPhone" type="tel" required></div>
+<div><label for="eventTitle">Event name *</label><input id="eventTitle" required></div>
+<div><label for="eventCategory">Category *</label><select id="eventCategory" required><option>Concert</option><option>Music Festival</option><option>Comedy</option><option>DJ Night</option><option>Sports</option><option>Workshop</option><option>Arts & Exhibition</option><option>Festival</option><option>Comic Con</option><option>Other</option></select></div>
+<div><label for="eventCity">City *</label><input id="eventCity" list="indiaCities" placeholder="e.g. Bengaluru" required><datalist id="indiaCities"><option>Bengaluru</option><option>Mumbai</option><option>Delhi</option><option>Hyderabad</option><option>Chennai</option><option>Pune</option><option>Kolkata</option><option>Jaipur</option><option>Ahmedabad</option><option>Kochi</option></datalist></div>
+<div><label for="eventVenue">Venue *</label><input id="eventVenue" required></div>
+<div><label for="eventStarts">Start date & time *</label><input id="eventStarts" type="datetime-local" required></div>
+<div><label for="eventEnds">End date & time</label><input id="eventEnds" type="datetime-local"></div>
+<div><label for="eventPrice">Starting ticket price (₹)</label><input id="eventPrice" type="number" min="0" step="0.01" value="0"></div>
+<div><label for="eventPoster">Poster image URL</label><input id="eventPoster" type="url" placeholder="https://..."></div>
+<div><label for="eventBooking">Official booking URL</label><input id="eventBooking" type="url" placeholder="https://..."></div>
+</div>
+<label for="eventAddress">Full venue address</label><textarea id="eventAddress"></textarea>
+<label for="eventDescription">Event description *</label><textarea id="eventDescription" required></textarea>
+<p class="hint">Please submit accurate event dates, venue, pricing and ticket links. Do not submit an event unless you are authorised to represent it.</p>
+<button id="submitButton" type="submit">Submit Event for Review</button>
+<div id="submitMessage" class="message" hidden></div>
+</form>
+</section>
+<section id="myEventsPanel" class="panel hidden"><h2>My Event Submissions</h2><div id="myEvents"><p class="hint">Loading submissions…</p></div></section>
+</main>
+<script type="module">
+import { supabase } from "./supabase.js";
+const $=id=>document.getElementById(id);
+function show(id,msg){const el=$(id);el.textContent=msg;el.hidden=false;}
+function dateText(v){return v?new Date(v).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"}):"Date not set";}
+async function refreshSession(){
+ const {data:{session},error}=await supabase.auth.getSession();
+ if(error){show("authMessage",error.message);return;}
+ $("authPanel").classList.toggle("hidden",!!session);
+ $("submitPanel").classList.toggle("hidden",!session);
+ $("myEventsPanel").classList.toggle("hidden",!session);
+ if(session) await loadMine();
+}
+$("signIn").addEventListener("click",async()=>{
+ const email=$("authEmail").value.trim(),password=$("authPassword").value;
+ const {error}=await supabase.auth.signInWithPassword({email,password});
+ if(error)show("authMessage",error.message);else await refreshSession();
+});
+$("signUp").addEventListener("click",async()=>{
+ const email=$("authEmail").value.trim(),password=$("authPassword").value;
+ if(!email||password.length<6){show("authMessage","Enter a valid email and a password with at least 6 characters.");return;}
+ const {data,error}=await supabase.auth.signUp({email,password});
+ if(error)show("authMessage",error.message);
+ else if(data.session)await refreshSession();
+ else show("authMessage","Account created. Check your email to confirm your address, then return here and sign in.");
+});
+$("signOut").addEventListener("click",async()=>{await supabase.auth.signOut();await refreshSession();});
+$("eventForm").addEventListener("submit",async ev=>{
+ ev.preventDefault();
+ const {data:{user},error:userError}=await supabase.auth.getUser();
+ if(userError||!user){show("submitMessage","Please sign in again.");return;}
+ const starts=new Date($("eventStarts").value);
+ const ends=$("eventEnds").value?new Date($("eventEnds").value):null;
+ if(ends&&ends<starts){show("submitMessage","End date must be after the start date.");return;}
+ $("submitButton").disabled=true;
+ const row={
+  organizer_user_id:user.id,organizer_name:$("organizerName").value.trim(),
+  organizer_phone:$("organizerPhone").value.trim(),organizer_email:user.email||"",
+  title:$("eventTitle").value.trim(),description:$("eventDescription").value.trim(),
+  category:$("eventCategory").value,city:$("eventCity").value.trim(),
+  venue_name:$("eventVenue").value.trim(),address:$("eventAddress").value.trim()||null,
+  starts_at:starts.toISOString(),ends_at:ends?ends.toISOString():null,
+  price_from:Number($("eventPrice").value||0),poster_url:$("eventPoster").value.trim()||null,
+  booking_url:$("eventBooking").value.trim()||null
+ };
+ const {error}=await supabase.from("event_submissions").insert(row);
+ $("submitButton").disabled=false;
+ if(error){show("submitMessage","Could not submit event: "+error.message);return;}
+ $("eventForm").reset();$("eventPrice").value="0";
+ show("submitMessage","Event submitted successfully! Its status is Pending Review. ShowMitra will review it before publishing.");
+ await loadMine();
+});
+async function loadMine(){
+ const root=$("myEvents");
+ const {data,error}=await supabase.from("event_submissions").select("id,title,city,starts_at,review_status,admin_notes,created_at").order("created_at",{ascending:false});
+ if(error){root.textContent="Could not load submissions: "+error.message;return;}
+ if(!data?.length){root.innerHTML='<p class="hint">You have not submitted any events yet.</p>';return;}
+ root.replaceChildren();
+ data.forEach(item=>{
+  const div=document.createElement("div");div.className="submission";
+  const title=document.createElement("strong");title.textContent=item.title;div.appendChild(title);
+  const detail=document.createElement("p");detail.className="hint";detail.textContent=item.city+" · "+dateText(item.starts_at);div.appendChild(detail);
+  const status=document.createElement("p");status.className="pill";status.textContent="Status: "+item.review_status.toUpperCase();div.appendChild(status);
+  if(item.admin_notes){const note=document.createElement("p");note.className="hint";note.textContent="Admin note: "+item.admin_notes;div.appendChild(note);}
+  root.appendChild(div);
+ });
+}
+supabase.auth.onAuthStateChange(()=>{setTimeout(refreshSession,0);});
+refreshSession();
+</script>
+</body></html>
