@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS public.event_submissions (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 ALTER TABLE public.event_submissions ENABLE ROW LEVEL SECURITY;
-GRANT SELECT, INSERT ON public.event_submissions TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.event_submissions TO authenticated;
 DROP POLICY IF EXISTS "Organisers can submit their own events" ON public.event_submissions;
 CREATE POLICY "Organisers can submit their own events"
 ON public.event_submissions FOR INSERT TO authenticated
