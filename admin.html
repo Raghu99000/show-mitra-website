@@ -171,6 +171,13 @@ th{color:#ff6684;background:#17243a}
     </div>
 
     <div class="panel" style="margin:18px 0;background:#17243a">
+    <div class="panel" style="margin:18px 0;background:#17243a">
+      <h3>Bulk Import — Current India Releases</h3>
+      <p class="small">Fetches movies currently listed as playing in Indian cinemas, imports recent releases from the last 120 days, and marks them Now Showing. Existing titles are not duplicated.</p>
+      <button type="button" id="bulkImportButton" onclick="bulkImportNowPlaying()">Import All Recent Now-Showing Movies</button>
+      <div id="bulkImportMessage" class="small" style="margin-top:10px"></div>
+    </div>
+
       <h3>Import Movie from TMDB</h3>
       <p class="small">Search the TMDB catalogue and import movie details and poster automatically.</p>
       <div class="form-grid">
@@ -602,6 +609,71 @@ async function rejectOwnerRequest(r){
 }
 
 // MOVIE MANAGEMENT
+
+async function bulkImportNowPlaying(){
+  const button=document.getElementById("bulkImportButton");
+  const message=document.getElementById("bulkImportMessage");
+  if(!confirm("Import recent movies currently playing in Indian cinemas and mark them Now Showing? Existing titles will not be duplicated."))return;
+
+  button.disabled=true;
+  let added=0, updated=0, failed=0;
+  try{
+    message.textContent="Fetching India's current theatrical releases...";
+    const listResponse=await fetch("/api/now-playing?pages=3");
+    const listData=await listResponse.json();
+    if(!listResponse.ok||!listData.success)throw new Error(listData.error||"Could not fetch current releases");
+
+    const cutoff=new Date();
+    cutoff.setDate(cutoff.getDate()-120);
+    const recent=listData.results.filter(m=>m.release_date&&new Date(m.release_date)>=cutoff);
+    if(!recent.length){
+      message.textContent="No recent releases were returned by TMDB. Try again later.";
+      return;
+    }
+
+    for(let i=0;i<recent.length;i++){
+      const item=recent[i];
+      message.textContent="Importing "+(i+1)+" of "+recent.length+": "+item.title+"...";
+      try{
+        const detailsResponse=await fetch("/api/movie?id="+encodeURIComponent(item.id));
+        const detailsData=await detailsResponse.json();
+        if(!detailsResponse.ok||!detailsData.success)throw new Error(detailsData.error||"Details unavailable");
+        const movie=detailsData.movie;
+        const record={
+          title:movie.title,
+          description:movie.overview||null,
+          language:(movie.language||"").toUpperCase()||null,
+          genre:Array.isArray(movie.genres)?movie.genres.join(", "):null,
+          poster_url:movie.poster_url||item.poster_url||null,
+          trailer_url:null,
+          release_date:movie.release_date||item.release_date||null,
+          duration_minutes:movie.runtime||null,
+          status:"now_showing"
+        };
+        const existing=allMovies.find(m=>String(m.title||"").trim().toLowerCase()===String(movie.title||"").trim().toLowerCase());
+        if(existing){
+          const {error}=await db.from("movies").update(record).eq("id",existing.id);
+          if(error)throw error;
+          updated++;
+        }else{
+          const {error}=await db.from("movies").insert(record);
+          if(error)throw error;
+          added++;
+        }
+      }catch(movieError){
+        failed++;
+        console.warn("Could not import "+item.title,movieError);
+      }
+    }
+
+    await loadMovies();
+    message.textContent="Finished. Added: "+added+" • Updated to Now Showing: "+updated+" • Failed: "+failed+" • Older releases excluded: "+(listData.results.length-recent.length)+".";
+  }catch(error){
+    message.textContent="Bulk import failed: "+error.message;
+  }finally{
+    button.disabled=false;
+  }
+}
 
 async function searchTMDBMovies(){
   const query=document.getElementById("tmdbSearchInput").value.trim();
