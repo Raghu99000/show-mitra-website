@@ -50,7 +50,7 @@ function render(){
 async function loadEvents(){
  const status=document.getElementById('status');
  try{
-  const {data,error}=await db.from('events').select('id,title,description,category,city,venue_name,address,starts_at,ends_at,price_from,poster_url,booking_url,status').eq('status','published').gte('starts_at',new Date().toISOString()).order('starts_at',{ascending:true});
+  const {data,error}=await db.from('events').select('id,title,description,category,city,venue_name,address,starts_at,ends_at,price_from,poster_url,booking_url,status').eq('status','published').or('starts_at.gte.'+new Date().toISOString()+',ends_at.gte.'+new Date().toISOString()).order('starts_at',{ascending:true});
   if(error)throw error;
   allEvents=data||[];
   const extraCities=[...new Set(allEvents.map(e=>e.city).filter(Boolean))];
