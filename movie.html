@@ -8,7 +8,7 @@
 <h2>Select Date</h2><div id="dates" class="date-list"></div><h2>Available Theatres & Shows</h2><div id="shows"><p class="status">Loading live showtimes…</p></div><div id="error" class="status"></div></main><footer>© 2026 ShowMitra • Movies • Events • Tickets</footer>
 <script>
 const params=new URLSearchParams(location.search),customId=params.get("custom_id"),tmdbId=params.get("tmdb_id"),oldId=params.get("movie"),passedTitle=params.get("title")||"";
-const db=window.supabase.createClient("https://pbtageddfdpnxgbhcdiw.supabase.co","sb_publishable_dBZQucklR1U4aR7oLVR-Jw__UPXqbJL");
+const db=window.supabase.createClient("https://pbtageddfdpnxgbhcdiw.supabase.co","sb_publishable_dBZQucklR1U4aR7oLVR-Jw__UPxqbJL");
 let currentMovie=null,allShows=[],selectedDay=0;
 const $=id=>document.getElementById(id);
 function renderMovie(m){currentMovie=m;$("title").textContent=m.title||"Movie";$("meta").textContent=[m.language,m.release_date,m.genre,m.duration_minutes?m.duration_minutes+" min":""].filter(Boolean).join(" • ");$("description").textContent=m.overview||m.description||"No description available.";$("poster").src=m.poster_url||"https://placehold.co/500x750/171a22/ffffff?text=Poster+Unavailable";document.title=(m.title||"Movie")+" — ShowMitra";}
