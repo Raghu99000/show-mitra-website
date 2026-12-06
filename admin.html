@@ -428,7 +428,7 @@ async function loadOwnerRequests(){
    card.appendChild(p);
   });
 
-  if(r.status==="pending"){
+   if(r.status==="pending" || r.status==="rejected"){
    const approve=document.createElement("button");
    approve.textContent="Approve & Assign Theatre";
    approve.className="approve";
