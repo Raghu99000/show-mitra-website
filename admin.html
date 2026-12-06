@@ -85,6 +85,12 @@ th{color:#ff6684;background:#17243a}
     </div>
 
     <div class="card">
+      <h3>Event Management</h3>
+      <p>Create and publish concerts, comedy shows and DJ events.</p>
+      <button onclick="openEvents()">Manage Events</button>
+    </div>
+
+    <div class="card">
       <h3>Showtime Management</h3>
       <p>Manage movie schedules and prices.</p>
       <button class="secondary" onclick="comingSoon()">Coming Soon</button>
@@ -260,6 +266,46 @@ th{color:#ff6684;background:#17243a}
     </div>
   </div>
 
+  <!-- EVENT MANAGEMENT -->
+  <div id="eventPanel" class="panel hidden">
+    <h2>Event Management — Bengaluru First</h2>
+    <div class="actions">
+      <button class="secondary" onclick="loadEvents()">Refresh Events</button>
+      <button class="secondary" onclick="resetEventForm();closePanels()">Close</button>
+    </div>
+    <h3 id="eventFormTitle">Add New Event</h3>
+    <form id="eventForm">
+      <input type="hidden" id="eventId">
+      <div class="form-grid">
+        <div><label>Event Name *</label><input id="eventTitle" required placeholder="Example: Bengaluru Live Music Night"></div>
+        <div><label>Category *</label><select id="eventCategory" required><option>Concert</option><option>Comedy</option><option>DJ Night</option><option>Workshop</option><option>Sports</option><option>Other</option></select></div>
+        <div><label>City *</label><input id="eventCity" value="Bengaluru" required></div>
+        <div><label>Venue Name *</label><input id="eventVenue" required placeholder="Venue name"></div>
+        <div><label>Start Date & Time *</label><input id="eventStarts" type="datetime-local" required></div>
+        <div><label>End Date & Time</label><input id="eventEnds" type="datetime-local"></div>
+        <div><label>Starting Price (₹) *</label><input id="eventPrice" type="number" min="0" step="0.01" value="0" required></div>
+        <div><label>Poster Image URL</label><input id="eventPoster" type="url" placeholder="https://..."></div>
+        <div><label>Booking URL</label><input id="eventBooking" type="url" placeholder="External booking link (optional)"></div>
+      </div>
+      <label>Venue Address</label><textarea id="eventAddress" placeholder="Full venue address"></textarea>
+      <label>Event Description</label><textarea id="eventDescription" placeholder="Tell customers about the event"></textarea>
+      <div class="form-grid">
+        <div><label>Publication Status</label><select id="eventStatus"><option value="draft">Draft (not public)</option><option value="published">Published (visible to customers)</option><option value="cancelled">Cancelled</option></select></div>
+      </div>
+      <div class="actions">
+        <button type="submit" id="eventSaveButton">Save Event</button>
+        <button type="button" class="secondary" onclick="resetEventForm()">Clear Form</button>
+      </div>
+      <div id="eventMessage" class="small"></div>
+    </form>
+    <h3>All Events</h3>
+    <input id="eventSearch" placeholder="Search event, venue or city..." oninput="renderEvents()">
+    <div id="eventListMessage" class="small"></div>
+    <div class="table-wrap">
+      <table><thead><tr><th>Event</th><th>Category</th><th>City</th><th>Venue</th><th>Date</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead><tbody id="eventTable"></tbody></table>
+    </div>
+  </div>
+
   <div class="panel">
     <h3>Admin Control Panel</h3>
     <p id="adminEmail" class="small"></p>
@@ -331,7 +377,7 @@ async function logout(){
 function comingSoon(){alert("This feature will be developed next.");}
 
 function closePanels(){
-  ["theatrePanel","formPanel","ownerPanel","moviePanel"].forEach(id=>{
+  ["theatrePanel","formPanel","ownerPanel","moviePanel","eventPanel"].forEach(id=>{
     document.getElementById(id).classList.add("hidden");
   });
 }
@@ -606,6 +652,123 @@ async function rejectOwnerRequest(r){
   }
   document.getElementById("ownerMessage").textContent="Request rejected.";
   await loadOwnerRequests();
+}
+
+// EVENT MANAGEMENT
+
+let allEvents=[];
+
+function openEvents(){
+  closePanels();
+  document.getElementById("eventPanel").classList.remove("hidden");
+  resetEventForm();
+  loadEvents();
+}
+
+function resetEventForm(){
+  document.getElementById("eventForm").reset();
+  document.getElementById("eventId").value="";
+  document.getElementById("eventCity").value="Bengaluru";
+  document.getElementById("eventPrice").value="0";
+  document.getElementById("eventStatus").value="draft";
+  document.getElementById("eventFormTitle").textContent="Add New Event";
+  document.getElementById("eventSaveButton").textContent="Save Event";
+  document.getElementById("eventMessage").textContent="";
+}
+
+async function loadEvents(){
+  const message=document.getElementById("eventListMessage");
+  const tbody=document.getElementById("eventTable");
+  message.textContent="Loading events...";
+  tbody.innerHTML="";
+  const {data,error}=await db.from("events").select("*").order("starts_at",{ascending:true});
+  if(error){
+    message.textContent="Could not load events: "+error.message;
+    return;
+  }
+  allEvents=data||[];
+  message.textContent="Total events: "+allEvents.length;
+  renderEvents();
+}
+
+function renderEvents(){
+  const query=(document.getElementById("eventSearch").value||"").toLowerCase().trim();
+  const tbody=document.getElementById("eventTable");
+  tbody.innerHTML="";
+  const rows=allEvents.filter(e=>[e.title,e.category,e.city,e.venue_name,e.status].filter(Boolean).join(" ").toLowerCase().includes(query));
+  if(!rows.length){
+    const tr=document.createElement("tr"),td=document.createElement("td");
+    td.colSpan=8;td.textContent="No events found.";tr.appendChild(td);tbody.appendChild(tr);return;
+  }
+  rows.forEach(e=>{
+    const tr=document.createElement("tr");
+    [e.title,e.category,e.city,e.venue_name,new Date(e.starts_at).toLocaleString(), "₹"+Number(e.price_from||0).toFixed(2),e.status].forEach(value=>{
+      const td=document.createElement("td");td.textContent=value||"—";tr.appendChild(td);
+    });
+    const actions=document.createElement("td");
+    const edit=document.createElement("button");edit.textContent="Edit";edit.className="secondary";edit.onclick=()=>editEvent(e);
+    const remove=document.createElement("button");remove.textContent="Delete";remove.className="reject";remove.onclick=()=>deleteEvent(e);
+    actions.append(edit,remove);tr.appendChild(actions);tbody.appendChild(tr);
+  });
+}
+
+function editEvent(e){
+  document.getElementById("eventId").value=e.id;
+  document.getElementById("eventTitle").value=e.title||"";
+  document.getElementById("eventCategory").value=e.category||"Other";
+  document.getElementById("eventCity").value=e.city||"Bengaluru";
+  document.getElementById("eventVenue").value=e.venue_name||"";
+  document.getElementById("eventStarts").value=e.starts_at?new Date(e.starts_at).toISOString().slice(0,16):"";
+  document.getElementById("eventEnds").value=e.ends_at?new Date(e.ends_at).toISOString().slice(0,16):"";
+  document.getElementById("eventPrice").value=e.price_from??0;
+  document.getElementById("eventPoster").value=e.poster_url||"";
+  document.getElementById("eventBooking").value=e.booking_url||"";
+  document.getElementById("eventAddress").value=e.address||"";
+  document.getElementById("eventDescription").value=e.description||"";
+  document.getElementById("eventStatus").value=e.status||"draft";
+  document.getElementById("eventFormTitle").textContent="Edit Event";
+  document.getElementById("eventSaveButton").textContent="Update Event";
+  document.getElementById("eventMessage").textContent="Editing: "+e.title;
+  document.getElementById("eventFormTitle").scrollIntoView({behavior:"smooth"});
+}
+
+document.getElementById("eventForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const message=document.getElementById("eventMessage");
+  const id=document.getElementById("eventId").value;
+  const starts=new Date(document.getElementById("eventStarts").value);
+  const endsValue=document.getElementById("eventEnds").value;
+  if(Number.isNaN(starts.getTime())){message.textContent="Please enter a valid event date and time.";return;}
+  if(endsValue && new Date(endsValue)<=starts){message.textContent="End time must be after the start time.";return;}
+  const record={
+    title:document.getElementById("eventTitle").value.trim(),
+    category:document.getElementById("eventCategory").value,
+    city:document.getElementById("eventCity").value.trim(),
+    venue_name:document.getElementById("eventVenue").value.trim(),
+    starts_at:starts.toISOString(),
+    ends_at:endsValue?new Date(endsValue).toISOString():null,
+    price_from:Number(document.getElementById("eventPrice").value||0),
+    poster_url:document.getElementById("eventPoster").value.trim()||null,
+    booking_url:document.getElementById("eventBooking").value.trim()||null,
+    address:document.getElementById("eventAddress").value.trim()||null,
+    description:document.getElementById("eventDescription").value.trim()||null,
+    status:document.getElementById("eventStatus").value,
+    updated_at:new Date().toISOString()
+  };
+  message.textContent=id?"Updating event...":"Saving event...";
+  const result=id?await db.from("events").update(record).eq("id",id):await db.from("events").insert(record);
+  if(result.error){message.textContent="Could not save event: "+result.error.message;return;}
+  message.textContent="Event saved successfully.";
+  resetEventForm();
+  await loadEvents();
+});
+
+async function deleteEvent(e){
+  if(!confirm("Delete the event '"+e.title+"'? This cannot be undone."))return;
+  const {error}=await db.from("events").delete().eq("id",e.id);
+  if(error){document.getElementById("eventListMessage").textContent="Could not delete event: "+error.message;return;}
+  document.getElementById("eventListMessage").textContent="Event deleted.";
+  await loadEvents();
 }
 
 // MOVIE MANAGEMENT
