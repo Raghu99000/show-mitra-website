@@ -14,9 +14,10 @@ const $=id=>document.getElementById(id);
 function renderMovie(m){currentMovie=m;$("title").textContent=m.title||"Movie";$("meta").textContent=[m.language,m.release_date,m.genre,m.duration_minutes?m.duration_minutes+" min":""].filter(Boolean).join(" • ");$("description").textContent=m.overview||m.description||"No description available.";$("poster").src=m.poster_url||"https://placehold.co/500x750/171a22/ffffff?text=Poster+Unavailable";document.title=(m.title||"Movie")+" — ShowMitra";}
 function dayKey(d){const x=new Date(d);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")}
 function renderDates(){const box=$("dates");box.innerHTML="";for(let i=0;i<5;i++){const d=new Date();d.setDate(d.getDate()+i);const b=document.createElement("button");b.className="date"+(i===selectedDay?" active":"");b.textContent=i===0?"Today":i===1?"Tomorrow":d.toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"});b.onclick=()=>{selectedDay=i;renderDates();renderShows()};box.appendChild(b)}}
+function withTimeout(promise,label){return Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+" timed out. Please check the Supabase connection and try again.")),12000))]);}
 function renderShows(){const box=$("shows");box.innerHTML="";const d=new Date();d.setDate(d.getDate()+selectedDay);const key=dayKey(d);const rows=allShows.filter(s=>dayKey(s.starts_at)===key);if(!rows.length){box.innerHTML='<p class="status">No shows published for this date yet. Please check another date.</p>';return}
 rows.forEach(s=>{const theatre=s.theatre||{};const card=document.createElement("article");card.className="theatre";const h=document.createElement("h3");h.textContent=theatre.name||"Theatre";card.appendChild(h);const loc=document.createElement("div");loc.className="location";loc.textContent=[theatre.city,theatre.address,s.screen_name,s.language].filter(Boolean).join(" • ");card.appendChild(loc);const times=document.createElement("div");times.className="times";const b=document.createElement("button");b.className="time";b.textContent=new Date(s.starts_at).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"})+" • ₹"+s.ticket_price+" • "+s.available_seats+" seats";b.disabled=Number(s.available_seats)<=0||new Date(s.starts_at)<=new Date();if(b.disabled)b.style.opacity=".45";b.onclick=()=>location.href="booking.html?showtime_id="+encodeURIComponent(s.id)+"&movie_title="+encodeURIComponent(currentMovie.title||"Movie");times.appendChild(b);card.appendChild(times);box.appendChild(card)})}
-async function init(){try{let m;let showMitraMovieId=customId;
+async function init(){try{$("shows").innerHTML='<p class="status">Connecting to ShowMitra…</p>';let m;let showMitraMovieId=customId;
 const movieFields="id,title,description,language,genre,release_date,duration_minutes,status,poster_url";
 if(customId){
  const r=await db.from("movies").select(movieFields).eq("id",customId).maybeSingle();
@@ -27,7 +28,7 @@ if(customId){
  // Do not call TMDB here: the imported catalogue is the source of truth.
  // Use the title passed in the URL to locate the ShowMitra record.
  if(passedTitle){
-  const catalogue=await db.rpc("get_showmitra_movies");
+  $("shows").innerHTML='<p class="status">Loading movie catalogue…</p>';const catalogue=await withTimeout(db.rpc("get_showmitra_movies"),"Movie catalogue request");
   if(catalogue.error)throw catalogue.error;
   const normalize=value=>String(value||"").toLowerCase().replace(/[^a-z0-9]/g,"");
   const wanted=normalize(passedTitle);
@@ -55,9 +56,9 @@ if(!showMitraMovieId && tmdbId){
  return;
 }
 if(!showMitraMovieId){$("shows").innerHTML='<p class="status">This movie is not linked to the ShowMitra catalogue yet.</p>';return}
-const sr=await db.from("showtimes").select("id,theatre_id,movie_id,starts_at,language,screen_name,ticket_price,total_seats,available_seats,status").eq("movie_id",showMitraMovieId).eq("status","active").gt("starts_at",new Date().toISOString()).order("starts_at");
+$("shows").innerHTML='<p class="status">Movie found. Loading published showtimes…</p>';const sr=await withTimeout(db.from("showtimes").select("id,theatre_id,movie_id,starts_at,language,screen_name,ticket_price,total_seats,available_seats,status").eq("movie_id",showMitraMovieId).eq("status","active").gt("starts_at",new Date().toISOString()).order("starts_at"),"Showtimes request");
 if(sr.error)throw sr.error;const shows=sr.data||[];if(!shows.length){$("shows").innerHTML='<p class="status">No upcoming shows have been published for this movie yet.</p>';return}
-const ids=[...new Set(shows.map(s=>s.theatre_id))];const tr=await db.from("theatres").select("id,name,city,address").in("id",ids);if(tr.error)throw tr.error;const map=Object.fromEntries((tr.data||[]).map(t=>[t.id,t]));allShows=shows.map(s=>({...s,theatre:map[s.theatre_id]}));renderShows();
-}catch(e){console.error(e);$("error").textContent=e.message;}}
+const ids=[...new Set(shows.map(s=>s.theatre_id))];$("shows").innerHTML='<p class="status">Showtimes found. Loading theatre details…</p>';const tr=await withTimeout(db.from("theatres").select("id,name,city,address").in("id",ids),"Theatre details request");if(tr.error)throw tr.error;const map=Object.fromEntries((tr.data||[]).map(t=>[t.id,t]));allShows=shows.map(s=>({...s,theatre:map[s.theatre_id]}));renderShows();
+}catch(e){console.error(e);$("shows").innerHTML='<p class="status">Unable to load live showtimes.</p>';$("error").textContent=(e&&e.message)?e.message:String(e);}}
 init();
 </script></body></html>
