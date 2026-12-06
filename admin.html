@@ -279,7 +279,7 @@ th{color:#ff6684;background:#17243a}
       <div class="form-grid">
         <div><label>Event Name *</label><input id="eventTitle" required placeholder="Example: Bengaluru Live Music Night"></div>
         <div><label>Category *</label><select id="eventCategory" required><option>Concert</option><option>Comedy</option><option>DJ Night</option><option>Workshop</option><option>Sports</option><option>Other</option></select></div>
-        <div><label>City *</label><input id="eventCity" value="Bengaluru" required></div>
+        <div><label>City *</label><select id="eventCity" required><option value="">Select city</option></select></div>
         <div><label>Venue Name *</label><input id="eventVenue" required placeholder="Venue name"></div>
         <div><label>Start Date & Time *</label><input id="eventStarts" type="datetime-local" required></div>
         <div><label>End Date & Time</label><input id="eventEnds" type="datetime-local"></div>
@@ -318,6 +318,9 @@ const SUPABASE_URL="https://pbtageddfdpnxgbhcdiw.supabase.co";
 const SUPABASE_KEY="sb_publishable_dBZQucklR1U4aR7oLVR-Jw__UPxqbJL";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
+const INDIA_CITIES=["Agartala","Agra","Ahmedabad","Aizawl","Ajmer","Aligarh","Allahabad (Prayagraj)","Amritsar","Aurangabad","Bareilly","Belagavi","Bengaluru","Berhampur","Bharatpur","Bhilai","Bhopal","Bhubaneswar","Bidar","Bikaner","Bilaspur","Chandigarh","Chennai","Coimbatore","Cuttack","Davanagere","Dehradun","Delhi","Dhanbad","Dharwad","Durgapur","Erode","Faridabad","Gandhinagar","Ghaziabad","Gorakhpur","Guntur","Gurugram","Guwahati","Gwalior","Hubballi","Howrah","Hyderabad","Imphal","Indore","Itanagar","Jabalpur","Jaipur","Jalandhar","Jammu","Jamnagar","Jamshedpur","Jhansi","Jodhpur","Kannur","Kanpur","Kochi","Kolhapur","Kolkata","Kollam","Kota","Kozhikode","Kurnool","Lucknow","Ludhiana","Madurai","Mangaluru","Meerut","Moradabad","Mumbai","Mysuru","Nagpur","Nanded","Nashik","Navi Mumbai","Nellore","Noida","Palakkad","Panaji","Patiala","Patna","Pimpri-Chinchwad","Pondicherry","Prayagraj","Pune","Raipur","Rajahmundry","Rajkot","Ranchi","Rourkela","Salem","Sangli","Siliguri","Shimla","Srinagar","Surat","Thane","Thiruvananthapuram","Thrissur","Tiruchirappalli","Tirupati","Udaipur","Ujjain","Vadodara","Varanasi","Vasai-Virar","Vijayawada","Visakhapatnam","Warangal"];
+const eventCitySelect=document.getElementById("eventCity");
+INDIA_CITIES.forEach(city=>eventCitySelect.add(new Option(city,city)));
 let allTheatres=[];
 let allMovies=[];
 let currentPage=0;
@@ -716,6 +719,7 @@ function editEvent(e){
   document.getElementById("eventId").value=e.id;
   document.getElementById("eventTitle").value=e.title||"";
   document.getElementById("eventCategory").value=e.category||"Other";
+  if(e.city&&!Array.from(eventCitySelect.options).some(o=>o.value.toLowerCase()===e.city.toLowerCase()))eventCitySelect.add(new Option(e.city,e.city));
   document.getElementById("eventCity").value=e.city||"Bengaluru";
   document.getElementById("eventVenue").value=e.venue_name||"";
   document.getElementById("eventStarts").value=e.starts_at?new Date(e.starts_at).toISOString().slice(0,16):"";
