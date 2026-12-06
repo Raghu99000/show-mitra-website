@@ -170,6 +170,17 @@ th{color:#ff6684;background:#17243a}
       <button class="secondary" onclick="resetMovieForm();closePanels()">Close</button>
     </div>
 
+    <div class="panel" style="margin:18px 0;background:#17243a">
+      <h3>Import Movie from TMDB</h3>
+      <p class="small">Search the TMDB catalogue and import movie details and poster automatically.</p>
+      <div class="form-grid">
+        <input id="tmdbSearchInput" placeholder="Search movie title (example: I Play Rocky)">
+        <button type="button" id="tmdbSearchButton" onclick="searchTMDBMovies()">Search TMDB</button>
+      </div>
+      <div id="tmdbSearchMessage" class="small"></div>
+      <div id="tmdbResults"></div>
+    </div>
+
     <h3 id="movieFormTitle">Add New Movie</h3>
     <form id="movieForm">
       <input type="hidden" id="movieId">
@@ -591,6 +602,59 @@ async function rejectOwnerRequest(r){
 }
 
 // MOVIE MANAGEMENT
+
+async function searchTMDBMovies(){
+  const query=document.getElementById("tmdbSearchInput").value.trim();
+  const message=document.getElementById("tmdbSearchMessage");
+  const results=document.getElementById("tmdbResults");
+  if(query.length<2){message.textContent="Enter at least 2 characters.";return;}
+  message.textContent="Searching TMDB...";results.innerHTML="";
+  const button=document.getElementById("tmdbSearchButton");button.disabled=true;
+  try{
+    const response=await fetch("/api/search-movies?query="+encodeURIComponent(query));
+    const data=await response.json();
+    if(!response.ok||!data.success)throw new Error(data.error||"TMDB search failed");
+    if(!data.results.length){message.textContent="No matching movies found.";return;}
+    message.textContent="Select a movie to import:";
+    data.results.forEach(movie=>{
+      const card=document.createElement("div");card.className="request-card";
+      card.style.display="flex";card.style.gap="14px";card.style.alignItems="center";
+      if(movie.poster_url){const img=document.createElement("img");img.src=movie.poster_url;img.alt=movie.title+" poster";img.className="movie-poster";card.appendChild(img);}
+      const details=document.createElement("div");details.style.flex="1";
+      const title=document.createElement("strong");title.textContent=movie.title;details.appendChild(title);
+      const date=document.createElement("p");date.className="small";date.textContent="Release: "+(movie.release_date||"TBA")+" • Language: "+(movie.language||"N/A").toUpperCase();details.appendChild(date);
+      const importButton=document.createElement("button");importButton.textContent="Import this movie";importButton.onclick=()=>importTMDBMovie(movie.id);details.appendChild(importButton);
+      card.appendChild(details);results.appendChild(card);
+    });
+  }catch(error){message.textContent="Search error: "+error.message;}
+  finally{button.disabled=false;}
+}
+
+async function importTMDBMovie(tmdbId){
+  const message=document.getElementById("tmdbSearchMessage");message.textContent="Loading full movie details...";
+  try{
+    const response=await fetch("/api/movie?id="+encodeURIComponent(tmdbId));
+    const data=await response.json();
+    if(!response.ok||!data.success)throw new Error(data.error||"Could not load movie details");
+    const movie=data.movie;
+    const existing=allMovies.find(m=>m.title.toLowerCase()===String(movie.title||"").toLowerCase());
+    if(existing){editMovie(existing);message.textContent="This movie already exists. Its record is loaded for editing.";return;}
+    document.getElementById("movieId").value="";
+    document.getElementById("movieTitle").value=movie.title||"";
+    document.getElementById("movieLanguage").value=(movie.language||"").toUpperCase();
+    document.getElementById("movieGenre").value=Array.isArray(movie.genres)?movie.genres.join(", "):"";
+    document.getElementById("movieReleaseDate").value=movie.release_date||"";
+    document.getElementById("movieDuration").value=movie.runtime||"";
+    document.getElementById("movieStatus").value="upcoming";
+    document.getElementById("movieDescription").value=movie.overview||"";
+    document.getElementById("moviePoster").value=movie.poster_url||"";
+    document.getElementById("movieTrailer").value="";
+    document.getElementById("movieFormTitle").textContent="Import Movie — Review and Save";
+    document.getElementById("movieSaveButton").textContent="Save Imported Movie";
+    message.textContent="Movie details loaded. Choose its status, then click Save Imported Movie.";
+    document.getElementById("movieFormTitle").scrollIntoView({behavior:"smooth"});
+  }catch(error){message.textContent="Import error: "+error.message;}
+}
 
 function openMovies(){
   closePanels();
