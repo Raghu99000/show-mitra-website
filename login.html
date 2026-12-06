@@ -132,7 +132,7 @@ async function submit(){
    return;
   }
   message("Login successful. Opening ShowMitra…");
-  location.href="index.html";
+  location.href="movies.html";
  }catch(error){message(error.message||"Something went wrong. Please try again.",true);}
  finally{el("submitButton").disabled=false;}
 }
@@ -145,7 +145,7 @@ async function verifyOtp(){
   const {error}=await supabaseClient.auth.verifyOtp({...identity,token,type});
   if(error)throw error;
   message("Verified successfully. Opening ShowMitra…");
-  location.href="index.html";
+  location.href="movies.html";
  }catch(error){message(error.message||"OTP verification failed.",true);}
 }
 el("loginTab").onclick=()=>{accountMode="login";otpSent=false;render();message("");};
