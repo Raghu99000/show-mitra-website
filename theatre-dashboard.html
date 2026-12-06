@@ -222,29 +222,41 @@ async function loadMovies(){
  const select = $("movieSelect");
  select.innerHTML = '<option value="">Choose a movie</option>';
 
- const {data,error} = await supabase
-  .from("movies")
-  .select("id,title,language,genre,status")
-  .order("title");
+ try{
+  const queryPromise = supabase
+   .from("movies")
+   .select("id,title,language,genre,status")
+   .order("title")
+   .limit(500);
 
- if(error) throw error;
+  const timeoutPromise = new Promise((_,reject)=>
+   setTimeout(()=>reject(new Error("Movie database request timed out after 15 seconds. Please refresh and check Supabase connection.")),15000)
+  );
 
- // Fetch visible movie rows first, then filter statuses in the browser.
- // This also makes it easier to diagnose a status-filter mismatch.
- movies = (data || []).filter(movie =>
-  ["now_showing","upcoming"].includes(String(movie.status || "").trim().toLowerCase())
- );
+  const {data,error} = await Promise.race([queryPromise,timeoutPromise]);
+  if(error) throw error;
 
- movies.forEach(movie=>{
-  const option = document.createElement("option");
-  option.value = movie.id;
-  option.textContent = movie.title + (movie.language ? " (" + movie.language + ")" : "");
-  select.appendChild(option);
- });
+  movies = (data || []).filter(movie =>
+   ["now_showing","upcoming"].includes(String(movie.status || "").trim().toLowerCase())
+  );
 
- if(movies.length === 0){
-  select.innerHTML = '<option value="">No movies returned — check movie access</option>';
-  message("Your theatre dashboard is ready, but the movie query returned 0 visible records.");
+  movies.forEach(movie=>{
+   const option = document.createElement("option");
+   option.value = movie.id;
+   option.textContent = movie.title + (movie.language ? " (" + movie.language + ")" : "");
+   select.appendChild(option);
+  });
+
+  if(movies.length === 0){
+   select.innerHTML = '<option value="">No movies returned — check movie access</option>';
+   message("Your theatre dashboard is ready, but the movie query returned 0 visible records.");
+  }else{
+   message("Your theatre dashboard is ready. Loaded " + movies.length + " movies.");
+  }
+ }catch(error){
+  select.innerHTML = '<option value="">Could not load movies</option>';
+  message("Movie loading error: " + error.message);
+  throw error;
  }
 }
 
