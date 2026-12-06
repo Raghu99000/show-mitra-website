@@ -225,22 +225,26 @@ async function loadMovies(){
  const {data,error} = await supabase
   .from("movies")
   .select("id,title,language,genre,status")
-  .in("status",["now_showing","upcoming"])
   .order("title");
 
  if(error) throw error;
 
- movies = data || [];
+ // Fetch visible movie rows first, then filter statuses in the browser.
+ // This also makes it easier to diagnose a status-filter mismatch.
+ movies = (data || []).filter(movie =>
+  ["now_showing","upcoming"].includes(String(movie.status || "").trim().toLowerCase())
+ );
 
  movies.forEach(movie=>{
   const option = document.createElement("option");
   option.value = movie.id;
-  option.textContent = movie.title;
+  option.textContent = movie.title + (movie.language ? " (" + movie.language + ")" : "");
   select.appendChild(option);
  });
 
  if(movies.length === 0){
-  select.innerHTML = '<option value="">No available movies found</option>';
+  select.innerHTML = '<option value="">No movies returned — check movie access</option>';
+  message("Your theatre dashboard is ready, but the movie query returned 0 visible records.");
  }
 }
 
