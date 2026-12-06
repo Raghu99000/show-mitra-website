@@ -44,7 +44,7 @@ function render(){
  root.innerHTML=items.map(e=>{
   const poster=e.poster_url?'<img src="'+esc(e.poster_url)+'" alt="'+esc(e.title)+' poster" loading="lazy" onerror="this.parentElement.textContent=\''+esc(e.title).replace(/'/g,'&#39;')+'\'">':esc(e.title);
   const booking=e.booking_url?'<a class="book" href="'+esc(e.booking_url)+'" target="_blank" rel="noopener noreferrer">Book / Details</a>':'<span class="muted" style="font-size:13px">Booking details coming soon</span>';
-  return '<article class="card"><div class="poster">'+poster+'</div><div class="info"><span class="tag">'+esc(e.category||'Event')+'</span><h2>'+esc(e.title)+'</h2><p class="detail">📅 '+esc(dateText(e.starts_at))+'</p><p class="detail">📍 '+esc(e.venue_name)+(e.city?' · '+esc(e.city):'')+'</p>'+(e.address?'<p class="detail">'+esc(e.address)+'</p>':'')+(e.description?'<p class="description">'+esc(e.description)+'</p>':'')+'<div class="bottom"><span class="price">'+(Number(e.price_from)>0?'From ₹'+Number(e.price_from).toLocaleString('en-IN'):'Free')+'</span>'+booking+'</div></div></article>';
+  return '<article class="card"><div class="poster">'+poster+'</div><div class="info"><span class="tag">'+esc(e.category||'Event')+'</span><h2>'+esc(e.title)+'</h2><p class="detail">📅 '+esc(dateText(e.starts_at))+'</p><p class="detail">📍 '+esc(e.venue_name)+(e.city?' · '+esc(e.city):'')+'</p>'+(e.address?'<p class="detail">'+esc(e.address)+'</p>':'')+(e.description?'<p class="description">'+esc(e.description)+'</p>':'')+'<div class="bottom"><span class="price">'+(Number(e.price_from)>0?'From ₹'+Number(e.price_from).toLocaleString('en-IN'):'Check organiser')+'</span>'+booking+'</div></div></article>';
  }).join('');
 }
 async function loadEvents(){
