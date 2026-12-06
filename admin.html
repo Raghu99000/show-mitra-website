@@ -298,6 +298,14 @@ th{color:#ff6684;background:#17243a}
       </div>
       <div id="eventMessage" class="small"></div>
     </form>
+    <h3>Organiser Event Requests</h3>
+    <p class="small">Review organiser submissions here. Approved events are copied into the public Events list.</p>
+    <button type="button" class="secondary" onclick="loadEventRequests()">Refresh Requests</button>
+    <div id="eventRequestMessage" class="small"></div>
+    <div class="table-wrap">
+      <table><thead><tr><th>Event / Organiser</th><th>Contact</th><th>City / Venue</th><th>Date</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead><tbody id="eventRequestTable"></tbody></table>
+    </div>
+    <input type="hidden" id="eventSubmissionEditId">
     <h3>All Events</h3>
     <input id="eventSearch" placeholder="Search event, venue or city..." oninput="renderEvents()">
     <div id="eventListMessage" class="small"></div>
@@ -666,17 +674,104 @@ function openEvents(){
   document.getElementById("eventPanel").classList.remove("hidden");
   resetEventForm();
   loadEvents();
+  loadEventRequests();
 }
 
 function resetEventForm(){
   document.getElementById("eventForm").reset();
   document.getElementById("eventId").value="";
+  document.getElementById("eventSubmissionEditId").value="";
   document.getElementById("eventCity").value="Bengaluru";
   document.getElementById("eventPrice").value="0";
   document.getElementById("eventStatus").value="draft";
   document.getElementById("eventFormTitle").textContent="Add New Event";
   document.getElementById("eventSaveButton").textContent="Save Event";
   document.getElementById("eventMessage").textContent="";
+}
+
+async function loadEventRequests(){
+  const message=document.getElementById("eventRequestMessage");
+  const tbody=document.getElementById("eventRequestTable");
+  message.textContent="Loading organiser requests...";
+  tbody.innerHTML="";
+  const {data,error}=await db.from("event_submissions").select("*").order("created_at",{ascending:false});
+  if(error){message.textContent="Could not load organiser requests: "+error.message+" — check that the organiser migration SQL has been run.";return;}
+  allEventRequests=data||[];
+  const pending=allEventRequests.filter(r=>r.review_status==="pending").length;
+  message.textContent="Total requests: "+allEventRequests.length+" • Pending approval: "+pending;
+  if(!allEventRequests.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=7;td.textContent="No organiser requests yet.";tr.appendChild(td);tbody.appendChild(tr);return;}
+  allEventRequests.forEach(r=>{
+    const tr=document.createElement("tr");
+    const values=[
+      r.title+"\n"+(r.organizer_name||"Organiser"),
+      (r.organizer_email||"")+"\n"+(r.organizer_phone||""),
+      (r.city||"")+"\n"+(r.venue_name||""),
+      r.starts_at?new Date(r.starts_at).toLocaleString("en-IN"):"—",
+      "₹"+Number(r.price_from||0).toFixed(2),
+      r.review_status||"pending"
+    ];
+    values.forEach(value=>{const td=document.createElement("td");td.textContent=value||"—";td.style.whiteSpace="pre-line";tr.appendChild(td);});
+    const actions=document.createElement("td");
+    const edit=document.createElement("button");edit.textContent="Edit";edit.className="secondary";edit.onclick=()=>editEventRequest(r);
+    const approve=document.createElement("button");approve.textContent="Approve";approve.className="approve";approve.disabled=r.review_status==="approved";approve.onclick=()=>approveEventRequest(r);
+    const reject=document.createElement("button");reject.textContent="Reject";reject.className="reject";reject.disabled=r.review_status==="rejected";reject.onclick=()=>rejectEventRequest(r);
+    actions.append(edit,approve,reject);tr.appendChild(actions);tbody.appendChild(tr);
+  });
+}
+
+function editEventRequest(r){
+  document.getElementById("eventSubmissionEditId").value=r.id;
+  document.getElementById("eventId").value="";
+  document.getElementById("eventTitle").value=r.title||"";
+  document.getElementById("eventCategory").value=r.category||"Other";
+  if(r.city&&!Array.from(eventCitySelect.options).some(o=>o.value.toLowerCase()===r.city.toLowerCase()))eventCitySelect.add(new Option(r.city,r.city));
+  document.getElementById("eventCity").value=r.city||"Bengaluru";
+  document.getElementById("eventVenue").value=r.venue_name||"";
+  const localValue=v=>{if(!v)return "";const d=new Date(v);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);};
+  document.getElementById("eventStarts").value=localValue(r.starts_at);
+  document.getElementById("eventEnds").value=localValue(r.ends_at);
+  document.getElementById("eventPrice").value=r.price_from??0;
+  document.getElementById("eventPoster").value=r.poster_url||"";
+  document.getElementById("eventBooking").value=r.booking_url||"";
+  document.getElementById("eventAddress").value=r.address||"";
+  document.getElementById("eventDescription").value=r.description||"";
+  document.getElementById("eventStatus").value="draft";
+  document.getElementById("eventFormTitle").textContent="Edit Organiser Submission";
+  document.getElementById("eventSaveButton").textContent="Save Changes to Request";
+  document.getElementById("eventMessage").textContent="Editing organiser request from "+(r.organizer_name||r.organizer_email)+". Save changes, then approve it from Organiser Event Requests.";
+  document.getElementById("eventFormTitle").scrollIntoView({behavior:"smooth"});
+}
+
+async function approveEventRequest(r){
+  if(!confirm("Approve '"+r.title+"' and publish it on ShowMitra Events?"))return;
+  const record={
+    title:r.title,description:r.description||null,category:r.category||"Other",
+    city:r.city,venue_name:r.venue_name,address:r.address||null,
+    starts_at:r.starts_at,ends_at:r.ends_at||null,price_from:Number(r.price_from||0),
+    poster_url:r.poster_url||null,booking_url:r.booking_url||null,status:"published",
+    updated_at:new Date().toISOString()
+  };
+  const {data:existing}=await db.from("events").select("id").eq("title",r.title).eq("starts_at",r.starts_at).limit(1);
+  let publishError=null;
+  if(existing&&existing.length){
+    const result=await db.from("events").update(record).eq("id",existing[0].id);publishError=result.error;
+  }else{
+    const result=await db.from("events").insert(record);publishError=result.error;
+  }
+  if(publishError){document.getElementById("eventRequestMessage").textContent="Could not publish event: "+publishError.message;return;}
+  const {error}=await db.from("event_submissions").update({review_status:"approved"}).eq("id",r.id);
+  if(error){document.getElementById("eventRequestMessage").textContent="Event published, but request status update failed: "+error.message;return;}
+  document.getElementById("eventRequestMessage").textContent="Approved and published: "+r.title;
+  await loadEventRequests();await loadEvents();
+}
+
+async function rejectEventRequest(r){
+  const note=prompt("Optional reason for rejection:", "Please contact ShowMitra for clarification.");
+  if(note===null)return;
+  const {error}=await db.from("event_submissions").update({review_status:"rejected",admin_notes:note||null}).eq("id",r.id);
+  if(error){document.getElementById("eventRequestMessage").textContent="Could not reject request: "+error.message;return;}
+  document.getElementById("eventRequestMessage").textContent="Request rejected: "+r.title;
+  await loadEventRequests();
 }
 
 async function loadEvents(){
@@ -740,6 +835,7 @@ document.getElementById("eventForm").addEventListener("submit",async e=>{
   e.preventDefault();
   const message=document.getElementById("eventMessage");
   const id=document.getElementById("eventId").value;
+  const submissionId=document.getElementById("eventSubmissionEditId").value;
   const starts=new Date(document.getElementById("eventStarts").value);
   const endsValue=document.getElementById("eventEnds").value;
   if(Number.isNaN(starts.getTime())){message.textContent="Please enter a valid event date and time.";return;}
@@ -760,6 +856,17 @@ document.getElementById("eventForm").addEventListener("submit",async e=>{
     updated_at:new Date().toISOString()
   };
   message.textContent=id?"Updating event...":"Saving event...";
+  if(submissionId){
+    const {error}=await db.from("event_submissions").update({
+      title:record.title,category:record.category,city:record.city,venue_name:record.venue_name,
+      starts_at:record.starts_at,ends_at:record.ends_at,price_from:record.price_from,
+      poster_url:record.poster_url,booking_url:record.booking_url,address:record.address,
+      description:record.description
+    }).eq("id",submissionId);
+    if(error){message.textContent="Could not update organiser request: "+error.message;return;}
+    message.textContent="Organiser request updated. Approve it from the requests table when ready.";
+    resetEventForm();await loadEventRequests();return;
+  }
   const result=id?await db.from("events").update(record).eq("id",id):await db.from("events").insert(record);
   if(result.error){message.textContent="Could not save event: "+result.error.message;return;}
   message.textContent="Event saved successfully.";
