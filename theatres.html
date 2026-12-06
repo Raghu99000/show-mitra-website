@@ -75,10 +75,10 @@ function isBengaluru(t) {
     lat >= 12.70 && lat <= 13.20 &&
     lon >= 77.30 && lon <= 77.85;
 
+  const cityName = (t.city || "").trim().toLowerCase();
   return insideBounds ||
-    ["bangalore", "bengaluru"].includes(
-      (t.city || "").trim().toLowerCase()
-    );
+    cityName.includes("bangalore") ||
+    cityName.includes("bengaluru");
 }
 
 async function loadTheatres() {
@@ -136,7 +136,7 @@ async function loadTheatres() {
 
     cityFilter.innerHTML =
       '<option value="">All cities and localities</option>' +
-      '<option value="__BENGALURU__">Bangalore (All Bengaluru Area)</option>';
+      '<option value="__BENGALURU__">Bengaluru</option>';
 
     cities.forEach(city => {
       const option = document.createElement("option");
@@ -144,6 +144,9 @@ async function loadTheatres() {
       option.textContent = city;
       cityFilter.appendChild(option);
     });
+
+    // Bengaluru is the launch city, so show its directory by default.
+    cityFilter.value = BENGALURU;
 
     status.textContent =
       "Successfully loaded " + allTheatres.length + " theatres.";
