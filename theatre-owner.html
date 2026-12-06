@@ -4,111 +4,139 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ShowMitra Theatre Owner Registration</title>
+<title>ShowMitra Theatre Owner Portal</title>
 
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;
+ margin:0;padding:25px 15px;
  font-family:Arial,sans-serif;
- background:#080d1b;
- color:white;
- padding:25px 15px;
+ background:#080d1b;color:white;
 }
 .container{
- max-width:650px;
- margin:35px auto;
- background:#111c2e;
- padding:30px;
- border:1px solid #26364e;
- border-radius:16px;
+ max-width:650px;margin:35px auto;
+ background:#111c2e;padding:30px;
+ border:1px solid #26364e;border-radius:16px;
 }
 h1{text-align:center;color:#ff4055}
 h2{text-align:center}
-.subtitle{text-align:center;color:#aab5c8}
-label{display:block;margin-top:17px;margin-bottom:7px}
+.subtitle{text-align:center;color:#aab5c8;line-height:1.5}
+label{display:block;margin:17px 0 7px}
 input,select{
- width:100%;
- padding:13px;
- border-radius:7px;
- border:1px solid #34445b;
- background:#080d1b;
- color:white;
+ width:100%;padding:13px;
+ border-radius:7px;border:1px solid #34445b;
+ background:#080d1b;color:white;
 }
 button{
- width:100%;
- padding:14px;
- margin-top:20px;
- border:0;
- border-radius:7px;
- background:#ff4055;
- color:white;
- font-weight:bold;
- cursor:pointer;
+ width:100%;padding:14px;margin-top:18px;
+ border:0;border-radius:7px;
+ background:#ff4055;color:white;
+ font-weight:bold;cursor:pointer;
 }
+button:disabled{opacity:.5;cursor:wait}
 .secondary{background:#26364e}
-.hidden{display:none}
+.hidden{display:none!important}
 #message{
- margin-top:18px;
- padding:12px;
- border-radius:7px;
- line-height:1.5;
+ margin-top:18px;padding:12px;
+ border-radius:7px;line-height:1.5;
+ overflow-wrap:anywhere;
 }
-.note{color:#aab5c8;font-size:13px}
+.note{color:#aab5c8;font-size:13px;line-height:1.5}
+.status-card{
+ background:#080d1b;border:1px solid #34445b;
+ border-radius:10px;padding:20px;margin-top:20px;
+}
+.status{color:#ffbd59;font-weight:bold}
 </style>
 </head>
 
 <body>
+
 <div class="container">
 
 <h1>SHOWMITRA</h1>
 <h2>Theatre Owner Portal</h2>
-<p class="subtitle">Register your theatre and manage your bookings with ShowMitra.</p>
+<p class="subtitle">
+Register your theatre and manage your bookings with ShowMitra.
+</p>
+
+<!-- LOGIN AND SIGNUP -->
 
 <div id="authSection">
- <h3 id="authTitle">Create Owner Account</h3>
 
- <label>Email Address</label>
- <input type="email" id="email" placeholder="Enter your email">
+<h3 id="authTitle">Owner Login</h3>
 
- <label>Password</label>
- <input type="password" id="password" placeholder="Minimum 6 characters">
+<label>Email Address</label>
+<input type="email" id="email" placeholder="Enter your email">
 
- <button id="authButton" onclick="authenticate()">CREATE ACCOUNT</button>
- <button class="secondary" onclick="toggleAuth()">Already registered? Login</button>
+<label>Password</label>
+<input type="password" id="password" placeholder="Enter your password">
+
+<button id="authButton" onclick="authenticate()">LOGIN</button>
+
+<button class="secondary" onclick="toggleAuth()">
+New Theatre Owner? Create Account
+</button>
+
 </div>
+
+<!-- THEATRE REGISTRATION -->
 
 <div id="registrationSection" class="hidden">
 
- <h3>Register Your Theatre</h3>
+<h3>Register Your Theatre</h3>
 
- <label>Full Name</label>
- <input id="fullName" placeholder="Theatre owner's full name">
+<label>Full Name</label>
+<input id="fullName" placeholder="Theatre owner's full name">
 
- <label>Mobile Number</label>
- <input id="phone" type="tel" placeholder="10 digit mobile number">
+<label>Mobile Number</label>
+<input id="phone" type="tel" maxlength="10" placeholder="10 digit mobile number">
 
- <label>Select Your Theatre</label>
- <select id="theatreSelect">
-  <option value="">Loading theatres...</option>
- </select>
+<label>Select Your Theatre</label>
+<select id="theatreSelect">
+<option value="">Loading theatres...</option>
+</select>
 
- <div id="otherFields" class="hidden">
-  <label>Theatre Name</label>
-  <input id="otherName" placeholder="Enter theatre name">
+<div id="otherFields" class="hidden">
 
-  <label>Full Address</label>
-  <input id="otherAddress" placeholder="Enter theatre address">
+<label>Theatre Name</label>
+<input id="otherName" placeholder="Enter theatre name">
 
-  <label>City</label>
-  <input id="otherCity" placeholder="Enter city">
+<label>Full Address</label>
+<input id="otherAddress" placeholder="Enter theatre address">
 
-  <label>State</label>
-  <input id="otherState" placeholder="Enter state">
- </div>
+<label>City</label>
+<input id="otherCity" placeholder="Enter city">
 
- <button onclick="submitRequest()">SUBMIT FOR APPROVAL</button>
- <p class="note">Your application will be reviewed by ShowMitra administration.</p>
+<label>State</label>
+<input id="otherState" placeholder="Enter state">
+
+</div>
+
+<button id="submitButton" onclick="submitRequest()">
+SUBMIT FOR APPROVAL
+</button>
+
+<p class="note">
+Your application will be reviewed by ShowMitra administration.
+</p>
+
+<button class="secondary" onclick="logout()">LOGOUT</button>
+
+</div>
+
+<!-- APPLICATION STATUS -->
+
+<div id="statusSection" class="hidden">
+
+<div class="status-card">
+<h3>Your Application</h3>
+<p id="applicationStatus" class="status"></p>
+<p id="applicationDetails"></p>
+</div>
+
+<button class="secondary" onclick="logout()">LOGOUT</button>
+
 </div>
 
 <div id="message"></div>
@@ -116,11 +144,12 @@ button{
 </div>
 
 <script type="module">
+
 import { supabase } from "./supabase.js";
 
-let isLogin = false;
-let theatres = [];
+let isLogin = true;
 let currentUser = null;
+let theatres = [];
 
 const $ = id => document.getElementById(id);
 
@@ -128,15 +157,29 @@ function showMessage(message){
  $("message").textContent = message;
 }
 
+function hideAllSections(){
+ $("authSection").classList.add("hidden");
+ $("registrationSection").classList.add("hidden");
+ $("statusSection").classList.add("hidden");
+}
+
 window.toggleAuth = function(){
+
  isLogin = !isLogin;
- $("authTitle").textContent = isLogin ? "Owner Login" : "Create Owner Account";
- $("authButton").textContent = isLogin ? "LOGIN" : "CREATE ACCOUNT";
+
+ $("authTitle").textContent =
+ isLogin ? "Owner Login" : "Create Owner Account";
+
+ $("authButton").textContent =
+ isLogin ? "LOGIN" : "CREATE ACCOUNT";
+
  $("password").value = "";
+
  showMessage("");
 };
 
 window.authenticate = async function(){
+
  const email = $("email").value.trim();
  const password = $("password").value;
 
@@ -148,35 +191,102 @@ window.authenticate = async function(){
  $("authButton").disabled = true;
 
  try{
+
   let result;
 
   if(isLogin){
-   result = await supabase.auth.signInWithPassword({email,password});
+
+   result = await supabase.auth.signInWithPassword({
+    email,password
+   });
+
   }else{
-   result = await supabase.auth.signUp({email,password});
+
+   result = await supabase.auth.signUp({
+    email,password
+   });
+
   }
 
   if(result.error) throw result.error;
 
   if(!isLogin && !result.data.session){
-   showMessage("Account created. Please verify your email, then return and login.");
+
+   showMessage(
+    "Account created successfully. Please verify your email, then return and login."
+   );
+
+   isLogin = true;
+   $("authTitle").textContent = "Owner Login";
+   $("authButton").textContent = "LOGIN";
    return;
+
   }
 
   currentUser = result.data.user;
-  await openRegistration();
+
+  if(!currentUser){
+   throw new Error("Unable to identify your account. Please login again.");
+  }
+
+  await checkExistingApplication();
 
  }catch(error){
+
   showMessage(error.message);
+
  }finally{
+
   $("authButton").disabled = false;
+
  }
+
 };
 
+// CHECK IF OWNER ALREADY APPLIED
+
+async function checkExistingApplication(){
+
+ hideAllSections();
+ showMessage("Checking your account...");
+
+ const {data,error} = await supabase
+  .from("theatre_owner_requests")
+  .select("id,status,requested_theatre_name,theatre_id")
+  .eq("user_id",currentUser.id)
+  .limit(1);
+
+ if(error) throw error;
+
+ if(data && data.length > 0){
+
+  const application = data[0];
+
+  $("applicationStatus").textContent =
+   "Status: " + (application.status || "Pending").toUpperCase();
+
+  $("applicationDetails").textContent =
+   "Theatre: " +
+   (application.requested_theatre_name || "Registered theatre");
+
+  $("statusSection").classList.remove("hidden");
+  showMessage("");
+
+ }else{
+
+  await openRegistration();
+
+ }
+
+}
+
+// LOAD EXISTING THEATRES
+
 async function loadTheatres(){
+
  const {data,error} = await supabase
   .from("theatres")
-  .select("id,name,city,state,address")
+  .select("id,name,city")
   .order("name");
 
  if(error) throw error;
@@ -184,40 +294,69 @@ async function loadTheatres(){
  theatres = data || [];
 
  const select = $("theatreSelect");
- select.innerHTML = '<option value="">Choose your theatre</option>';
+
+ select.innerHTML =
+  '<option value="">Choose your theatre</option>';
 
  theatres.forEach(theatre=>{
+
   const option = document.createElement("option");
+
   option.value = theatre.id;
-  option.textContent = `${theatre.name} - ${theatre.city || ""}`;
+
+  option.textContent =
+   theatre.name + " - " + (theatre.city || "");
+
   select.appendChild(option);
+
  });
 
  const other = document.createElement("option");
+
  other.value = "other";
  other.textContent = "Other Theatre (Not Listed)";
+
  select.appendChild(other);
+
 }
 
+// OPEN REGISTRATION FORM
+
 async function openRegistration(){
- $("authSection").classList.add("hidden");
+
+ hideAllSections();
+
  $("registrationSection").classList.remove("hidden");
 
  try{
+
   await loadTheatres();
+
+  showMessage("");
+
  }catch(error){
-  showMessage("Could not load theatres: " + error.message);
+
+  showMessage("Unable to load theatres: " + error.message);
+
  }
+
 }
 
+// OTHER THEATRE OPTION
+
 $("theatreSelect").addEventListener("change",()=>{
+
  $("otherFields").classList.toggle(
   "hidden",
   $("theatreSelect").value !== "other"
  );
+
 });
 
+// SUBMIT OWNER APPLICATION
+
 window.submitRequest = async function(){
+
  if(!currentUser){
   showMessage("Please login first.");
   return;
@@ -228,67 +367,104 @@ window.submitRequest = async function(){
  const selected = $("theatreSelect").value;
 
  if(!fullName || !/^[0-9]{10}$/.test(phone) || !selected){
-  showMessage("Please enter your name, valid 10 digit mobile number and theatre.");
+  showMessage("Enter your name, valid mobile number and select your theatre.");
   return;
  }
 
  const isOther = selected === "other";
- const theatre = theatres.find(t=>t.id === selected);
 
- if(isOther && (!$("otherName").value.trim() ||
-    !$("otherAddress").value.trim() ||
-    !$("otherCity").value.trim() ||
-    !$("otherState").value.trim())){
+ if(isOther && (
+  !$("otherName").value.trim() ||
+  !$("otherAddress").value.trim() ||
+  !$("otherCity").value.trim() ||
+  !$("otherState").value.trim()
+ )){
   showMessage("Please complete all new theatre details.");
   return;
  }
 
  const request = {
-  user_id: currentUser.id,
-  full_name: fullName,
-  email: currentUser.email,
-  phone: phone,
-  theatre_id: isOther ? null : selected,
-  status: "pending",
-  requested_theatre_name: isOther ? $("otherName").value.trim() : null,
-  requested_theatre_address: isOther ? $("otherAddress").value.trim() : null,
-  requested_theatre_city: isOther ? $("otherCity").value.trim() : null,
-  requested_theatre_state: isOther ? $("otherState").value.trim() : null
+
+  user_id:currentUser.id,
+  full_name:fullName,
+  email:currentUser.email,
+  phone:phone,
+
+  theatre_id:isOther ? null : selected,
+
+  status:"pending",
+
+  requested_theatre_name:
+   isOther ? $("otherName").value.trim() : null,
+
+  requested_theatre_address:
+   isOther ? $("otherAddress").value.trim() : null,
+
+  requested_theatre_city:
+   isOther ? $("otherCity").value.trim() : null,
+
+  requested_theatre_state:
+   isOther ? $("otherState").value.trim() : null
+
  };
 
- const submitButton = document.querySelector("#registrationSection button");
- submitButton.disabled = true;
+ $("submitButton").disabled = true;
 
  try{
+
   const {error} = await supabase
    .from("theatre_owner_requests")
    .insert(request);
 
   if(error) throw error;
 
-  showMessage("Application submitted successfully! Your status is PENDING. ShowMitra admin will review your application.");
-  $("registrationSection").classList.add("hidden");
+  showMessage(
+   "Application submitted successfully! Your application is pending admin approval."
+  );
+
+  await checkExistingApplication();
 
  }catch(error){
+
   showMessage("Submission failed: " + error.message);
+
  }finally{
-  submitButton.disabled = false;
+
+  $("submitButton").disabled = false;
+
  }
+
 };
 
-const {data:{session}} = await supabase.auth.getSession();
+// LOGOUT
 
-if(session){
- currentUser = session.user;
- await openRegistration();
-}
+window.logout = async function(){
 
-supabase.auth.onAuthStateChange((event,session)=>{
- if(session && !currentUser){
-  currentUser = session.user;
-  openRegistration();
+ const {error} = await supabase.auth.signOut();
+
+ if(error){
+  showMessage(error.message);
+  return;
  }
-});
+
+ currentUser = null;
+
+ hideAllSections();
+
+ $("email").value = "";
+ $("password").value = "";
+
+ isLogin = true;
+
+ $("authTitle").textContent = "Owner Login";
+ $("authButton").textContent = "LOGIN";
+
+ showMessage("You have been logged out successfully.");
+
+ $("authSection").classList.remove("hidden");
+
+};
+
 </script>
 
 </body>
