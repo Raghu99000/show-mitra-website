@@ -47,6 +47,20 @@ button:disabled{opacity:.5;cursor:wait}
  border-radius:10px;padding:20px;margin-top:20px;
 }
 .status{color:#ffbd59;font-weight:bold}
+.password-wrap{
+ display:flex;gap:8px;align-items:center;
+}
+.password-wrap input{flex:1;min-width:0}
+.eye-button{
+ width:48px;min-width:48px;
+ padding:12px 5px;margin:0;
+ background:#26364e;font-size:19px;
+}
+.forgot-link{
+ display:block;text-align:right;
+ color:#ff7180;cursor:pointer;
+ margin-top:12px;font-size:14px;
+}
 </style>
 </head>
 
@@ -68,12 +82,61 @@ Register your theatre and manage your bookings with ShowMitra.
 <input type="email" id="email" placeholder="Enter your email">
 
 <label>Password</label>
+<div class="password-wrap">
 <input type="password" id="password" placeholder="Enter your password">
+<button type="button" class="eye-button" onclick="togglePassword('password',this)">👁</button>
+</div>
+
+<span class="forgot-link" onclick="showForgotPassword()">Forgot Password?</span>
 
 <button id="authButton" onclick="authenticate()">LOGIN</button>
 
 <button class="secondary" id="toggleButton" onclick="toggleAuth()">
 New Theatre Owner? Create Account
+</button>
+
+</div>
+
+<!-- FORGOT PASSWORD -->
+<div id="forgotSection" class="hidden">
+
+<h3>Forgot Password?</h3>
+<p class="note">
+Enter your registered email address. We will send you a password reset link.
+</p>
+
+<label>Email Address</label>
+<input type="email" id="forgotEmail" placeholder="Enter your registered email">
+
+<button id="forgotButton" onclick="sendResetEmail()">
+SEND RESET LINK
+</button>
+
+<button class="secondary" onclick="backToLogin()">
+BACK TO LOGIN
+</button>
+
+</div>
+
+<!-- RESET PASSWORD -->
+<div id="resetSection" class="hidden">
+
+<h3>Create New Password</h3>
+
+<label>New Password</label>
+<div class="password-wrap">
+<input type="password" id="newPassword" placeholder="Enter new password">
+<button type="button" class="eye-button" onclick="togglePassword('newPassword',this)">👁</button>
+</div>
+
+<label>Confirm New Password</label>
+<div class="password-wrap">
+<input type="password" id="confirmPassword" placeholder="Confirm new password">
+<button type="button" class="eye-button" onclick="togglePassword('confirmPassword',this)">👁</button>
+</div>
+
+<button id="savePasswordButton" onclick="saveNewPassword()">
+SAVE NEW PASSWORD
 </button>
 
 </div>
@@ -88,17 +151,10 @@ Enter that code below to activate your owner account.
 </p>
 
 <label>6-Digit OTP</label>
-<input
- id="otp"
- type="text"
- inputmode="numeric"
- maxlength="6"
- placeholder="Enter 6-digit OTP"
->
+<input id="otp" type="text" inputmode="numeric"
+maxlength="6" placeholder="Enter 6-digit OTP">
 
-<button id="verifyButton" onclick="verifyEmail()">
-VERIFY OTP
-</button>
+<button id="verifyButton" onclick="verifyEmail()">VERIFY OTP</button>
 
 <button class="secondary" id="resendButton" onclick="resendOTP()">
 RESEND OTP
@@ -119,7 +175,8 @@ BACK TO LOGIN
 <input id="fullName" placeholder="Theatre owner's full name">
 
 <label>Mobile Number</label>
-<input id="phone" type="tel" maxlength="10" placeholder="10 digit mobile number">
+<input id="phone" type="tel" maxlength="10"
+placeholder="10 digit mobile number">
 
 <label>Select Your Theatre</label>
 <select id="theatreSelect">
@@ -168,6 +225,7 @@ Your application will be reviewed by ShowMitra administration.
 </div>
 
 <div id="message"></div>
+
 </div>
 
 <script type="module">
@@ -188,9 +246,26 @@ function showMessage(message){
 function hideAllSections(){
  $("authSection").classList.add("hidden");
  $("otpSection").classList.add("hidden");
+ $("forgotSection").classList.add("hidden");
+ $("resetSection").classList.add("hidden");
  $("registrationSection").classList.add("hidden");
  $("statusSection").classList.add("hidden");
 }
+
+// SHOW / HIDE PASSWORD
+window.togglePassword = function(id,button){
+
+ const field = $(id);
+
+ if(field.type === "password"){
+  field.type = "text";
+  button.textContent = "🙈";
+ }else{
+  field.type = "password";
+  button.textContent = "👁";
+ }
+
+};
 
 // LOGIN / SIGNUP SWITCH
 window.toggleAuth = function(){
@@ -208,6 +283,7 @@ window.toggleAuth = function(){
 
  $("password").value = "";
  showMessage("");
+
 };
 
 // LOGIN OR CREATE ACCOUNT
@@ -228,8 +304,7 @@ window.authenticate = async function(){
   if(isLogin){
 
    const {data,error} = await supabase.auth.signInWithPassword({
-    email,
-    password
+    email,password
    });
 
    if(error) throw error;
@@ -245,8 +320,7 @@ window.authenticate = async function(){
   }else{
 
    const {data,error} = await supabase.auth.signUp({
-    email,
-    password
+    email,password
    });
 
    if(error) throw error;
@@ -282,6 +356,144 @@ window.authenticate = async function(){
 
 };
 
+// FORGOT PASSWORD SCREEN
+window.showForgotPassword = function(){
+
+ $("forgotEmail").value = $("email").value.trim();
+
+ hideAllSections();
+ $("forgotSection").classList.remove("hidden");
+
+ showMessage("");
+
+};
+
+// SEND PASSWORD RESET EMAIL
+window.sendResetEmail = async function(){
+
+ const email = $("forgotEmail").value.trim();
+
+ if(!email){
+  showMessage("Please enter your registered email address.");
+  return;
+ }
+
+ $("forgotButton").disabled = true;
+
+ try{
+
+  const redirectUrl =
+   window.location.origin + window.location.pathname + "?reset=1";
+
+  const {error} = await supabase.auth.resetPasswordForEmail(email,{
+   redirectTo:redirectUrl
+  });
+
+  if(error) throw error;
+
+  showMessage("Password reset link sent! Check your email inbox and spam folder.");
+
+ }catch(error){
+
+  showMessage("Unable to send reset link: " + error.message);
+
+ }finally{
+
+  $("forgotButton").disabled = false;
+
+ }
+
+};
+
+// OPEN RESET PASSWORD SCREEN
+function openResetScreen(){
+
+ hideAllSections();
+
+ $("resetSection").classList.remove("hidden");
+
+ showMessage("Enter your new password below.");
+
+}
+
+// SAVE NEW PASSWORD
+window.saveNewPassword = async function(){
+
+ const password = $("newPassword").value;
+ const confirmPassword = $("confirmPassword").value;
+
+ if(password.length < 6){
+  showMessage("Password must contain at least 6 characters.");
+  return;
+ }
+
+ if(password !== confirmPassword){
+  showMessage("Passwords do not match.");
+  return;
+ }
+
+ $("savePasswordButton").disabled = true;
+
+ try{
+
+  const {data,error} = await supabase.auth.updateUser({
+   password:password
+  });
+
+  if(error) throw error;
+
+  if(!data.user){
+   throw new Error("Unable to update password. Please open the reset link again.");
+  }
+
+  await supabase.auth.signOut();
+
+  $("newPassword").value = "";
+  $("confirmPassword").value = "";
+
+  hideAllSections();
+
+  isLogin = true;
+  $("authTitle").textContent = "Owner Login";
+  $("authButton").textContent = "LOGIN";
+  $("toggleButton").textContent = "New Theatre Owner? Create Account";
+
+  $("authSection").classList.remove("hidden");
+
+  showMessage("Password changed successfully! Please login with your new password.");
+
+ }catch(error){
+
+  showMessage("Password update failed: " + error.message);
+
+ }finally{
+
+  $("savePasswordButton").disabled = false;
+
+ }
+
+};
+
+// BACK TO LOGIN
+window.backToLogin = function(){
+
+ pendingEmail = "";
+ isLogin = true;
+
+ hideAllSections();
+
+ $("authSection").classList.remove("hidden");
+
+ $("authTitle").textContent = "Owner Login";
+ $("authButton").textContent = "LOGIN";
+ $("toggleButton").textContent = "New Theatre Owner? Create Account";
+
+ $("otp").value = "";
+
+ showMessage("");
+
+};
+
 // VERIFY EMAIL OTP
 window.verifyEmail = async function(){
 
@@ -302,9 +514,9 @@ window.verifyEmail = async function(){
  try{
 
   const {data,error} = await supabase.auth.verifyOtp({
-   email: pendingEmail,
-   token: token,
-   type: "signup"
+   email:pendingEmail,
+   token:token,
+   type:"signup"
   });
 
   if(error) throw error;
@@ -346,8 +558,8 @@ window.resendOTP = async function(){
  try{
 
   const {error} = await supabase.auth.resend({
-   type: "signup",
-   email: pendingEmail
+   type:"signup",
+   email:pendingEmail
   });
 
   if(error) throw error;
@@ -363,25 +575,6 @@ window.resendOTP = async function(){
   $("resendButton").disabled = false;
 
  }
-
-};
-
-// BACK TO LOGIN
-window.backToLogin = function(){
-
- pendingEmail = "";
- isLogin = true;
-
- hideAllSections();
-
- $("authSection").classList.remove("hidden");
-
- $("authTitle").textContent = "Owner Login";
- $("authButton").textContent = "LOGIN";
- $("toggleButton").textContent = "New Theatre Owner? Create Account";
-
- $("otp").value = "";
- showMessage("");
 
 };
 
@@ -443,7 +636,6 @@ async function loadTheatres(){
   const option = document.createElement("option");
 
   option.value = theatre.id;
-
   option.textContent =
    theatre.name + " - " + (theatre.city || "");
 
@@ -601,6 +793,46 @@ window.logout = async function(){
  $("authSection").classList.remove("hidden");
 
 };
+
+// PASSWORD RECOVERY EVENT
+supabase.auth.onAuthStateChange((event,session)=>{
+
+ if(event === "PASSWORD_RECOVERY"){
+  openResetScreen();
+ }
+
+});
+
+// HANDLE RESET LINK ON PAGE LOAD
+const params = new URLSearchParams(window.location.search);
+
+if(params.get("reset") === "1"){
+
+ const {data} = await supabase.auth.getSession();
+
+ if(data.session){
+  openResetScreen();
+ }else{
+  showMessage("Your reset link may have expired. Please request a new one.");
+ }
+
+}else{
+
+ const {data} = await supabase.auth.getSession();
+
+ if(data.session){
+
+  currentUser = data.session.user;
+
+  try{
+   await checkExistingApplication();
+  }catch(error){
+   showMessage(error.message);
+  }
+
+ }
+
+}
 
 </script>
 </body>
