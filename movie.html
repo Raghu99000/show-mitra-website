@@ -27,9 +27,18 @@ if(customId){
  // Prefer the imported ShowMitra record by title so the customer page
  // does not depend on a second TMDB API request to display its showtimes.
  if(passedTitle){
-  const match=await db.from("movies").select(movieFields).ilike("title",passedTitle).limit(1).maybeSingle();
-  if(match.error)throw match.error;
-  if(match.data){m=match.data;showMitraMovieId=match.data.id;}
+  const catalogue=await db.rpc("get_showmitra_movies");
+  if(catalogue.error)throw catalogue.error;
+  const normalize=value=>String(value||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+  const wanted=normalize(passedTitle);
+  const match=(catalogue.data||[]).find(row=>normalize(row.title)===wanted)
+    ||(catalogue.data||[]).find(row=>normalize(row.title).includes(wanted)||wanted.includes(normalize(row.title)));
+  if(match){
+   const detail=await db.from("movies").select(movieFields).eq("id",match.id).maybeSingle();
+   if(detail.error)throw detail.error;
+   if(detail.data){m=detail.data;showMitraMovieId=detail.data.id;}
+   else{m=match;showMitraMovieId=match.id;}
+  }
  }
  if(!m){
   const r=await fetch("/api/movie?id="+encodeURIComponent(tmdbId));
@@ -42,12 +51,16 @@ if(customId){
 }
 renderMovie(m);renderDates();
 if(!showMitraMovieId && tmdbId){
- const match=await db.from("movies").select(movieFields).ilike("title",m.title).limit(1).maybeSingle();
- if(match.error)throw match.error;
- if(match.data){
-  showMitraMovieId=match.data.id;
-  currentMovie=match.data;
-  renderMovie({...m,...match.data,overview:m.overview||match.data.description});
+ const catalogue=await db.rpc("get_showmitra_movies");
+ if(catalogue.error)throw catalogue.error;
+ const normalize=value=>String(value||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+ const wanted=normalize(m.title);
+ const match=(catalogue.data||[]).find(row=>normalize(row.title)===wanted)
+  ||(catalogue.data||[]).find(row=>normalize(row.title).includes(wanted)||wanted.includes(normalize(row.title)));
+ if(match){
+  showMitraMovieId=match.id;
+  currentMovie=match;
+  renderMovie({...m,...match,overview:m.overview||match.description});
  }else{
   $("shows").innerHTML='<p class="status">This catalogue movie does not have a ShowMitra movie record yet. A theatre must publish its show before tickets can be booked.</p>';
   return;
