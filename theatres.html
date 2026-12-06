@@ -103,7 +103,9 @@ async function loadTheatres() {
 
       const response = await fetch(url, {
         headers: {
-          "apikey": SUPABASE_KEY
+          "apikey": SUPABASE_KEY,
+          "Authorization": "Bearer " + SUPABASE_KEY,
+          "Accept": "application/json"
         }
       });
 
