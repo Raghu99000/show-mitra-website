@@ -209,7 +209,7 @@ async function loadDashboard(){
   await loadMovies();
   await loadShows(theatre.id);
 
-  message("Your theatre dashboard is ready.");
+  message("Dashboard ready. Movie records loaded for this account: " + movies.length + ".");
 
  }catch(error){
   message("Dashboard error: " + error.message);
