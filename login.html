@@ -3,75 +3,162 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ShowMitra - Guest Login</title>
-
+<title>Login / Register — ShowMitra</title>
 <style>
-* {
-    box-sizing: border-box;
-}
-
-body {
-    margin: 0;
-    font-family: Arial, sans-serif;
-    background: #080d1b;
-    color: white;
-    min-height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    padding: 20px;
-}
-
-.container {
-    width: 100%;
-    max-width: 420px;
-}
-
-h1 {
-    font-size: 34px;
-    color: #ff4055;
-}
-
-p {
-    color: #c4c8d3;
-    line-height: 1.6;
-}
-
-button {
-    width: 100%;
-    padding: 17px;
-    margin-top: 25px;
-    border: none;
-    border-radius: 10px;
-    background: #e83e52;
-    color: white;
-    font-size: 17px;
-    font-weight: bold;
-    cursor: pointer;
-}
-
-button:hover {
-    background: #c92d42;
-}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#08090d;color:#fff;font-family:Arial,sans-serif;display:flex;align-items:center;justify-content:center;padding:22px}
+.card{width:100%;max-width:470px;background:#171a22;border:1px solid #303544;border-radius:18px;padding:30px;box-shadow:0 18px 55px #0006}
+.logo{text-align:center;font-size:30px;font-weight:900;margin-bottom:8px}.logo span{color:#ff2864}
+.sub{text-align:center;color:#aeb2c0;margin:0 0 24px;line-height:1.5}
+.tabs,.methods{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0}
+.tab,.method{padding:12px;border:1px solid #3a4050;border-radius:9px;background:#10131b;color:#fff;cursor:pointer;font-weight:700}
+.tab.active,.method.active{background:#ff2864;border-color:#ff2864}
+label{display:block;font-size:13px;color:#cbd0dc;margin:14px 0 7px}
+input{width:100%;padding:14px;border:1px solid #3a4050;border-radius:9px;background:#0c0f16;color:#fff;font-size:15px}
+input:focus{outline:2px solid #ff2864;border-color:transparent}
+.primary{width:100%;padding:15px;margin-top:20px;border:0;border-radius:9px;background:#ff2864;color:white;font-size:16px;font-weight:800;cursor:pointer}
+.secondary{width:100%;padding:12px;margin-top:10px;border:1px solid #3a4050;border-radius:9px;background:transparent;color:#fff;cursor:pointer}
+.status{min-height:24px;margin:14px 0 0;color:#cbd0dc;font-size:13px;line-height:1.5;text-align:center}
+.small{text-align:center;color:#8e95a6;font-size:12px;margin-top:16px;line-height:1.5}
+.hidden{display:none!important}
+a{color:#ff6b8e}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
-
 <body>
+<main class="card">
+<div class="logo">show<span>mitra</span></div>
+<p class="sub">Sign in or create your ShowMitra customer account.</p>
 
-<div class="container">
-
-<h1>SHOWMITRA</h1>
-
-<h2>Welcome!</h2>
-
-<p>Discover movies, live shows and exciting events.</p>
-
-<button onclick="window.location.href='movies.html'">LOGIN AS GUEST</button>
-
-<p>No mobile number. No OTP. No registration.</p>
-
+<div class="tabs">
+<button type="button" class="tab active" id="loginTab">Login</button>
+<button type="button" class="tab" id="registerTab">Register</button>
 </div>
 
+<label>Choose how to continue</label>
+<div class="methods">
+<button type="button" class="method active" id="emailMethod">Email</button>
+<button type="button" class="method" id="phoneMethod">Mobile number</button>
+</div>
+
+<label>Verification method</label>
+<div class="methods">
+<button type="button" class="method active" id="passwordMethod">Password</button>
+<button type="button" class="method" id="otpMethod">OTP</button>
+</div>
+
+<div id="nameWrap" class="hidden">
+<label for="fullName">Full name</label>
+<input id="fullName" autocomplete="name" placeholder="Enter your name">
+</div>
+<div id="emailWrap">
+<label for="email">Email address</label>
+<input id="email" type="email" autocomplete="email" placeholder="you@example.com">
+</div>
+<div id="phoneWrap" class="hidden">
+<label for="phone">Mobile number (with country code)</label>
+<input id="phone" type="tel" autocomplete="tel" placeholder="+919876543210">
+</div>
+<div id="passwordWrap">
+<label for="password">Password</label>
+<input id="password" type="password" autocomplete="current-password" placeholder="At least 8 characters">
+</div>
+<div id="otpWrap" class="hidden">
+<label for="otp">One-time password</label>
+<input id="otp" inputmode="numeric" autocomplete="one-time-code" placeholder="Enter the OTP you received">
+</div>
+
+<button class="primary" id="submitButton">Login with Password</button>
+<button class="secondary hidden" id="verifyButton">Verify OTP</button>
+<button class="secondary hidden" id="resendButton">Resend OTP</button>
+<button class="secondary" id="guestButton">Continue as Guest</button>
+<p class="status" id="status" role="status"></p>
+<p class="small">Your account is secured by Supabase Authentication. Mobile OTP requires SMS delivery to be enabled for this project.</p>
+</main>
+<script>
+const supabaseClient=window.supabase.createClient("https://pbtageddfdpnxgbhcdiw.supabase.co","sb_publishable_dBZQucklR1U4aR7oLVR-Jw__UPxqbJL");
+let accountMode="login",contactMode="email",authMode="password",otpSent=false;
+const el=id=>document.getElementById(id);
+function setActive(id,active){el(id).classList.toggle("active",active)}
+function render(){
+ setActive("loginTab",accountMode==="login");setActive("registerTab",accountMode==="register");
+ setActive("emailMethod",contactMode==="email");setActive("phoneMethod",contactMode==="phone");
+ setActive("passwordMethod",authMode==="password");setActive("otpMethod",authMode==="otp");
+ el("nameWrap").classList.toggle("hidden",accountMode!=="register");
+ el("emailWrap").classList.toggle("hidden",contactMode!=="email");
+ el("phoneWrap").classList.toggle("hidden",contactMode!=="phone");
+ el("passwordWrap").classList.toggle("hidden",authMode!=="password");
+ el("otpWrap").classList.toggle("hidden",authMode!=="otp"||!otpSent);
+ el("submitButton").classList.toggle("hidden",authMode==="otp"&&otpSent);
+ el("verifyButton").classList.toggle("hidden",authMode!=="otp"||!otpSent);
+ el("resendButton").classList.toggle("hidden",authMode!=="otp"||!otpSent);
+ el("submitButton").textContent=accountMode==="register"?"Create Account":"Login";
+ if(authMode==="otp"&&!otpSent)el("submitButton").textContent="Send OTP";
+ el("password").autocomplete=accountMode==="register"?"new-password":"current-password";
+}
+function message(text,isError=false){el("status").textContent=text;el("status").style.color=isError?"#ff8da7":"#b9e7ca"}
+function getIdentity(){
+ if(contactMode==="email"){const email=el("email").value.trim();if(!email)throw Error("Enter your email address.");return {email};}
+ let phone=el("phone").value.trim().replace(/[\s()-]/g,"");
+ if(!/^\+[1-9]\d{7,14}$/.test(phone))throw Error("Enter your mobile number with country code, for example +919876543210.");
+ return {phone};
+}
+function getName(){const name=el("fullName").value.trim();if(accountMode==="register"&&!name)throw Error("Enter your full name.");return name;}
+async function sendOtp(){
+ const identity=getIdentity(),name=getName();
+ const options={shouldCreateUser:accountMode==="register"};
+ if(accountMode==="register")options.data={full_name:name};
+ const {error}=await supabaseClient.auth.signInWithOtp({...identity,options});
+ if(error)throw error;
+ otpSent=true;el("otp").value="";render();
+ message("OTP sent. Check your "+(contactMode==="email"?"email inbox":"SMS messages")+".");
+}
+async function submit(){
+ try{
+  el("submitButton").disabled=true;message("Please wait…");
+  const identity=getIdentity(),name=getName();
+  if(authMode==="otp"){await sendOtp();return;}
+  const password=el("password").value;
+  if(password.length<8)throw Error("Password must contain at least 8 characters.");
+  let result;
+  if(accountMode==="register"){
+   const options={data:{full_name:name}};
+   result=await supabaseClient.auth.signUp({...identity,password,options});
+  }else{
+   result=await supabaseClient.auth.signInWithPassword({...identity,password});
+  }
+  if(result.error)throw result.error;
+  if(accountMode==="register"&&!result.data.session){
+   message("Account created. Check your email or SMS for the confirmation link/code, then return to login.");
+   return;
+  }
+  message("Login successful. Opening ShowMitra…");
+  location.href="index.html";
+ }catch(error){message(error.message||"Something went wrong. Please try again.",true);}
+ finally{el("submitButton").disabled=false;}
+}
+async function verifyOtp(){
+ try{
+  const identity=getIdentity(),token=el("otp").value.trim();
+  if(!token)throw Error("Enter the OTP you received.");
+  message("Verifying OTP…");
+  const type=contactMode==="email"?"email":"sms";
+  const {error}=await supabaseClient.auth.verifyOtp({...identity,token,type});
+  if(error)throw error;
+  message("Verified successfully. Opening ShowMitra…");
+  location.href="index.html";
+ }catch(error){message(error.message||"OTP verification failed.",true);}
+}
+el("loginTab").onclick=()=>{accountMode="login";otpSent=false;render();message("");};
+el("registerTab").onclick=()=>{accountMode="register";otpSent=false;render();message("");};
+el("emailMethod").onclick=()=>{contactMode="email";otpSent=false;render();message("");};
+el("phoneMethod").onclick=()=>{contactMode="phone";otpSent=false;render();message("");};
+el("passwordMethod").onclick=()=>{authMode="password";otpSent=false;render();message("");};
+el("otpMethod").onclick=()=>{authMode="otp";otpSent=false;render();message("");};
+el("submitButton").onclick=submit;
+el("verifyButton").onclick=verifyOtp;
+el("resendButton").onclick=async()=>{try{await sendOtp();}catch(error){message(error.message,true);}};
+el("guestButton").onclick=()=>location.href="movies.html";
+render();
+</script>
 </body>
 </html>
