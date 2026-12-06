@@ -24,47 +24,35 @@ if(customId){
  if(!r.data)throw Error("This movie is unavailable or unpublished.");
  m=r.data;
 }else if(tmdbId){
- // Prefer the imported ShowMitra record by title so the customer page
- // does not depend on a second TMDB API request to display its showtimes.
+ // Do not call TMDB here: the imported catalogue is the source of truth.
+ // Use the title passed in the URL to locate the ShowMitra record.
  if(passedTitle){
   const catalogue=await db.rpc("get_showmitra_movies");
   if(catalogue.error)throw catalogue.error;
   const normalize=value=>String(value||"").toLowerCase().replace(/[^a-z0-9]/g,"");
   const wanted=normalize(passedTitle);
-  const match=(catalogue.data||[]).find(row=>normalize(row.title)===wanted)
-    ||(catalogue.data||[]).find(row=>normalize(row.title).includes(wanted)||wanted.includes(normalize(row.title)));
+  const rows=catalogue.data||[];
+  const match=rows.find(row=>normalize(row.title)===wanted)
+   ||rows.find(row=>normalize(row.title).includes(wanted)||wanted.includes(normalize(row.title)));
   if(match){
    const detail=await db.from("movies").select(movieFields).eq("id",match.id).maybeSingle();
    if(detail.error)throw detail.error;
-   if(detail.data){m=detail.data;showMitraMovieId=detail.data.id;}
-   else{m=match;showMitraMovieId=match.id;}
+   m=detail.data||match;
+   showMitraMovieId=match.id;
   }
  }
  if(!m){
-  const r=await fetch("/api/movie?id="+encodeURIComponent(tmdbId));
-  const j=await r.json();
-  if(!r.ok||!j.success)throw Error(j.error||"Unable to load movie.");
-  m=j.movie;
+  // Keep the customer page usable even if title matching needs admin correction.
+  m={title:passedTitle||"Movie",overview:"Movie details are being updated."};
  }
+
 }else{
  throw Error("Live showtimes are available for movies published in the ShowMitra catalogue. Please open a movie from Movies.");
 }
 renderMovie(m);renderDates();
 if(!showMitraMovieId && tmdbId){
- const catalogue=await db.rpc("get_showmitra_movies");
- if(catalogue.error)throw catalogue.error;
- const normalize=value=>String(value||"").toLowerCase().replace(/[^a-z0-9]/g,"");
- const wanted=normalize(m.title);
- const match=(catalogue.data||[]).find(row=>normalize(row.title)===wanted)
-  ||(catalogue.data||[]).find(row=>normalize(row.title).includes(wanted)||wanted.includes(normalize(row.title)));
- if(match){
-  showMitraMovieId=match.id;
-  currentMovie=match;
-  renderMovie({...m,...match,overview:m.overview||match.description});
- }else{
-  $("shows").innerHTML='<p class="status">This catalogue movie does not have a ShowMitra movie record yet. A theatre must publish its show before tickets can be booked.</p>';
-  return;
- }
+ $("shows").innerHTML='<p class="status">This movie is not matched to an imported ShowMitra record yet. Please choose it from the ShowMitra Movies page.</p>';
+ return;
 }
 if(!showMitraMovieId){$("shows").innerHTML='<p class="status">This movie is not linked to the ShowMitra catalogue yet.</p>';return}
 const sr=await db.from("showtimes").select("id,theatre_id,movie_id,starts_at,language,screen_name,ticket_price,total_seats,available_seats,status").eq("movie_id",showMitraMovieId).eq("status","active").gt("starts_at",new Date().toISOString()).order("starts_at");
