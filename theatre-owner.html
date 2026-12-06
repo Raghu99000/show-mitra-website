@@ -51,7 +51,6 @@ button:disabled{opacity:.5;cursor:wait}
 </head>
 
 <body>
-
 <div class="container">
 
 <h1>SHOWMITRA</h1>
@@ -61,7 +60,6 @@ Register your theatre and manage your bookings with ShowMitra.
 </p>
 
 <!-- LOGIN AND SIGNUP -->
-
 <div id="authSection">
 
 <h3 id="authTitle">Owner Login</h3>
@@ -74,14 +72,45 @@ Register your theatre and manage your bookings with ShowMitra.
 
 <button id="authButton" onclick="authenticate()">LOGIN</button>
 
-<button class="secondary" onclick="toggleAuth()">
+<button class="secondary" id="toggleButton" onclick="toggleAuth()">
 New Theatre Owner? Create Account
 </button>
 
 </div>
 
-<!-- THEATRE REGISTRATION -->
+<!-- OTP VERIFICATION -->
+<div id="otpSection" class="hidden">
 
+<h3>Verify Your Email</h3>
+<p class="note">
+A 6-digit verification code has been sent to your email address.
+Enter that code below to activate your owner account.
+</p>
+
+<label>6-Digit OTP</label>
+<input
+ id="otp"
+ type="text"
+ inputmode="numeric"
+ maxlength="6"
+ placeholder="Enter 6-digit OTP"
+>
+
+<button id="verifyButton" onclick="verifyEmail()">
+VERIFY OTP
+</button>
+
+<button class="secondary" id="resendButton" onclick="resendOTP()">
+RESEND OTP
+</button>
+
+<button class="secondary" onclick="backToLogin()">
+BACK TO LOGIN
+</button>
+
+</div>
+
+<!-- THEATRE REGISTRATION -->
 <div id="registrationSection" class="hidden">
 
 <h3>Register Your Theatre</h3>
@@ -126,7 +155,6 @@ Your application will be reviewed by ShowMitra administration.
 </div>
 
 <!-- APPLICATION STATUS -->
-
 <div id="statusSection" class="hidden">
 
 <div class="status-card">
@@ -140,7 +168,6 @@ Your application will be reviewed by ShowMitra administration.
 </div>
 
 <div id="message"></div>
-
 </div>
 
 <script type="module">
@@ -150,6 +177,7 @@ import { supabase } from "./supabase.js";
 let isLogin = true;
 let currentUser = null;
 let theatres = [];
+let pendingEmail = "";
 
 const $ = id => document.getElementById(id);
 
@@ -159,10 +187,12 @@ function showMessage(message){
 
 function hideAllSections(){
  $("authSection").classList.add("hidden");
+ $("otpSection").classList.add("hidden");
  $("registrationSection").classList.add("hidden");
  $("statusSection").classList.add("hidden");
 }
 
+// LOGIN / SIGNUP SWITCH
 window.toggleAuth = function(){
 
  isLogin = !isLogin;
@@ -173,11 +203,14 @@ window.toggleAuth = function(){
  $("authButton").textContent =
  isLogin ? "LOGIN" : "CREATE ACCOUNT";
 
- $("password").value = "";
+ $("toggleButton").textContent =
+ isLogin ? "New Theatre Owner? Create Account" : "Already registered? Login";
 
+ $("password").value = "";
  showMessage("");
 };
 
+// LOGIN OR CREATE ACCOUNT
 window.authenticate = async function(){
 
  const email = $("email").value.trim();
@@ -192,44 +225,50 @@ window.authenticate = async function(){
 
  try{
 
-  let result;
-
   if(isLogin){
 
-   result = await supabase.auth.signInWithPassword({
-    email,password
+   const {data,error} = await supabase.auth.signInWithPassword({
+    email,
+    password
    });
+
+   if(error) throw error;
+
+   currentUser = data.user;
+
+   if(!currentUser){
+    throw new Error("Unable to identify your account. Please login again.");
+   }
+
+   await checkExistingApplication();
 
   }else{
 
-   result = await supabase.auth.signUp({
-    email,password
+   const {data,error} = await supabase.auth.signUp({
+    email,
+    password
    });
 
+   if(error) throw error;
+
+   if(data.session){
+
+    currentUser = data.user;
+    await checkExistingApplication();
+
+   }else{
+
+    pendingEmail = email;
+
+    hideAllSections();
+    $("otpSection").classList.remove("hidden");
+    $("otp").value = "";
+
+    showMessage("OTP sent! Please check your email.");
+
+   }
+
   }
-
-  if(result.error) throw result.error;
-
-  if(!isLogin && !result.data.session){
-
-   showMessage(
-    "Account created successfully. Please verify your email, then return and login."
-   );
-
-   isLogin = true;
-   $("authTitle").textContent = "Owner Login";
-   $("authButton").textContent = "LOGIN";
-   return;
-
-  }
-
-  currentUser = result.data.user;
-
-  if(!currentUser){
-   throw new Error("Unable to identify your account. Please login again.");
-  }
-
-  await checkExistingApplication();
 
  }catch(error){
 
@@ -243,8 +282,110 @@ window.authenticate = async function(){
 
 };
 
-// CHECK IF OWNER ALREADY APPLIED
+// VERIFY EMAIL OTP
+window.verifyEmail = async function(){
 
+ const token = $("otp").value.trim();
+
+ if(!pendingEmail){
+  showMessage("Please create your account again to request a verification code.");
+  return;
+ }
+
+ if(!/^[0-9]{6}$/.test(token)){
+  showMessage("Please enter the valid 6-digit OTP.");
+  return;
+ }
+
+ $("verifyButton").disabled = true;
+
+ try{
+
+  const {data,error} = await supabase.auth.verifyOtp({
+   email: pendingEmail,
+   token: token,
+   type: "signup"
+  });
+
+  if(error) throw error;
+
+  currentUser = data.user;
+
+  if(!currentUser){
+   throw new Error("Verification completed, but account details were not returned. Please login.");
+  }
+
+  pendingEmail = "";
+
+  showMessage("Email verified successfully!");
+
+  await checkExistingApplication();
+
+ }catch(error){
+
+  showMessage("OTP verification failed: " + error.message);
+
+ }finally{
+
+  $("verifyButton").disabled = false;
+
+ }
+
+};
+
+// RESEND OTP
+window.resendOTP = async function(){
+
+ if(!pendingEmail){
+  showMessage("Please create your account again.");
+  return;
+ }
+
+ $("resendButton").disabled = true;
+
+ try{
+
+  const {error} = await supabase.auth.resend({
+   type: "signup",
+   email: pendingEmail
+  });
+
+  if(error) throw error;
+
+  showMessage("A new OTP has been sent to your email.");
+
+ }catch(error){
+
+  showMessage("Unable to resend OTP: " + error.message);
+
+ }finally{
+
+  $("resendButton").disabled = false;
+
+ }
+
+};
+
+// BACK TO LOGIN
+window.backToLogin = function(){
+
+ pendingEmail = "";
+ isLogin = true;
+
+ hideAllSections();
+
+ $("authSection").classList.remove("hidden");
+
+ $("authTitle").textContent = "Owner Login";
+ $("authButton").textContent = "LOGIN";
+ $("toggleButton").textContent = "New Theatre Owner? Create Account";
+
+ $("otp").value = "";
+ showMessage("");
+
+};
+
+// CHECK EXISTING APPLICATION
 async function checkExistingApplication(){
 
  hideAllSections();
@@ -280,8 +421,7 @@ async function checkExistingApplication(){
 
 }
 
-// LOAD EXISTING THEATRES
-
+// LOAD THEATRES
 async function loadTheatres(){
 
  const {data,error} = await supabase
@@ -320,8 +460,7 @@ async function loadTheatres(){
 
 }
 
-// OPEN REGISTRATION FORM
-
+// OPEN REGISTRATION
 async function openRegistration(){
 
  hideAllSections();
@@ -331,7 +470,6 @@ async function openRegistration(){
  try{
 
   await loadTheatres();
-
   showMessage("");
 
  }catch(error){
@@ -343,7 +481,6 @@ async function openRegistration(){
 }
 
 // OTHER THEATRE OPTION
-
 $("theatreSelect").addEventListener("change",()=>{
 
  $("otherFields").classList.toggle(
@@ -354,7 +491,6 @@ $("theatreSelect").addEventListener("change",()=>{
 });
 
 // SUBMIT OWNER APPLICATION
-
 window.submitRequest = async function(){
 
  if(!currentUser){
@@ -437,7 +573,6 @@ window.submitRequest = async function(){
 };
 
 // LOGOUT
-
 window.logout = async function(){
 
  const {error} = await supabase.auth.signOut();
@@ -448,6 +583,7 @@ window.logout = async function(){
  }
 
  currentUser = null;
+ pendingEmail = "";
 
  hideAllSections();
 
@@ -458,6 +594,7 @@ window.logout = async function(){
 
  $("authTitle").textContent = "Owner Login";
  $("authButton").textContent = "LOGIN";
+ $("toggleButton").textContent = "New Theatre Owner? Create Account";
 
  showMessage("You have been logged out successfully.");
 
@@ -466,6 +603,5 @@ window.logout = async function(){
 };
 
 </script>
-
 </body>
 </html>
