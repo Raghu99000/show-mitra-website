@@ -619,7 +619,7 @@ async function bulkImportNowPlaying(){
   let added=0, updated=0, failed=0;
   try{
     message.textContent="Fetching India's current theatrical releases...";
-    const listResponse=await fetch("/api/now-playing?pages=3");
+    const listResponse=await fetch("/api/now-playing?pages=5");
     const listData=await listResponse.json();
     if(!listResponse.ok||!listData.success)throw new Error(listData.error||"Could not fetch current releases");
 
