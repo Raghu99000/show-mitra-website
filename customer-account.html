@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Account — ShowMitra</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#08090d;color:#fff;font-family:Arial,sans-serif}
+header{padding:17px 6%;background:#10131b;border-bottom:1px solid #292d38;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{font-size:24px;font-weight:900;color:#fff;text-decoration:none}.logo span{color:#ff2864}
+nav{display:flex;gap:14px;flex-wrap:wrap}nav a{color:#c9cbd4;text-decoration:none;font-size:14px}
+main{width:92%;max-width:900px;margin:30px auto}.panel{background:#151923;border:1px solid #292f3d;border-radius:13px;padding:20px;margin:18px 0}
+.muted{color:#929aaa;line-height:1.6}.button{display:inline-block;background:#ff2864;color:white;text-decoration:none;border:0;border-radius:8px;padding:12px 16px;font-weight:bold;cursor:pointer}
+.secondary{background:#252c3a}.booking{border-top:1px solid #303746;padding:16px 0}.booking:first-child{border-top:0}
+.line{display:flex;justify-content:space-between;gap:12px;padding:6px 0}.line span{color:#929aaa}.line b{text-align:right;overflow-wrap:anywhere}
+#status{color:#ffb3c4;line-height:1.5}.hidden{display:none}
+@media(max-width:520px){header{justify-content:center}nav{justify-content:center}.line{align-items:flex-start}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<header><a class="logo" href="index.html">show<span>mitra</span></a><nav><a href="index.html">Home</a><a href="movies.html">Movies</a><a href="events.html">Events</a><a href="customer-account.html">My Account</a></nav></header>
+<main>
+<h1>My ShowMitra Account</h1>
+<p class="muted">Your profile and your movie booking history.</p>
+<section class="panel">
+<h2>Customer Profile</h2>
+<div class="line"><span>Name</span><b id="name">Loading…</b></div>
+<div class="line"><span>Email</span><b id="email">—</b></div>
+<div class="line"><span>Member since</span><b id="joined">—</b></div>
+</section>
+<section class="panel">
+<h2>My Movie Bookings</h2>
+<p id="status">Loading your bookings…</p>
+<div id="bookings"></div>
+</section>
+<button class="button secondary" id="logout">Log out</button>
+</main>
+<script>
+const db=window.supabase.createClient("https://pbtageddfdpnxgbhcdiw.supabase.co","sb_publishable_dBZQucklR1U4aR7oLVR-Jw__UPxqbJL");
+const $=id=>document.getElementById(id);
+function say(message){$("status").textContent=message}
+async function init(){
+ const {data:{user},error:authError}=await db.auth.getUser();
+ if(authError||!user){location.href="login.html?next=customer-account.html";return}
+ $("email").textContent=user.email||"—";
+ const {data:profile,error:profileError}=await db.from("profiles").select("full_name,email,created_at").eq("id",user.id).maybeSingle();
+ $("name").textContent=profile?.full_name||user.user_metadata?.full_name||"—";
+ $("joined").textContent=profile?.created_at?new Date(profile.created_at).toLocaleDateString("en-IN"):"—";
+ if(profileError){$("name").textContent="Profile not available";console.warn(profileError)}
+ const {data:rows,error}=await db.from("bookings").select("id,showtime_id,customer_name,customer_email,seat_count,total_amount,booking_status,payment_status,created_at,showtime:showtimes(starts_at,screen_name,language)").eq("user_id",user.id).order("created_at",{ascending:false});
+ if(error){say("Could not load booking history: "+error.message);return}
+ if(!rows?.length){say("No movie bookings linked to this account yet.");return}
+ say("Your bookings: "+rows.length);
+ $("bookings").innerHTML="";
+ rows.forEach(row=>{
+  const card=document.createElement("article");card.className="booking";
+  const heading=document.createElement("h3");heading.textContent="Movie booking";card.appendChild(heading);
+  const fields=[
+   ["Booking reference",row.id],
+   ["Booked on",row.created_at?new Date(row.created_at).toLocaleString("en-IN"):"—"],
+   ["Showtime",row.showtime?.starts_at?new Date(row.showtime.starts_at).toLocaleString("en-IN"):"—"],
+   ["Screen",row.showtime?.screen_name||"—"],
+   ["Language",row.showtime?.language||"—"],
+   ["Seats",row.seat_count??"—"],
+   ["Total","₹"+Number(row.total_amount||0).toFixed(2)],
+   ["Booking status",row.booking_status||"—"],
+   ["Payment status",row.payment_status||"—"]
+  ];
+  fields.forEach(([label,value])=>{const line=document.createElement("div");line.className="line";const span=document.createElement("span");span.textContent=label;const b=document.createElement("b");b.textContent=String(value);line.append(span,b);card.appendChild(line)});
+  $("bookings").appendChild(card);
+ });
+}
+$("logout").addEventListener("click",async()=>{await db.auth.signOut();location.href="index.html"});
+init();
+</script>
+</body></html>
