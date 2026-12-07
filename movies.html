@@ -69,7 +69,7 @@ nav{flex-wrap:wrap;justify-content:center;gap:12px}
 <a href="offers.html">Offers</a>
 <a href="membership.html">Membership</a>
 <a href="customer-account.html">My Account</a>
-<a class="btn" href="login.html">Login / Sign Up</a>
+<a class="btn" id="loginNavButton" href="login.html">Login / Sign Up</a>
 </nav>
 </header>
 
@@ -117,6 +117,15 @@ nav{flex-wrap:wrap;justify-content:center;gap:12px}
 const SUPABASE_URL="https://pbtageddfdpnxgbhcdiw.supabase.co";
 const SUPABASE_KEY="sb_publishable_dBZQucklR1U4aR7oLVR-Jw__UPxqbJL";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const loginNavButton=document.getElementById("loginNavButton");
+async function updateLoginNav(){
+ const {data:{session}}=await db.auth.getSession();
+ if(loginNavButton) loginNavButton.hidden=!!session;
+}
+updateLoginNav();
+db.auth.onAuthStateChange((_event,session)=>{
+ if(loginNavButton) loginNavButton.hidden=!!session;
+});
 const API_URL="/api/movies";
 const grid=document.getElementById("movieGrid");
 const loading=document.getElementById("loading");
