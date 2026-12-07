@@ -65,7 +65,6 @@ input{width:100%;padding:13px;margin:8px 0 14px;border-radius:8px;border:1px sol
 </div>
 <div id="movieBookings">
  <div class="tabs" aria-label="Movie booking status">
-  <button class="tab active" data-filter="upcoming" type="button">Upcoming</button>
   <button class="tab" data-filter="completed" type="button">Completed</button>
   <button class="tab" data-filter="cancelled" type="button">Cancelled</button>
  </div>
@@ -89,17 +88,17 @@ function showProfileEditor(show){
  if(show){$("fullName").value=$("name").textContent==="—"?"":$("name").textContent;$("phoneNumber").value=$("phone").textContent==="—"?"":$("phone").textContent;$("genderSelect").value=$("gender").textContent==="—"?"":$("gender").textContent;$("profileMessage").textContent="";}
 }
 let movieRows=[];
-let activeFilter="upcoming";
+let activeFilter="all";
 function bookingState(row){
  if(row.booking_status==="cancelled") return "cancelled";
  const starts=row.showtime?.starts_at?new Date(row.showtime.starts_at).getTime():0;
  return starts && starts<Date.now() ? "completed" : "upcoming";
 }
 function renderMovieBookings(){
- const rows=movieRows.filter(row=>bookingState(row)===activeFilter);
+ const rows=movieRows.filter(row=>activeFilter==="all"||bookingState(row)===activeFilter);
  $("bookings").innerHTML="";
- if(!rows.length){say("No "+activeFilter+" movie bookings found.");return}
- say("Showing "+rows.length+" "+activeFilter+" booking"+(rows.length===1?"":"s")+".");
+ if(!rows.length){say(activeFilter==="all"?"No movie bookings found.":"No "+activeFilter+" movie bookings found.");return}
+ say("Showing "+rows.length+" movie booking"+(rows.length===1?"":"s")+".");
  rows.forEach(row=>{
   const card=document.createElement("article");card.className="booking";
   const heading=document.createElement("h3");heading.textContent=row.showtime?.movie?.title||"Movie booking";card.appendChild(heading);
