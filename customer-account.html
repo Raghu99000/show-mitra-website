@@ -29,14 +29,17 @@ input{width:100%;padding:13px;margin:8px 0 14px;border-radius:8px;border:1px sol
 <h2>Customer Profile</h2>
 <div id="profileView">
  <div class="line"><span>Name</span><b id="name">—</b></div>
+ <div class="line"><span>Phone</span><b id="phone">—</b></div>
  <div class="line"><span>Email</span><b id="email">—</b></div>
  <div class="line"><span>Member since</span><b id="joined">—</b></div>
  <button class="button" id="editProfile" type="button">Edit Profile</button>
- <p class="muted">Adding your name is optional. Your email cannot be changed here.</p>
+ <p class="muted">Name and phone number are optional. Your email cannot be changed here.</p>
 </div>
 <form id="profileForm" class="hidden">
  <label for="fullName">Name (optional)</label>
  <input id="fullName" type="text" maxlength="100" placeholder="Enter your name">
+ <label for="phoneNumber">Phone number (optional)</label>
+ <input id="phoneNumber" type="tel" inputmode="tel" maxlength="20" placeholder="Enter your phone number">
  <div class="actions">
   <button class="button" type="submit" id="saveProfile">Save Profile</button>
   <button class="button secondary" type="button" id="cancelEdit">Cancel</button>
@@ -59,15 +62,16 @@ function say(message){$("status").textContent=message}
 function showProfileEditor(show){
  $("profileView").classList.toggle("hidden",show);
  $("profileForm").classList.toggle("hidden",!show);
- if(show){$("fullName").value=$("name").textContent==="—"?"":$("name").textContent;$("profileMessage").textContent="";}
+ if(show){$("fullName").value=$("name").textContent==="—"?"":$("name").textContent;$("phoneNumber").value=$("phone").textContent==="—"?"":$("phone").textContent;$("profileMessage").textContent="";}
 }
 async function init(){
  const {data:{user},error:authError}=await db.auth.getUser();
  if(authError||!user){location.href="login.html?next=customer-account.html";return}
  currentUser=user;
  $("email").textContent=user.email||"—";
- const {data:profile,error:profileError}=await db.from("profiles").select("full_name,created_at").eq("id",user.id).maybeSingle();
+ const {data:profile,error:profileError}=await db.from("profiles").select("full_name,phone_number,created_at").eq("id",user.id).maybeSingle();
  $("name").textContent=profile?.full_name||user.user_metadata?.full_name||user.user_metadata?.name||"—";
+ $("phone").textContent=profile?.phone_number||"—";
  $("joined").textContent=profile?.created_at?new Date(profile.created_at).toLocaleDateString("en-IN"):(user.created_at?new Date(user.created_at).toLocaleDateString("en-IN"):"—");
  if(profileError) console.warn("Profile could not be loaded:",profileError);
  const {data:rows,error}=await db.from("bookings")
@@ -101,11 +105,13 @@ $("cancelEdit").addEventListener("click",()=>showProfileEditor(false));
 $("profileForm").addEventListener("submit",async event=>{
  event.preventDefault();
  const name=$("fullName").value.trim();
+ const phone=$("phoneNumber").value.trim();
  $("saveProfile").disabled=true;$("profileMessage").textContent="Saving…";
- const {error}=await db.from("profiles").update({full_name:name||null}).eq("id",currentUser.id);
+ const {error}=await db.from("profiles").update({full_name:name||null,phone_number:phone||null}).eq("id",currentUser.id);
  $("saveProfile").disabled=false;
  if(error){$("profileMessage").textContent="Could not save profile. Please try again.";console.warn(error);return}
  $("name").textContent=name||"—";
+ $("phone").textContent=phone||"—";
  showProfileEditor(false);
 });
 $("logout").addEventListener("click",async()=>{await db.auth.signOut();location.href="index.html"});
