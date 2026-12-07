@@ -111,7 +111,7 @@ function renderMovieBookings(){
    ["Theatre",row.showtime?.theatre?.name||"—"],
    ["Screen",row.showtime?.screen_name||"—"],
    ["Language",row.showtime?.language||"—"],
-   ["Seats",row.seats?.map(s=>s.seat_label).join(", ")||row.seat_count||"—"],
+   ["Tickets",row.quantity??"—"],
    ["Total","₹"+Number(row.total_amount||0).toFixed(2)],
    ["Booking status",row.booking_status||"—"],
    ["Payment status",row.payment_status||"—"]
@@ -132,7 +132,7 @@ async function init(){
  $("joined").textContent=profile?.created_at?new Date(profile.created_at).toLocaleDateString("en-IN"):(user.created_at?new Date(user.created_at).toLocaleDateString("en-IN"):"—");
  if(profileError) console.warn("Profile could not be loaded:",profileError);
  const {data:rows,error}=await db.from("bookings")
-  .select("id,showtime_id,customer_name,customer_email,seat_count,total_amount,booking_status,payment_status,created_at,showtime:showtimes(starts_at,screen_name,language,movie:movies(title),theatre:theatres(name)),seats:booked_seats(seat_label)")
+  .select("id,showtime_id,customer_name,customer_email,quantity,total_amount,booking_status,payment_status,created_at,showtime:showtimes(starts_at,screen_name,language,movie:movies(title),theatre:theatres(name))")
   .eq("user_id",user.id).order("created_at",{ascending:false});
  if(error){say("Booking history is not available yet. Please ensure the customer-booking database setup has been completed.");console.warn("Booking history query:",error);return}
  movieRows=rows||[];
