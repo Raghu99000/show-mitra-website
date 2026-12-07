@@ -47,6 +47,9 @@ button:disabled{opacity:.5;cursor:wait}
  border-radius:10px;padding:20px;margin-top:20px;
 }
 .status{color:#ffbd59;font-weight:bold}
+.dashboard-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:18px}
+.dash-card{background:#080d1b;border:1px solid #34445b;border-radius:10px;padding:16px}
+.dash-card strong{display:block;color:#ff7180;font-size:24px;margin-top:8px}
 .password-wrap{
  display:flex;gap:8px;align-items:center;
 }
@@ -224,6 +227,11 @@ Your application will be reviewed by ShowMitra administration.
 
 </div>
 
+<div id="ownerDashboard" class="hidden">
+ <div class="status-card"><h3>Your Theatre Dashboard</h3><p class="note">Your owner account is approved.</p><div class="dashboard-grid"><div class="dash-card"><span class="note">Assigned Theatre</span><strong id="ownerTheatreName">—</strong><p id="ownerTheatreCity" class="note"></p></div><div class="dash-card"><span class="note">Upcoming Published Shows</span><strong id="ownerShowCount">0</strong></div></div></div>
+ <button class="secondary" onclick="refreshOwnerDashboard()">REFRESH</button><button class="secondary" onclick="logout()">LOGOUT</button>
+</div>
+
 <div id="message"></div>
 
 </div>
@@ -250,6 +258,7 @@ function hideAllSections(){
  $("resetSection").classList.add("hidden");
  $("registrationSection").classList.add("hidden");
  $("statusSection").classList.add("hidden");
+ $("ownerDashboard").classList.add("hidden");
 }
 
 // SHOW / HIDE PASSWORD
@@ -596,14 +605,13 @@ async function checkExistingApplication(){
 
   const application = data[0];
 
-  $("applicationStatus").textContent =
-   "Status: " + (application.status || "Pending").toUpperCase();
-
-  $("applicationDetails").textContent =
-   "Theatre: " +
-   (application.requested_theatre_name || "Registered theatre");
-
-  $("statusSection").classList.remove("hidden");
+  if(application.status === "approved" && application.theatre_id){
+   await loadOwnerDashboard(application.theatre_id);
+  }else{
+   $("applicationStatus").textContent = "Status: " + (application.status || "Pending").toUpperCase();
+   $("applicationDetails").textContent = "Theatre: " + (application.requested_theatre_name || "Registered theatre");
+   $("statusSection").classList.remove("hidden");
+  }
   showMessage("");
 
  }else{
@@ -613,6 +621,30 @@ async function checkExistingApplication(){
  }
 
 }
+
+
+async function loadOwnerDashboard(theatreId){
+ hideAllSections();
+ showMessage("Loading your dashboard...");
+ const {data:theatre,error:te}=await supabase.from("theatres").select("id,name,city,owner_user_id").eq("id",theatreId).eq("owner_user_id",currentUser.id).maybeSingle();
+ if(te) throw te;
+ if(!theatre) throw new Error("Your theatre assignment could not be verified. Please contact ShowMitra admin.");
+ $("ownerTheatreName").textContent=theatre.name||"Your Theatre";
+ $("ownerTheatreCity").textContent=theatre.city||"";
+ const {count,error:se}=await supabase.from("showtimes").select("id",{count:"exact",head:true}).eq("theatre_id",theatreId).eq("status","active").gt("starts_at",new Date().toISOString());
+ if(se) throw se;
+ $("ownerShowCount").textContent=String(count||0);
+ $("ownerDashboard").classList.remove("hidden");
+ showMessage("");
+}
+window.refreshOwnerDashboard=async function(){
+ try{
+  const {data,error}=await supabase.from("theatre_owner_requests").select("theatre_id").eq("user_id",currentUser.id).eq("status","approved").limit(1).maybeSingle();
+  if(error) throw error;
+  if(!data||!data.theatre_id) throw new Error("No approved theatre assignment found.");
+  await loadOwnerDashboard(data.theatre_id);
+ }catch(error){showMessage("Could not refresh dashboard: "+error.message);}
+};
 
 // LOAD THEATRES
 async function loadTheatres(){
