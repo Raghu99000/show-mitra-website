@@ -2,7 +2,142 @@
 *{box-sizing:border-box}body{margin:0;background:#070a10;color:#fff;font-family:Arial,sans-serif}header{padding:18px 6%;background:#0c111a;border-bottom:1px solid #202938}.logo{font-size:25px;font-weight:900;color:#ff315c;text-decoration:none}.wrap{max-width:950px;width:92%;margin:35px auto}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.panel{background:#101621;border:1px solid #263143;border-radius:14px;padding:22px}.line{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #253040;color:#aeb7c5}.line b{color:white;text-align:right}label{display:block;margin:15px 0 7px}input{width:100%;padding:13px;background:#070a10;color:#fff;border:1px solid #39465b;border-radius:8px}.muted{color:#9ba6b8;line-height:1.6}.btn{background:#ff315c;color:#fff;border:0;border-radius:8px;padding:14px 20px;font-weight:bold;cursor:pointer;width:100%;margin-top:18px}.btn:disabled{opacity:.5}#message{color:#ffb3c4;min-height:22px}@media(max-width:700px){.grid{grid-template-columns:1fr}}
 </style></head><body><header><a class="logo" href="index.html">SHOW MITRA</a></header><main class="wrap"><h1>Checkout</h1><div class="grid"><section class="panel"><h2>Booking Summary</h2><div class="line"><span>Movie</span><b id="movie">—</b></div><div class="line"><span>Showtime</span><b id="time">—</b></div><div class="line"><span>Seats</span><b id="seats">—</b></div><div class="line"><span>Ticket amount</span><b>₹<span id="tickets">0</span></b></div><div class="line"><span>Booking fee</span><b>₹30</b></div><div class="line"><span>GST (18%)</span><b>₹<span id="gst">0</span></b></div><div class="line"><span>Estimated total</span><b>₹<span id="total">0</span></b></div><p class="muted">Final amount is calculated securely when your seats are saved.</p></section><section class="panel"><h2>Customer Details</h2><form id="form"><label for="name">Full name</label><input id="name" autocomplete="name" required maxlength="100"><label for="mobile">Mobile number</label><input id="mobile" inputmode="numeric" maxlength="10" autocomplete="tel" required><label for="email">Email address</label><input id="email" type="email" autocomplete="email" required maxlength="200"><p id="message"></p><button id="submit" class="btn" type="submit">Save Booking — Payment Pending</button></form><p class="muted">Online payment is not connected yet. This step saves a pending booking; it does not charge you or confirm payment.</p></section></div></main>
 <script type="module">
-import{supabase}from"./supabase.js";const $=id=>document.getElementById(id),p=new URLSearchParams(location.search),showtimeId=p.get("showtime_id"),seats=(p.get("seats")||"").split(",").filter(Boolean),movieTitle=p.get("movie_title")||"Movie";let show=null;
-async function init(){try{if(!showtimeId||!seats.length)throw Error("Your showtime or seat selection is missing. Please select seats again.");const r=await supabase.from("showtimes").select("id,starts_at,ticket_price,status").eq("id",showtimeId).maybeSingle();if(r.error)throw r.error;if(!r.data||r.data.status!=="active")throw Error("This show is unavailable.");show=r.data;$("movie").textContent=movieTitle;$("time").textContent=new Date(show.starts_at).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"});$("seats").textContent=seats.join(", ");const ticket=seats.length*Number(show.ticket_price),gst=Math.round((ticket+30)*.18*100)/100;$("tickets").textContent=ticket.toFixed(2);$("gst").textContent=gst.toFixed(2);$("total").textContent=(ticket+30+gst).toFixed(2)}catch(e){$("message").textContent=e.message;$("submit").disabled=true}}
-$("form").addEventListener("submit",async e=>{e.preventDefault();if(!show)return;const name=$("name").value.trim(),mobile=$("mobile").value.trim(),email=$("email").value.trim();if(!name||!/^[0-9]{10}$/.test(mobile)||!/^\S+@\S+\.\S+$/.test(email)){ $("message").textContent="Enter your name, valid 10-digit mobile and email.";return}const btn=$("submit");btn.disabled=true;btn.textContent="SAVING BOOKING…";$("message").textContent="";try{const {data,error}=await supabase.rpc("create_showmitra_booking",{p_showtime_id:showtimeId,p_customer_name:name,p_customer_mobile:mobile,p_customer_email:email,p_seats:seats});if(error)throw error;const result=typeof data==="string"?JSON.parse(data):data;const q=new URLSearchParams({booking_id:result.booking_id,movie_title:movieTitle,showtime:new Date(show.starts_at).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"}),seats:seats.join(","),name,total:Number(result.total_amount).toFixed(2),payment_status:"pending"});location.href="confirmation.html?"+q.toString()}catch(err){$("message").textContent=err.message||"Unable to save booking. Please try again.";btn.disabled=false;btn.textContent="Try Again — Save Booking"}});init();
+import { supabase } from "./supabase.js";
+const $ = id => document.getElementById(id);
+const p = new URLSearchParams(location.search);
+const showtimeId = p.get("showtime_id");
+const seats = (p.get("seats") || "").split(",").filter(Boolean);
+const movieTitle = p.get("movie_title") || "Movie";
+let show = null;
+
+async function init() {
+  try {
+    if (!showtimeId || !seats.length) throw Error("Your showtime or seat selection is missing. Please select seats again.");
+    const r = await supabase.from("showtimes").select("id,starts_at,ticket_price,status").eq("id", showtimeId).maybeSingle();
+    if (r.error) throw r.error;
+    if (!r.data || r.data.status !== "active") throw Error("This show is unavailable.");
+    show = r.data;
+    $("movie").textContent = movieTitle;
+    $("time").textContent = new Date(show.starts_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+    $("seats").textContent = seats.join(", ");
+    const ticket = seats.length * Number(show.ticket_price);
+    const gst = Math.round((ticket + 30) * .18 * 100) / 100;
+    $("tickets").textContent = ticket.toFixed(2);
+    $("gst").textContent = gst.toFixed(2);
+    $("total").textContent = (ticket + 30 + gst).toFixed(2);
+    $("submit").textContent = "Continue to secure payment";
+    document.querySelector(".muted:last-child").textContent = "You will be redirected to Razorpay's secure test checkout. No real money is collected in Test Mode.";
+  } catch (e) {
+    $("message").textContent = e.message;
+    $("submit").disabled = true;
+  }
+}
+
+$("form").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (!show) return;
+  const name = $("name").value.trim();
+  const mobile = $("mobile").value.trim();
+  const email = $("email").value.trim();
+  if (!name || !/^[0-9]{10}$/.test(mobile) || !/^\S+@\S+\.\S+$/.test(email)) {
+    $("message").textContent = "Enter your name, valid 10-digit mobile and email.";
+    return;
+  }
+  const btn = $("submit");
+  btn.disabled = true;
+  btn.textContent = "CREATING SECURE PAYMENT…";
+  $("message").textContent = "";
+  let bookingId = null;
+  try {
+    const { data, error } = await supabase.rpc("create_showmitra_booking", {
+      p_showtime_id: showtimeId,
+      p_customer_name: name,
+      p_customer_mobile: mobile,
+      p_customer_email: email,
+      p_seats: seats
+    });
+    if (error) throw error;
+    const booking = typeof data === "string" ? JSON.parse(data) : data;
+    bookingId = booking.booking_id;
+
+    const orderResponse = await fetch("/api/razorpay-create-order", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ booking_id: bookingId })
+    });
+    const order = await orderResponse.json();
+    if (!orderResponse.ok) throw new Error(order.error || "Unable to create Razorpay order.");
+
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.onload = () => {
+      const options = {
+        key: order.key_id,
+        amount: order.amount,
+        currency: order.currency,
+        name: "ShowMitra",
+        description: movieTitle + " movie tickets",
+        order_id: order.order_id,
+        prefill: { name, email, contact: mobile },
+        notes: { showmitra_booking_id: bookingId },
+        theme: { color: "#ff315c" },
+        handler: async response => {
+          btn.textContent = "VERIFYING PAYMENT…";
+          try {
+            const verifyResponse = await fetch("/api/razorpay-verify-payment", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                booking_id: bookingId,
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature
+              })
+            });
+            const verified = await verifyResponse.json();
+            if (!verifyResponse.ok || !verified.success) throw new Error(verified.error || "Payment verification failed.");
+            const q = new URLSearchParams({
+              booking_id: bookingId,
+              movie_title: movieTitle,
+              showtime: new Date(show.starts_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }),
+              seats: seats.join(","),
+              name,
+              total: Number(booking.total_amount).toFixed(2),
+              payment_status: "paid",
+              payment_id: response.razorpay_payment_id
+            });
+            location.href = "confirmation.html?" + q.toString();
+          } catch (err) {
+            $("message").textContent = err.message + " If your payment was deducted, do not pay again; contact ShowMitra support with payment ID " + response.razorpay_payment_id + ".";
+            btn.disabled = false;
+            btn.textContent = "Retry payment verification";
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            btn.disabled = false;
+            btn.textContent = "Retry payment";
+            $("message").textContent = "Payment window closed. Your booking is still pending; do not select the same seats again until its status is checked.";
+          }
+        }
+      };
+      const razorpay = new window.Razorpay(options);
+      razorpay.on("payment.failed", response => {
+        $("message").textContent = response.error?.description || "Payment failed. Your booking remains pending.";
+        btn.disabled = false;
+        btn.textContent = "Try payment again";
+      });
+      razorpay.open();
+    };
+    script.onerror = () => {
+      throw new Error("Could not load Razorpay Checkout. Please refresh and try again.");
+    };
+    document.head.appendChild(script);
+  } catch (err) {
+    $("message").textContent = err.message || "Unable to start payment.";
+    btn.disabled = false;
+    btn.textContent = "Try Again — Continue to Payment";
+  }
+});
+init();
 </script></body></html>
