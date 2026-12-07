@@ -75,6 +75,8 @@ input:focus{outline:2px solid #ed3b32;border-color:transparent}
 <script>
 const supabaseClient=window.supabase.createClient("https://pbtageddfdpnxgbhcdiw.supabase.co","sb_publishable_dBZQucklR1U4aR7oLVR-Jw__UPxqbJL");
 let accountMode="login",authMode="password",otpSent=false;
+const requestedNext=new URLSearchParams(location.search).get("next");
+const nextPage=requestedNext==="customer-account.html"?"customer-account.html":"movies.html";
 const el=id=>document.getElementById(id);
 function setActive(id,active){el(id).classList.toggle("active",active)}
 function render(){
@@ -120,7 +122,7 @@ async function submit(){
    return;
   }
   message("Login successful. Opening ShowMitra…");
-  location.href="movies.html";
+  location.href=nextPage;
  }catch(error){message(error.message||"Something went wrong. Please try again.",true);}
  finally{el("submitButton").disabled=false;}
 }
@@ -132,7 +134,7 @@ async function verifyOtp(){
   const {error}=await supabaseClient.auth.verifyOtp({email,token,type:"email"});
   if(error)throw error;
   message("Verified successfully. Opening ShowMitra…");
-  location.href="movies.html";
+  location.href=nextPage;
  }catch(error){message(error.message||"OTP verification failed.",true);}
 }
 el("loginTab").onclick=()=>{accountMode="login";otpSent=false;render();message("");};
