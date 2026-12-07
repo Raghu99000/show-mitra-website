@@ -229,6 +229,14 @@ function displayTheatres() {
       card.appendChild(map);
     }
 
+    const viewMovies = document.createElement("a");
+    viewMovies.href = "theatre-movies.html?id=" + encodeURIComponent(t.id);
+    viewMovies.className = "tag";
+    viewMovies.textContent = "View Movies & Showtimes";
+    viewMovies.style.display = "inline-block";
+    viewMovies.style.marginLeft = "8px";
+    card.appendChild(viewMovies);
+
     grid.appendChild(card);
   });
 
