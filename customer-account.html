@@ -12,6 +12,8 @@ nav{display:flex;gap:14px;flex-wrap:wrap}nav a{color:#c9cbd4;text-decoration:non
 main{width:92%;max-width:900px;margin:30px auto}.panel{background:#151923;border:1px solid #292f3d;border-radius:13px;padding:20px;margin:18px 0}
 .muted{color:#929aaa;line-height:1.6}.button{display:inline-block;background:#ff2864;color:white;text-decoration:none;border:0;border-radius:8px;padding:12px 16px;font-weight:bold;cursor:pointer}
 .secondary{background:#252c3a}.booking{border-top:1px solid #303746;padding:16px 0}.booking:first-child{border-top:0}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 18px}.tab{border:1px solid #343a49;background:#202633;color:#fff;padding:10px 14px;border-radius:8px;cursor:pointer}.tab.active{background:#ff2864;border-color:#ff2864}
+.statusTag{display:inline-block;padding:5px 9px;border-radius:20px;background:#263244;color:#dce5f5;font-size:12px;margin:6px 0}
 .line{display:flex;justify-content:space-between;gap:12px;padding:7px 0}.line span{color:#929aaa}.line b{text-align:right;overflow-wrap:anywhere}
 #status{color:#ffb3c4;line-height:1.5}.hidden{display:none!important}
 input{width:100%;padding:13px;margin:8px 0 14px;border-radius:8px;border:1px solid #343a49;background:#0d111a;color:white;font-size:16px}
@@ -56,9 +58,23 @@ input{width:100%;padding:13px;margin:8px 0 14px;border-radius:8px;border:1px sol
 </form>
 </section>
 <section class="panel">
-<h2>My Movie Bookings</h2>
-<p id="status">Loading your bookings…</p>
-<div id="bookings"></div>
+<h2>My Bookings</h2>
+<div class="tabs" aria-label="Booking type">
+ <button class="tab active" id="movieTab" type="button">Movie Tickets</button>
+ <button class="tab" id="eventTab" type="button">Event Tickets</button>
+</div>
+<div id="movieBookings">
+ <div class="tabs" aria-label="Movie booking status">
+  <button class="tab active" data-filter="upcoming" type="button">Upcoming</button>
+  <button class="tab" data-filter="completed" type="button">Completed</button>
+  <button class="tab" data-filter="cancelled" type="button">Cancelled</button>
+ </div>
+ <p id="status">Loading your bookings…</p>
+ <div id="bookings"></div>
+</div>
+<div id="eventBookings" class="hidden">
+ <p class="muted">Event bookings made directly through ShowMitra will appear here. External ticket purchases cannot be imported automatically.</p>
+</div>
 </section>
 <button class="button secondary" id="logout">Log out</button>
 </main>
@@ -72,6 +88,38 @@ function showProfileEditor(show){
  $("profileForm").classList.toggle("hidden",!show);
  if(show){$("fullName").value=$("name").textContent==="—"?"":$("name").textContent;$("phoneNumber").value=$("phone").textContent==="—"?"":$("phone").textContent;$("genderSelect").value=$("gender").textContent==="—"?"":$("gender").textContent;$("profileMessage").textContent="";}
 }
+let movieRows=[];
+let activeFilter="upcoming";
+function bookingState(row){
+ if(row.booking_status==="cancelled") return "cancelled";
+ const starts=row.showtime?.starts_at?new Date(row.showtime.starts_at).getTime():0;
+ return starts && starts<Date.now() ? "completed" : "upcoming";
+}
+function renderMovieBookings(){
+ const rows=movieRows.filter(row=>bookingState(row)===activeFilter);
+ $("bookings").innerHTML="";
+ if(!rows.length){say("No "+activeFilter+" movie bookings found.");return}
+ say("Showing "+rows.length+" "+activeFilter+" booking"+(rows.length===1?"":"s")+".");
+ rows.forEach(row=>{
+  const card=document.createElement("article");card.className="booking";
+  const heading=document.createElement("h3");heading.textContent=row.showtime?.movie?.title||"Movie booking";card.appendChild(heading);
+  const tag=document.createElement("span");tag.className="statusTag";tag.textContent=bookingState(row).toUpperCase();card.appendChild(tag);
+  const fields=[
+   ["Booking reference",row.id],
+   ["Booked on",row.created_at?new Date(row.created_at).toLocaleString("en-IN"):"—"],
+   ["Showtime",row.showtime?.starts_at?new Date(row.showtime.starts_at).toLocaleString("en-IN"):"—"],
+   ["Theatre",row.showtime?.theatre?.name||"—"],
+   ["Screen",row.showtime?.screen_name||"—"],
+   ["Language",row.showtime?.language||"—"],
+   ["Seats",row.seats?.map(s=>s.seat_label).join(", ")||row.seat_count||"—"],
+   ["Total","₹"+Number(row.total_amount||0).toFixed(2)],
+   ["Booking status",row.booking_status||"—"],
+   ["Payment status",row.payment_status||"—"]
+  ];
+  fields.forEach(([label,value])=>{const line=document.createElement("div");line.className="line";const span=document.createElement("span");span.textContent=label;const b=document.createElement("b");b.textContent=String(value);line.append(span,b);card.appendChild(line)});
+  $("bookings").appendChild(card);
+ });
+}
 async function init(){
  const {data:{user},error:authError}=await db.auth.getUser();
  if(authError||!user){location.href="login.html?next=customer-account.html";return}
@@ -84,31 +132,14 @@ async function init(){
  $("joined").textContent=profile?.created_at?new Date(profile.created_at).toLocaleDateString("en-IN"):(user.created_at?new Date(user.created_at).toLocaleDateString("en-IN"):"—");
  if(profileError) console.warn("Profile could not be loaded:",profileError);
  const {data:rows,error}=await db.from("bookings")
-  .select("id,booking_reference,showtime_id,customer_name,customer_email,quantity,total_amount,booking_status,payment_status,created_at,showtime:showtimes(starts_at,screen_name,language,movie:movies(title),theatre:theatres(name))")
-  .eq("user_id",user.id).eq("booking_type","movie").order("created_at",{ascending:false});
- if(error){say("Booking history is temporarily unavailable. Please try again later.");console.warn("Booking history query:",error);return}
- if(!rows?.length){say("No movie bookings linked to this account yet.");return}
- say("Your bookings: "+rows.length);
- $("bookings").innerHTML="";
- rows.forEach(row=>{
-  const card=document.createElement("article");card.className="booking";
-  const heading=document.createElement("h3");heading.textContent=row.showtime?.movie?.title||"Movie booking";card.appendChild(heading);
-  const fields=[
-   ["Booking reference",row.booking_reference||row.id],
-   ["Booked on",row.created_at?new Date(row.created_at).toLocaleString("en-IN"):"—"],
-   ["Showtime",row.showtime?.starts_at?new Date(row.showtime.starts_at).toLocaleString("en-IN"):"—"],
-   ["Theatre",row.showtime?.theatre?.name||"—"],
-   ["Screen",row.showtime?.screen_name||"—"],
-   ["Language",row.showtime?.language||"—"],
-   ["Tickets",row.quantity??"—"],
-   ["Total","₹"+Number(row.total_amount||0).toFixed(2)],
-   ["Booking status",row.booking_status||"—"],
-   ["Payment status",row.payment_status||"—"]
-  ];
-  fields.forEach(([label,value])=>{const line=document.createElement("div");line.className="line";const span=document.createElement("span");span.textContent=label;const b=document.createElement("b");b.textContent=String(value);line.append(span,b);card.appendChild(line)});
-  $("bookings").appendChild(card);
- });
-}
+  .select("id,showtime_id,customer_name,customer_email,seat_count,total_amount,booking_status,payment_status,created_at,showtime:showtimes(starts_at,screen_name,language,movie:movies(title),theatre:theatres(name)),seats:booked_seats(seat_label)")
+  .eq("user_id",user.id).order("created_at",{ascending:false});
+ if(error){say("Booking history is not available yet. Please ensure the customer-booking database setup has been completed.");console.warn("Booking history query:",error);return}
+ movieRows=rows||[];
+ renderMovieBookings();
+}$("movieTab").addEventListener("click",()=>{$("movieTab").classList.add("active");$("eventTab").classList.remove("active");$("movieBookings").classList.remove("hidden");$("eventBookings").classList.add("hidden");});
+$("eventTab").addEventListener("click",()=>{$("eventTab").classList.add("active");$("movieTab").classList.remove("active");$("eventBookings").classList.remove("hidden");$("movieBookings").classList.add("hidden");});
+document.querySelectorAll("[data-filter]").forEach(button=>button.addEventListener("click",()=>{activeFilter=button.dataset.filter;document.querySelectorAll("[data-filter]").forEach(b=>b.classList.toggle("active",b===button));renderMovieBookings();}));
 $("editProfile").addEventListener("click",()=>showProfileEditor(true));
 $("cancelEdit").addEventListener("click",()=>showProfileEditor(false));
 $("profileForm").addEventListener("submit",async event=>{
