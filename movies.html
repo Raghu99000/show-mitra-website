@@ -187,7 +187,13 @@ document.querySelectorAll(".category").forEach(button=>button.addEventListener("
 document.getElementById("searchButton").addEventListener("click",searchMovies);
 searchInput.addEventListener("input",searchMovies);
 searchInput.addEventListener("keydown",event=>{if(event.key==="Enter")searchMovies();});
-loadMovies("now_playing");
+const pageParams=new URLSearchParams(window.location.search);
+const requestedType=pageParams.get("type");
+const validTypes=["now_playing","popular","upcoming","top_rated"];
+const initialType=validTypes.includes(requestedType)?requestedType:"now_playing";
+const initialSearch=pageParams.get("search");
+if(initialSearch) searchInput.value=initialSearch;
+loadMovies(initialType).then(()=>{if(initialSearch)searchMovies();});
 </script>
 
 </body>
