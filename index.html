@@ -491,6 +491,27 @@ placeholder="Search movies, events or theatres">
 
 <section>
 <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+<h2>Popular Movies</h2><a href="movies.html?type=popular" class="muted">Explore popular →</a>
+</div>
+<div class="cards" id="homePopular"><p class="muted">Loading popular movies...</p></div>
+</section>
+
+<section>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+<h2>Coming Soon</h2><a href="movies.html?type=upcoming" class="muted">View upcoming →</a>
+</div>
+<div class="cards" id="homeUpcoming"><p class="muted">Loading upcoming movies...</p></div>
+</section>
+
+<section>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+<h2>Top Rated Movies</h2><a href="movies.html?type=top_rated" class="muted">View top rated →</a>
+</div>
+<div class="cards" id="homeTopRated"><p class="muted">Loading top rated movies...</p></div>
+</section>
+
+<section>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
 <h2>Upcoming & Live Events</h2><a href="events.html" class="muted">View all events →</a>
 </div>
 <div class="cards" id="homeEvents"><p class="muted">Loading events...</p></div>
@@ -537,7 +558,7 @@ const homeEsc=v=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;","
 function homeMovieCard(m){
  const poster=m.poster_url||m.backdrop_url;
  if(!poster)return "";
- const href=m.custom_id?"movie.html?custom_id="+encodeURIComponent(m.custom_id):m.tmdb_id?"movie.html?tmdb_id="+encodeURIComponent(m.tmdb_id)+"&title="+encodeURIComponent(m.title||""):"movies.html";
+ const movieId=m.tmdb_id||m.id; const href=m.custom_id?"movie.html?custom_id="+encodeURIComponent(m.custom_id):movieId?"movie.html?tmdb_id="+encodeURIComponent(movieId)+"&title="+encodeURIComponent(m.title||""):"movies.html";
  return '<a class="card" href="'+href+'"><div class="poster"><img src="'+homeEsc(poster)+'" alt="'+homeEsc(m.title)+' poster" loading="lazy" onerror="this.closest(\'.card\').remove()"></div><div class="card-content"><h3>'+homeEsc(m.title)+'</h3><div class="muted">'+homeEsc(m.language||m.release_date||"Now Showing")+'</div><span class="book">View Movie</span></div></a>';
 }
 function homeEventCard(e){
@@ -548,29 +569,42 @@ function homeEventCard(e){
  return '<a class="card event-card" href="events.html"><div class="poster">'+image+'</div><div class="card-content"><h3>'+homeEsc(e.title)+'</h3><div class="muted">'+homeEsc(e.city||"India")+' · '+dateLabel+'</div><span class="book">Explore Event</span></div></a>';
 }
 async function loadHomeListings(){
- const movieRoot=document.getElementById("homeMovies");
- const eventRoot=document.getElementById("homeEvents");
- try{
-  const [api,custom]=await Promise.allSettled([
-   fetch("/api/movies?type=now_playing").then(async r=>{const d=await r.json();if(!r.ok||!d.success)throw new Error(d.error||"Movie service unavailable");return d.results||[];}),
-   homeDb.from("movies").select("id,title,language,release_date,poster_url,status").eq("status","now_showing").order("created_at",{ascending:false}).limit(12)
-  ]);
-  let list=api.status==="fulfilled"?api.value:[];
-  if(custom.status==="fulfilled"&&!custom.value.error){
-   const customList=(custom.value.data||[]).map(m=>({...m,custom_id:m.id}));
-   list=[...customList,...list];
+ const sections=[
+  {type:"now_playing",root:"homeMovies"},
+  {type:"popular",root:"homePopular"},
+  {type:"upcoming",root:"homeUpcoming"},
+  {type:"top_rated",root:"homeTopRated"}
+ ];
+ const results=await Promise.allSettled(sections.map(async section=>{
+  const response=await fetch("/api/movies?type="+encodeURIComponent(section.type));
+  const data=await response.json();
+  if(!response.ok||!data.success) throw new Error(data.error||"Movie service unavailable");
+  return data.results||[];
+ }));
+ const custom=await homeDb.from("movies").select("id,title,language,release_date,poster_url,status").in("status",["now_showing","upcoming"]).order("created_at",{ascending:false}).limit(12);
+ const customMovies=!custom.error?(custom.data||[]).map(m=>({...m,custom_id:m.id})): [];
+ sections.forEach((section,index)=>{
+  const root=document.getElementById(section.root);
+  let list=results[index].status==="fulfilled"?results[index].value:[];
+  if(section.type==="now_playing"){
+   list=[...customMovies.filter(m=>m.status==="now_showing"),...list];
+  }else if(section.type==="upcoming"){
+   list=[...customMovies.filter(m=>m.status==="upcoming"),...list];
   }
   const seen=new Set();
   const cards=list.filter(m=>m.title&&!seen.has(m.title.toLowerCase())&&(seen.add(m.title.toLowerCase()),true)).map(homeMovieCard).filter(Boolean).slice(0,8);
-  movieRoot.innerHTML=cards.length?cards.join(""):'<p class="muted">No movies with available posters right now. <a href="movies.html">Browse movies</a>.</p>';
- }catch(err){movieRoot.innerHTML='<p class="muted">Movies are temporarily unavailable. <a href="movies.html">Browse all movies</a>.</p>';}
+  root.innerHTML=cards.length?cards.join(""):'<p class="muted">'+(results[index].status==="rejected"?"Movies are temporarily unavailable. ":"No movies available right now. ")+'<a href="movies.html">Browse all movies</a>.</p>';
+ });
+ const eventRoot=document.getElementById("homeEvents");
  try{
   const now=new Date().toISOString();
   const {data,error}=await homeDb.from("events").select("id,title,city,starts_at,ends_at,poster_url,status").eq("status","published").or("starts_at.gte."+now+",ends_at.gte."+now).order("starts_at",{ascending:true}).limit(8);
   if(error)throw error;
   const events=(data||[]).slice(0,6);
   eventRoot.innerHTML=events.length?events.map(homeEventCard).join(""):'<p class="muted">No published upcoming events yet. <a href="events.html">Explore all events</a>.</p>';
- }catch(err){eventRoot.innerHTML='<p class="muted">Events are temporarily unavailable. <a href="events.html">Browse all events</a>.</p>';}
+ }catch(err){
+  eventRoot.innerHTML='<p class="muted">Events are temporarily unavailable. <a href="events.html">Browse all events</a>.</p>';
+ }
 }
 function enterGuest(){
 document.getElementById("welcomeScreen").style.display="none";
