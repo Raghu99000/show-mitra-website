@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Theatre Movies & Showtimes - ShowMitra</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080d18;color:#fff;font-family:Arial,sans-serif}header{background:#101827;padding:18px 5%;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #263248}.logo{font-size:24px;font-weight:bold;color:#ff315c;text-decoration:none}.home{color:#fff;text-decoration:none}.container{max-width:1100px;margin:auto;padding:30px 18px}.muted,.status{color:#aab5c8;line-height:1.6}.theatre{background:#111c2e;border:1px solid #26364e;border-radius:13px;padding:20px;margin:20px 0}.movie{display:grid;grid-template-columns:90px 1fr;gap:16px;padding:18px 0;border-top:1px solid #26364e}.poster{width:90px;height:130px;object-fit:cover;border-radius:8px;background:#263248}.movie h3{margin:0 0 8px}.times{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.time{display:inline-block;background:#ff315c;color:white;padding:11px 14px;border-radius:8px;text-decoration:none;font-weight:bold;font-size:14px}.time:hover{background:#dc234b}.empty{padding:20px;background:#111c2e;border-radius:10px;color:#aab5c8}footer{text-align:center;color:#8793a8;padding:25px}@media(max-width:500px){header{padding:15px}.container{padding:22px 14px}.movie{grid-template-columns:75px 1fr;gap:12px}.poster{width:75px;height:112px}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<header><a class="logo" href="index.html">SHOW MITRA</a><a class="home" href="theatres.html">← All Theatres</a></header>
+<main class="container">
+<a class="muted" href="theatres.html">← Back to theatre directory</a>
+<section class="theatre"><h1 id="theatreName">Loading theatre…</h1><p id="theatreLocation" class="muted"></p></section>
+<h2>Movies & Upcoming Showtimes</h2>
+<p class="muted">Choose a showtime to continue to movie details and booking.</p>
+<div id="status" class="status">Loading movies and showtimes…</div>
+<div id="movieList"></div>
+</main>
+<footer>© 2026 ShowMitra • Movies • Events • Tickets</footer>
+<script>
+const db=window.supabase.createClient("https://pbtageddfdpnxgbhcdiw.supabase.co","sb_publishable_dBZQucklR1U4aR7oLVR-Jw__UPxqbJL");
+const params=new URLSearchParams(location.search);
+const theatreId=params.get("id");
+const $=id=>document.getElementById(id);
+function el(tag,className,text){const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node;}
+function formatDate(value){return new Date(value).toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"});}
+function formatTime(value){return new Date(value).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"});}
+async function load(){
+ if(!theatreId){$("status").textContent="Theatre ID is missing. Please return to the theatre directory.";return;}
+ try{
+  const theatreResult=await db.from("theatres").select("id,name,city,address,state,brand").eq("id",theatreId).maybeSingle();
+  if(theatreResult.error)throw theatreResult.error;
+  const theatre=theatreResult.data;
+  if(!theatre)throw new Error("Theatre not found.");
+  $("theatreName").textContent=theatre.name||"Theatre";
+  $("theatreLocation").textContent=[theatre.city,theatre.address,theatre.state,theatre.brand].filter(Boolean).join(" • ");
+  const showResult=await db.from("showtimes").select("id,movie_id,starts_at,language,screen_name,ticket_price,available_seats,status").eq("theatre_id",theatreId).eq("status","active").gt("starts_at",new Date().toISOString()).order("starts_at");
+  if(showResult.error)throw showResult.error;
+  const shows=showResult.data||[];
+  if(!shows.length){$("status").textContent="No upcoming shows have been published for this theatre yet.";return;}
+  const movieIds=[...new Set(shows.map(s=>s.movie_id).filter(Boolean))];
+  const movieResult=await db.from("movies").select("id,title,description,language,release_date,poster_url,status").in("id",movieIds);
+  if(movieResult.error)throw movieResult.error;
+  const moviesById=Object.fromEntries((movieResult.data||[]).map(m=>[String(m.id),m]));
+  const grouped={};
+  shows.forEach(show=>{const key=String(show.movie_id);if(!moviesById[key])return;(grouped[key] ||= []).push(show);});
+  const list=$("movieList");list.innerHTML="";
+  let count=0;
+  Object.keys(grouped).forEach(movieId=>{
+   const movie=moviesById[movieId],card=el("article","movie");
+   const poster=el("img","poster");poster.src=movie.poster_url||"https://placehold.co/180x260/171a22/ffffff?text=Poster";poster.alt=(movie.title||"Movie")+" poster";card.appendChild(poster);
+   const info=el("div");info.appendChild(el("h3","",movie.title||"Movie"));
+   info.appendChild(el("p","muted",[movie.language,movie.release_date].filter(Boolean).join(" • ")||"Movie details"));
+   const times=el("div","times");
+   grouped[movieId].forEach(show=>{
+    const link=el("a","time",formatDate(show.starts_at)+" · "+formatTime(show.starts_at)+" · ₹"+show.ticket_price);
+    link.href="movie.html?custom_id="+encodeURIComponent(movie.id);
+    link.title="Open movie and continue to booking";
+    if(Number(show.available_seats)<=0){link.textContent+=" · Sold out";link.style.opacity=".5";link.style.pointerEvents="none";}
+    times.appendChild(link);
+   });
+   info.appendChild(times);card.appendChild(info);list.appendChild(card);count++;
+  });
+  $("status").textContent=count?("Showing "+count+" movie(s) with published upcoming showtimes."):"No matching movie records were found for this theatre's showtimes.";
+ }catch(error){console.error(error);$("status").textContent="Could not load this theatre's movies: "+(error.message||String(error));}
+}
+load();
+</script>
+</body>
+</html>
