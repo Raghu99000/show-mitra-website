@@ -43,3 +43,7 @@ with check (
       and user_roles.role = 'admin'
   )
 );
+
+-- Table privileges are separate from RLS policies; grant the authenticated
+-- role the SQL privileges needed to reach the RLS-protected table.
+grant select, insert, update on table public.showtimes to authenticated;
