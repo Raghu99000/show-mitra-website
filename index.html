@@ -423,7 +423,7 @@ show<span>mitra</span>
 <a href="membership.html">Membership</a>
 </nav>
 
-<a class="btn" id="homeLoginButton" href="login.html">Login / Sign Up</a>
+<div id="homeAccountActions" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><a class="btn" id="homeAccountButton" href="customer-account.html" style="display:none">My Account</a><a class="btn" id="homeLoginButton" href="login.html">Login / Sign Up</a></div>
 </header>
 
 <!-- CITY LOCATION POPUP -->
@@ -566,6 +566,8 @@ function showHomeForSession(session){
  document.getElementById("mainWebsite").style.display=signedIn?"block":"none";
  const loginButton=document.getElementById("homeLoginButton");
  if(loginButton) loginButton.style.display=signedIn?"none":"inline-block";
+ const accountButton=document.getElementById("homeAccountButton");
+ if(accountButton) accountButton.style.display=signedIn?"inline-block":"none";
 }
 homeDb.auth.getSession().then(({data:{session}})=>showHomeForSession(session));
 homeDb.auth.onAuthStateChange((_event,session)=>showHomeForSession(session));
