@@ -57,7 +57,7 @@ async function load(){
    const times=el("div","times");
    grouped[movieId].forEach(show=>{
     const link=el("a","time",formatDate(show.starts_at)+" · "+formatTime(show.starts_at)+" · ₹"+show.ticket_price);
-    link.href="movie.html?custom_id="+encodeURIComponent(movie.id);
+    link.href="booking.html?showtime_id="+encodeURIComponent(show.id)+"&movie_title="+encodeURIComponent(movie.title||"Movie");
     link.title="Open movie and continue to booking";
     if(Number(show.available_seats)<=0){link.textContent+=" · Sold out";link.style.opacity=".5";link.style.pointerEvents="none";}
     times.appendChild(link);
