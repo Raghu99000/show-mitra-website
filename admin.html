@@ -93,7 +93,7 @@ th{color:#ff6684;background:#17243a}
     <div class="card">
       <h3>Showtime Management</h3>
       <p>Manage movie schedules and prices.</p>
-      <button class="secondary" onclick="comingSoon()">Coming Soon</button>
+      <button onclick="openShowtimes()">Manage Showtimes</button>
     </div>
 
     <div class="card">
@@ -266,6 +266,54 @@ th{color:#ff6684;background:#17243a}
     </div>
   </div>
 
+  <!-- SHOWTIME MANAGEMENT -->
+  <div id="showtimePanel" class="panel hidden">
+    <h2>Showtime Management</h2>
+    <p class="small">Add and manage theatre schedules manually. Active shows appear on the customer website.</p>
+    <div class="actions">
+      <button class="secondary" onclick="loadShowtimes()">Refresh Showtimes</button>
+      <button class="secondary" onclick="resetShowtimeForm();closePanels()">Close</button>
+    </div>
+    <div class="panel" style="background:#17243a;margin:18px 0">
+      <h3 id="showtimeFormTitle">Add New Showtime</h3>
+      <form id="showtimeForm">
+        <input type="hidden" id="showtimeId">
+        <div class="form-grid">
+          <div><label>Theatre *</label><select id="showtimeTheatre" required><option value="">Loading theatres...</option></select></div>
+          <div><label>Movie *</label><select id="showtimeMovie" required><option value="">Loading movies...</option></select></div>
+          <div><label>Show Date & Time *</label><input id="showtimeStarts" type="datetime-local" required></div>
+          <div><label>Screen Name / Number *</label><input id="showtimeScreen" required placeholder="Example: Screen 1"></div>
+          <div><label>Language *</label><input id="showtimeLanguage" required placeholder="Example: Kannada"></div>
+          <div><label>Ticket Price (₹) *</label><input id="showtimePrice" type="number" min="0" step="0.01" required></div>
+          <div><label>Total Seats *</label><input id="showtimeSeats" type="number" min="1" step="1" required></div>
+          <div><label>Show Status</label><select id="showtimeStatus"><option value="active">Active / Published</option><option value="cancelled">Cancelled</option><option value="completed">Completed</option></select></div>
+        </div>
+        <div class="actions">
+          <button type="submit" id="showtimeSaveButton">Save Showtime</button>
+          <button type="button" class="secondary" onclick="resetShowtimeForm()">Clear Form</button>
+        </div>
+        <div id="showtimeFormMessage" class="small"></div>
+      </form>
+    </div>
+    <h3>All Theatre Showtimes</h3>
+    <div class="form-grid">
+      <input id="showtimeSearch" placeholder="Search movie, theatre, screen or city..." oninput="renderShowtimes()">
+      <select id="showtimeFilter" onchange="renderShowtimes()">
+        <option value="">All statuses</option>
+        <option value="active">Active</option>
+        <option value="cancelled">Cancelled</option>
+        <option value="completed">Completed</option>
+      </select>
+    </div>
+    <div id="showtimeListMessage" class="small">Loading showtimes...</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Movie</th><th>Theatre</th><th>Date & Time</th><th>Screen</th><th>Language</th><th>Price</th><th>Seats Available</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody id="showtimeTable"></tbody>
+      </table>
+    </div>
+  </div>
+
   <!-- EVENT MANAGEMENT -->
   <div id="eventPanel" class="panel hidden">
     <h2>Event Management — Bengaluru First</h2>
@@ -332,6 +380,9 @@ INDIA_CITIES.forEach(city=>eventCitySelect.add(new Option(city,city)));
 let allTheatres=[];
 let allEventRequests=[];
 let allMovies=[];
+let allShowtimes=[];
+let showtimeTheatreMap={};
+let showtimeMovieMap={};
 let currentPage=0;
 const pageSize=50;
 
@@ -389,7 +440,7 @@ async function logout(){
 function comingSoon(){alert("This feature will be developed next.");}
 
 function closePanels(){
-  ["theatrePanel","formPanel","ownerPanel","moviePanel","eventPanel"].forEach(id=>{
+  ["theatrePanel","formPanel","ownerPanel","moviePanel","eventPanel","showtimePanel"].forEach(id=>{
     document.getElementById(id).classList.add("hidden");
   });
 }
@@ -1212,6 +1263,180 @@ async function deleteMovie(m){
 
   document.getElementById("movieMessage").textContent="Movie deleted successfully.";
   await loadMovies();
+}
+
+function localDateTimeValue(value){
+  const date=new Date(value);
+  const pad=n=>String(n).padStart(2,"0");
+  return date.getFullYear()+"-"+pad(date.getMonth()+1)+"-"+pad(date.getDate())+"T"+pad(date.getHours())+":"+pad(date.getMinutes());
+}
+
+function resetShowtimeForm(){
+  document.getElementById("showtimeForm").reset();
+  document.getElementById("showtimeId").value="";
+  document.getElementById("showtimeFormTitle").textContent="Add New Showtime";
+  document.getElementById("showtimeSaveButton").textContent="Save Showtime";
+  document.getElementById("showtimeFormMessage").textContent="";
+  document.getElementById("showtimeStatus").value="active";
+}
+
+async function openShowtimes(){
+  closePanels();
+  document.getElementById("showtimePanel").classList.remove("hidden");
+  document.getElementById("showtimeListMessage").textContent="Loading theatres, movies and showtimes...";
+  try{
+    const [theatreResult,movieResult]=await Promise.all([
+      db.from("theatres").select("id,name,city").order("name"),
+      db.from("movies").select("id,title,language,status").in("status",["now_showing","upcoming"]).order("title")
+    ]);
+    if(theatreResult.error)throw theatreResult.error;
+    if(movieResult.error)throw movieResult.error;
+    showtimeTheatreMap={};
+    showtimeMovieMap={};
+    const theatreSelect=document.getElementById("showtimeTheatre");
+    const movieSelect=document.getElementById("showtimeMovie");
+    theatreSelect.innerHTML='<option value="">Choose a theatre</option>';
+    movieSelect.innerHTML='<option value="">Choose a movie</option>';
+    (theatreResult.data||[]).forEach(t=>{
+      showtimeTheatreMap[t.id]=t;
+      const option=document.createElement("option");
+      option.value=t.id;option.textContent=t.name+" — "+(t.city||"");
+      theatreSelect.appendChild(option);
+    });
+    (movieResult.data||[]).forEach(m=>{
+      showtimeMovieMap[m.id]=m;
+      const option=document.createElement("option");
+      option.value=m.id;option.textContent=m.title+" ("+(m.language||"Language TBA")+")";
+      option.dataset.language=m.language||"";
+      movieSelect.appendChild(option);
+    });
+    await loadShowtimes();
+  }catch(error){
+    document.getElementById("showtimeListMessage").textContent="Could not prepare showtime manager: "+error.message;
+  }
+}
+
+async function loadShowtimes(){
+  const message=document.getElementById("showtimeListMessage");
+  const tbody=document.getElementById("showtimeTable");
+  message.textContent="Loading showtimes...";
+  tbody.innerHTML="";
+  try{
+    const {data,error}=await db.from("showtimes")
+      .select("id,movie_id,theatre_id,starts_at,language,screen_name,ticket_price,total_seats,available_seats,status")
+      .order("starts_at",{ascending:false}).limit(1000);
+    if(error)throw error;
+    allShowtimes=data||[];
+    message.textContent="Total showtimes: "+allShowtimes.length;
+    renderShowtimes();
+  }catch(error){
+    message.textContent="Could not load showtimes: "+error.message;
+  }
+}
+
+function renderShowtimes(){
+  const tbody=document.getElementById("showtimeTable");
+  if(!tbody)return;
+  tbody.innerHTML="";
+  const query=(document.getElementById("showtimeSearch").value||"").toLowerCase().trim();
+  const filter=document.getElementById("showtimeFilter").value;
+  const filtered=allShowtimes.filter(s=>{
+    const movie=showtimeMovieMap[s.movie_id]||{};
+    const theatre=showtimeTheatreMap[s.theatre_id]||{};
+    const text=[movie.title,theatre.name,theatre.city,s.screen_name,s.language,s.status].filter(Boolean).join(" ").toLowerCase();
+    return text.includes(query)&&(!filter||s.status===filter);
+  });
+  if(!filtered.length){
+    const tr=document.createElement("tr"),td=document.createElement("td");
+    td.colSpan=9;td.textContent="No showtimes found. Add the first showtime using the form above.";
+    tr.appendChild(td);tbody.appendChild(tr);return;
+  }
+  filtered.forEach(s=>{
+    const movie=showtimeMovieMap[s.movie_id]||{};
+    const theatre=showtimeTheatreMap[s.theatre_id]||{};
+    const tr=document.createElement("tr");
+    const values=[
+      movie.title||"Movie unavailable",
+      (theatre.name||"Theatre unavailable")+(theatre.city?" — "+theatre.city:""),
+      new Date(s.starts_at).toLocaleString("en-IN"),
+      s.screen_name||"—",s.language||"—","₹"+Number(s.ticket_price).toFixed(2),
+      String(s.available_seats)+"/"+String(s.total_seats),s.status
+    ];
+    values.forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.appendChild(td);});
+    const actions=document.createElement("td");
+    const edit=document.createElement("button");edit.className="secondary";edit.textContent="Edit";edit.onclick=()=>editShowtime(s);
+    const cancel=document.createElement("button");cancel.className="reject";cancel.textContent=s.status==="active"?"Cancel":"Set Active";cancel.onclick=()=>toggleShowtimeStatus(s);
+    actions.append(edit,cancel);tr.appendChild(actions);tbody.appendChild(tr);
+  });
+}
+
+function editShowtime(s){
+  document.getElementById("showtimeId").value=s.id;
+  document.getElementById("showtimeTheatre").value=s.theatre_id;
+  document.getElementById("showtimeMovie").value=s.movie_id;
+  document.getElementById("showtimeStarts").value=localDateTimeValue(s.starts_at);
+  document.getElementById("showtimeScreen").value=s.screen_name||"";
+  document.getElementById("showtimeLanguage").value=s.language||"";
+  document.getElementById("showtimePrice").value=s.ticket_price;
+  document.getElementById("showtimeSeats").value=s.total_seats;
+  document.getElementById("showtimeStatus").value=s.status;
+  document.getElementById("showtimeFormTitle").textContent="Edit Showtime";
+  document.getElementById("showtimeSaveButton").textContent="Update Showtime";
+  document.getElementById("showtimeFormMessage").textContent="Editing showtime. Existing booked seats will be preserved.";
+  document.getElementById("showtimeFormTitle").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+document.getElementById("showtimeForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const id=document.getElementById("showtimeId").value;
+  const theatreId=document.getElementById("showtimeTheatre").value;
+  const movieId=document.getElementById("showtimeMovie").value;
+  const startsValue=document.getElementById("showtimeStarts").value;
+  const screen=document.getElementById("showtimeScreen").value.trim();
+  const language=document.getElementById("showtimeLanguage").value.trim();
+  const price=Number(document.getElementById("showtimePrice").value);
+  const totalSeats=Number(document.getElementById("showtimeSeats").value);
+  const status=document.getElementById("showtimeStatus").value;
+  const startDate=new Date(startsValue);
+  const message=document.getElementById("showtimeFormMessage");
+  if(!theatreId||!movieId||!startsValue||!screen||!language||!Number.isFinite(price)||price<0||!Number.isInteger(totalSeats)||totalSeats<1||Number.isNaN(startDate.getTime())){
+    message.textContent="Please complete every field with valid values.";return;
+  }
+  const saveButton=document.getElementById("showtimeSaveButton");
+  saveButton.disabled=true;message.textContent=id?"Updating showtime...":"Saving showtime...";
+  try{
+    let availableSeats=totalSeats;
+    if(id){
+      const existing=allShowtimes.find(s=>s.id===id);
+      if(!existing)throw new Error("Showtime not found. Refresh and try again.");
+      const bookedSeats=Number(existing.total_seats)-Number(existing.available_seats);
+      if(totalSeats<bookedSeats)throw new Error("Total seats cannot be less than the number of already booked seats ("+bookedSeats+").");
+      availableSeats=totalSeats-bookedSeats;
+    }
+    const record={
+      theatre_id:theatreId,movie_id:movieId,starts_at:startDate.toISOString(),
+      screen_name:screen,language,ticket_price:price,total_seats:totalSeats,
+      available_seats:availableSeats,status
+    };
+    const result=id
+      ?await db.from("showtimes").update(record).eq("id",id)
+      :await db.from("showtimes").insert(record);
+    if(result.error)throw result.error;
+    message.textContent=id?"Showtime updated successfully.":"Showtime added successfully.";
+    resetShowtimeForm();
+    await loadShowtimes();
+  }catch(error){
+    message.textContent="Could not save showtime: "+error.message;
+  }finally{saveButton.disabled=false;}
+});
+
+async function toggleShowtimeStatus(showtime){
+  const next=showtime.status==="active"?"cancelled":"active";
+  if(!confirm("Change this showtime status to "+next+"?"))return;
+  const {error}=await db.from("showtimes").update({status:next}).eq("id",showtime.id);
+  if(error){document.getElementById("showtimeListMessage").textContent="Could not update showtime: "+error.message;return;}
+  document.getElementById("showtimeListMessage").textContent="Showtime status updated.";
+  await loadShowtimes();
 }
 
 async function initialize(){
