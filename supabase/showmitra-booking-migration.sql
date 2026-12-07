@@ -1,24 +1,39 @@
 -- ShowMitra booking system migration
--- Run once in Supabase SQL Editor.
+-- Compatible with the original ShowMitra bookings table in 001_initial_schema.sql.
+-- Safe to run again: creates missing booking objects and adds missing columns.
 
 create table if not exists public.bookings (
   id uuid primary key default gen_random_uuid(),
-  showtime_id uuid not null references public.showtimes(id) on delete restrict,
+  booking_reference text unique not null,
   customer_name text not null,
-  customer_mobile text not null,
   customer_email text not null,
-  seat_count integer not null check (seat_count > 0),
-  ticket_price numeric(10,2) not null,
-  booking_fee numeric(10,2) not null default 30,
-  gst_amount numeric(10,2) not null,
-  total_amount numeric(10,2) not null,
-  booking_status text not null default 'pending_payment'
-    check (booking_status in ('pending_payment','confirmed','cancelled')),
-  payment_status text not null default 'demo_pending'
-    check (payment_status in ('demo_pending','paid','failed','refunded')),
-  created_at timestamptz not null default now()
+  customer_phone text,
+  booking_type text not null check (booking_type in ('movie','event')),
+  showtime_id uuid references public.showtimes(id),
+  event_ticket_id uuid references public.event_tickets(id),
+  quantity integer not null check (quantity > 0),
+  total_amount numeric(10,2) not null check (total_amount >= 0),
+  payment_status text not null default 'pending'
+    check (payment_status in ('pending','paid','failed','refunded')),
+  booking_status text not null default 'pending'
+    check (booking_status in ('pending','confirmed','cancelled')),
+  payment_reference text,
+  created_at timestamptz default now(),
+  check (
+    (booking_type = 'movie' and showtime_id is not null and event_ticket_id is null)
+    or
+    (booking_type = 'event' and event_ticket_id is not null and showtime_id is null)
+  )
 );
 
+-- Add booking breakdown fields used by the checkout/confirmation flow.
+alter table public.bookings
+  add column if not exists seat_count integer,
+  add column if not exists ticket_price numeric(10,2),
+  add column if not exists booking_fee numeric(10,2) default 30,
+  add column if not exists gst_amount numeric(10,2);
+
+-- Use the original schema's customer_phone column (not customer_mobile).
 create table if not exists public.booked_seats (
   id uuid primary key default gen_random_uuid(),
   booking_id uuid not null references public.bookings(id) on delete cascade,
@@ -58,6 +73,7 @@ as $$
 declare
   v_show public.showtimes%rowtype;
   v_booking_id uuid;
+  v_booking_reference text;
   v_count integer;
   v_ticket_price numeric(10,2);
   v_fee numeric(10,2) := 30;
@@ -74,7 +90,7 @@ begin
     raise exception 'Enter a valid 10-digit mobile number.';
   end if;
 
-  if p_customer_email !~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$' then
+  if p_customer_email !~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}$' then
     raise exception 'Enter a valid email address.';
   end if;
 
@@ -113,23 +129,29 @@ begin
     raise exception 'Not enough seats are available.';
   end if;
 
-  if (select count(*) from public.booked_seats
-      where showtime_id = p_showtime_id
-        and seat_label = any(p_seats)) > 0 then
+  if exists (
+    select 1 from public.booked_seats
+    where showtime_id = p_showtime_id
+      and seat_label = any(p_seats)
+  ) then
     raise exception 'One or more selected seats have just been booked. Please choose different seats.';
   end if;
 
   v_ticket_price := v_show.ticket_price * v_count;
   v_gst := round((v_ticket_price + v_fee) * 0.18, 2);
   v_total := v_ticket_price + v_fee + v_gst;
+  v_booking_reference := 'SM-' || upper(substr(replace(gen_random_uuid()::text,'-',''),1,12));
 
+  -- Populate both the original booking columns and checkout breakdown columns.
   insert into public.bookings(
-    showtime_id, customer_name, customer_mobile, customer_email,
-    seat_count, ticket_price, booking_fee, gst_amount, total_amount
+    booking_reference, customer_name, customer_email, customer_phone,
+    booking_type, showtime_id, quantity, total_amount,
+    payment_status, booking_status, seat_count, ticket_price,
+    booking_fee, gst_amount
   ) values (
-    p_showtime_id, trim(p_customer_name), trim(p_customer_mobile),
-    lower(trim(p_customer_email)), v_count, v_ticket_price,
-    v_fee, v_gst, v_total
+    v_booking_reference, trim(p_customer_name), lower(trim(p_customer_email)),
+    trim(p_customer_mobile), 'movie', p_showtime_id, v_count, v_total,
+    'pending', 'pending', v_count, v_ticket_price, v_fee, v_gst
   ) returning id into v_booking_id;
 
   insert into public.booked_seats(booking_id, showtime_id, seat_label)
@@ -142,6 +164,7 @@ begin
 
   return jsonb_build_object(
     'booking_id', v_booking_id,
+    'booking_reference', v_booking_reference,
     'ticket_price', v_ticket_price,
     'booking_fee', v_fee,
     'gst_amount', v_gst,
