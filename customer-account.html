@@ -132,7 +132,7 @@ async function init(){
  if(profileError) console.warn("Profile could not be loaded:",profileError);
  const {data:rows,error}=await db.from("bookings")
   .select("id,showtime_id,customer_name,customer_email,quantity,total_amount,booking_status,payment_status,created_at,showtime:showtimes(starts_at,screen_name,language,movie:movies(title),theatre:theatres(name))")
-  .eq("user_id",user.id).order("created_at",{ascending:false});
+  .eq("user_id",user.id).eq("booking_type","movie").order("created_at",{ascending:false});
  if(error){say("Booking history is not available yet. Please ensure the customer-booking database setup has been completed.");console.warn("Booking history query:",error);return}
  movieRows=rows||[];
  renderMovieBookings();
