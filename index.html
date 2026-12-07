@@ -423,7 +423,7 @@ show<span>mitra</span>
 <a href="membership.html">Membership</a>
 </nav>
 
-<a class="btn" href="login.html">Login / Sign Up</a>
+<a class="btn" id="homeLoginButton" href="login.html">Login / Sign Up</a>
 </header>
 
 <!-- CITY LOCATION POPUP -->
@@ -560,6 +560,15 @@ placeholder="Search movies, events or theatres">
 const HOME_SUPABASE_URL="https://pbtageddfdpnxgbhcdiw.supabase.co";
 const HOME_SUPABASE_KEY="sb_publishable_dBZQucklR1U4aR7oLVR-Jw__UPxqbJL";
 const homeDb=window.supabase.createClient(HOME_SUPABASE_URL,HOME_SUPABASE_KEY);
+function showHomeForSession(session){
+ const signedIn=!!session;
+ document.getElementById("welcomeScreen").style.display=signedIn?"none":"flex";
+ document.getElementById("mainWebsite").style.display=signedIn?"block":"none";
+ const loginButton=document.getElementById("homeLoginButton");
+ if(loginButton) loginButton.style.display=signedIn?"none":"inline-block";
+}
+homeDb.auth.getSession().then(({data:{session}})=>showHomeForSession(session));
+homeDb.auth.onAuthStateChange((_event,session)=>showHomeForSession(session));
 const homeEsc=v=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 function homeMovieCard(m){
  const poster=m.poster_url||m.backdrop_url;
