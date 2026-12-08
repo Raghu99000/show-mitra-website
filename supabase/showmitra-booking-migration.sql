@@ -28,6 +28,7 @@ create table if not exists public.bookings (
 
 -- Add booking breakdown fields used by the checkout/confirmation flow.
 alter table public.bookings
+  add column if not exists user_id uuid references auth.users(id) on delete set null,
   add column if not exists seat_count integer,
   add column if not exists ticket_price numeric(10,2),
   add column if not exists booking_fee numeric(10,2) default 30,
@@ -59,6 +60,14 @@ where b.id = bs.booking_id
 
 create index if not exists booked_seats_expiry_idx
 on public.booked_seats(showtime_id, expires_at);
+
+-- Attach older bookings to matching authenticated accounts for booking history.
+update public.bookings b
+set user_id = u.id
+from auth.users u
+where b.user_id is null
+  and lower(b.customer_email) = lower(u.email)
+  and b.booking_type = 'movie';
 
 create index if not exists bookings_showtime_idx on public.bookings(showtime_id);
 create index if not exists booked_seats_booking_idx on public.booked_seats(booking_id);
@@ -193,12 +202,12 @@ begin
 
   -- Populate both the original booking columns and checkout breakdown columns.
   insert into public.bookings(
-    booking_reference, customer_name, customer_email, customer_phone,
+    user_id, booking_reference, customer_name, customer_email, customer_phone,
     booking_type, showtime_id, quantity, total_amount,
     payment_status, booking_status, seat_count, ticket_price,
     booking_fee, gst_amount
   ) values (
-    v_booking_reference, trim(p_customer_name), lower(trim(p_customer_email)),
+    auth.uid(), v_booking_reference, trim(p_customer_name), lower(trim(p_customer_email)),
     trim(p_customer_mobile), 'movie', p_showtime_id, v_count, v_total,
     'pending', 'pending', v_count, v_ticket_price, v_fee, v_gst
   ) returning id into v_booking_id;
