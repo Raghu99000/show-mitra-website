@@ -57,7 +57,22 @@ $("form").addEventListener("submit", async e => {
       p_customer_email: email,
       p_seats: seats
     });
-    if (error) throw error;
+    if (error) {
+      console.error("ShowMitra booking RPC failed:", {
+        message: error.message,
+        code: error.code,
+        details: error.details,
+        hint: error.hint,
+        status: error.status
+      });
+      const detail = [
+        error.message || "Booking request failed.",
+        error.code ? "Code: " + error.code : "",
+        error.details || "",
+        error.hint || ""
+      ].filter(Boolean).join(" | ");
+      throw new Error(detail);
+    }
     const booking = typeof data === "string" ? JSON.parse(data) : data;
     bookingId = booking.booking_id;
 
