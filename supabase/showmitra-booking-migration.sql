@@ -75,6 +75,11 @@ revoke all on public.bookings from anon, authenticated;
 revoke insert, update, delete on public.booked_seats from anon, authenticated;
 grant select on public.booked_seats to anon, authenticated;
 
+-- The server-side payment API uses the Supabase secret key (service_role).
+-- Explicit table grants are required in addition to bypassing RLS.
+grant select, insert, update, delete on public.bookings to service_role;
+grant select, insert, update, delete on public.booked_seats to service_role;
+
 create or replace function public.create_showmitra_booking(
   p_showtime_id uuid,
   p_customer_name text,
