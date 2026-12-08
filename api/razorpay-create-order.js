@@ -20,7 +20,14 @@ export default async function handler(req, res) {
       `${SUPABASE_URL}/rest/v1/bookings?id=eq.${encodeURIComponent(booking_id)}&select=id,total_amount,payment_status,booking_status,payment_reference`,
       { headers: { apikey: SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}` } }
     );
-    if (!db.ok) throw new Error("Could not load booking.");
+    if (!db.ok) {
+      const dbError = await db.text();
+      console.error("ShowMitra booking lookup failed:", db.status, dbError);
+      return json(res, 502, {
+        error: "Could not load booking from Supabase.",
+        diagnostic: `Supabase returned HTTP ${db.status}. Check the Vercel SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY settings, and confirm the bookings table is accessible.`
+      });
+    }
     const rows = await db.json();
     const booking = rows[0];
     if (!booking) return json(res, 404, { error: "Booking not found." });
