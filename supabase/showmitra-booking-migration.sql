@@ -43,6 +43,23 @@ create table if not exists public.booked_seats (
   constraint booked_seats_showtime_seat_unique unique(showtime_id, seat_label)
 );
 
+-- A seat is held for 10 minutes while payment is pending. Paid seats have no expiry.
+alter table public.booked_seats
+  add column if not exists expires_at timestamptz;
+
+update public.booked_seats bs
+set expires_at = case
+  when b.payment_status = 'paid' then null
+  else coalesce(b.created_at, now()) + interval '10 minutes'
+end
+from public.bookings b
+where b.id = bs.booking_id
+  and bs.expires_at is null
+  and b.payment_status <> 'paid';
+
+create index if not exists booked_seats_expiry_idx
+on public.booked_seats(showtime_id, expires_at);
+
 create index if not exists bookings_showtime_idx on public.bookings(showtime_id);
 create index if not exists booked_seats_booking_idx on public.booked_seats(booking_id);
 
@@ -78,7 +95,7 @@ declare
   v_ticket_price numeric(10,2);
   v_fee numeric(10,2) := 30;
   v_gst numeric(10,2);
-  v_total numeric(10,2);
+  v_total numeric(10,2);\n  v_expired_count integer := 0;
 begin
   if nullif(trim(p_customer_name),'') is null
      or nullif(trim(p_customer_mobile),'') is null
