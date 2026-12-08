@@ -77,6 +77,23 @@ export default async function handler(req, res) {
     );
     if (!update.ok) throw new Error("Payment was captured, but ShowMitra could not update the booking. Contact support with payment ID " + razorpay_payment_id);
 
+    // Keep the seats permanently booked once payment is confirmed.
+    const seatUpdate = await fetch(
+      `${SUPABASE_URL}/rest/v1/booked_seats?booking_id=eq.${encodeURIComponent(booking.id)}`,
+      {
+        method: "PATCH",
+        headers: {
+          ...dbHeaders,
+          "Content-Type": "application/json",
+          Prefer: "return=minimal"
+        },
+        body: JSON.stringify({ expires_at: null })
+      }
+    );
+    if (!seatUpdate.ok) {
+      console.error("Could not finalize seat holds for paid booking", booking.id, await seatUpdate.text());
+    }
+
     return json(res, 200, { success: true, booking_id: booking.id, payment_id: razorpay_payment_id });
   } catch (error) {
     return json(res, 500, { error: error.message || "Payment verification failed." });
