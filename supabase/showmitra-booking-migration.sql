@@ -81,6 +81,11 @@ on public.booked_seats for select to anon, authenticated
 using (true);
 
 revoke all on public.bookings from anon, authenticated;
+grant select on public.bookings to authenticated;
+drop policy if exists "Customers can view their own bookings" on public.bookings;
+create policy "Customers can view their own bookings"
+on public.bookings for select to authenticated
+using (user_id = auth.uid());
 revoke insert, update, delete on public.booked_seats from anon, authenticated;
 grant select on public.booked_seats to anon, authenticated;
 
