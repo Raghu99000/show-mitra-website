@@ -95,7 +95,8 @@ declare
   v_ticket_price numeric(10,2);
   v_fee numeric(10,2) := 30;
   v_gst numeric(10,2);
-  v_total numeric(10,2);\n  v_expired_count integer := 0;
+  v_total numeric(10,2);
+  v_expired_count integer := 0;
 begin
   if nullif(trim(p_customer_name),'') is null
      or nullif(trim(p_customer_mobile),'') is null
@@ -142,7 +143,33 @@ begin
 
   v_count := cardinality(p_seats);
 
-  if v_show.available_seats < v_count then
+  -- Release expired unpaid seat holds before checking availability.
+  with expired as (
+    delete from public.booked_seats bs
+    using public.bookings b
+    where bs.booking_id = b.id
+      and bs.showtime_id = p_showtime_id
+      and bs.expires_at is not null
+      and bs.expires_at <= now()
+      and b.payment_status <> 'paid'
+    returning bs.id
+  )
+  select count(*)::integer into v_expired_count from expired;
+
+  if v_expired_count > 0 then
+    update public.showtimes
+    set available_seats = least(total_seats, available_seats + v_expired_count)
+    where id = p_showtime_id;
+
+    update public.bookings
+    set booking_status = 'cancelled'
+    where showtime_id = p_showtime_id
+      and payment_status <> 'paid'
+      and booking_status = 'pending'
+      and created_at <= now() - interval '10 minutes';
+  end if;
+
+  if v_show.available_seats + v_expired_count < v_count then
     raise exception 'Not enough seats are available.';
   end if;
 
@@ -171,8 +198,8 @@ begin
     'pending', 'pending', v_count, v_ticket_price, v_fee, v_gst
   ) returning id into v_booking_id;
 
-  insert into public.booked_seats(booking_id, showtime_id, seat_label)
-  select v_booking_id, p_showtime_id, s
+  insert into public.booked_seats(booking_id, showtime_id, seat_label, expires_at)
+  select v_booking_id, p_showtime_id, s, now() + interval '10 minutes'
   from unnest(p_seats) s;
 
   update public.showtimes
