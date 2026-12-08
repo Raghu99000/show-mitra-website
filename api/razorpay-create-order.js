@@ -29,9 +29,19 @@ export default async function handler(req, res) {
     if (!db.ok) {
       const dbError = await db.text();
       console.error("ShowMitra booking lookup failed:", db.status, dbError);
+      let safeDiagnostic = "Supabase rejected the server credentials or table request.";
+      try {
+        const parsed = JSON.parse(dbError);
+        safeDiagnostic = [parsed.code, parsed.message, parsed.details, parsed.hint]
+          .filter(value => typeof value === "string" && value.length)
+          .join(" — ")
+          .slice(0, 700) || safeDiagnostic;
+      } catch {
+        safeDiagnostic = dbError.replace(/sb_(?:secret|publishable)_[^\s"']+/g, "[REDACTED]").slice(0, 700) || safeDiagnostic;
+      }
       return json(res, 502, {
         error: "Could not load booking from Supabase.",
-        diagnostic: `Supabase returned HTTP ${db.status}. Check the Vercel SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY settings, and confirm the bookings table is accessible.`
+        diagnostic: `Supabase HTTP ${db.status}: ${safeDiagnostic}`
       });
     }
     const rows = await db.json();
