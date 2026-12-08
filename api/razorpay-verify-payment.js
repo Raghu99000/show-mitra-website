@@ -16,7 +16,12 @@ export default async function handler(req, res) {
   }
 
   try {
-    const dbHeaders = { apikey: SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}` };
+    // New Supabase sb_secret_* keys are API keys, not JWTs:
+    // send them in apikey only. Legacy service_role JWTs need both headers.
+    const dbHeaders = { apikey: SUPABASE_SERVICE_ROLE_KEY };
+    if (SUPABASE_SERVICE_ROLE_KEY.startsWith("eyJ")) {
+      dbHeaders.Authorization = `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`;
+    }
     const db = await fetch(
       `${SUPABASE_URL}/rest/v1/bookings?id=eq.${encodeURIComponent(booking_id)}&select=id,total_amount,payment_status,booking_status,payment_reference`,
       { headers: dbHeaders }
