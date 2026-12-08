@@ -138,7 +138,7 @@ async function verifyOtp(){
  }catch(error){message(error.message||"OTP verification failed.",true);}
 }
 el("loginTab").onclick=()=>{accountMode="login";otpSent=false;render();message("");};
-el("registerTab").onclick=()=>{accountMode="register";otpSent=false;render();message("");};
+el("registerTab").onclick=()=>{accountMode="register";authMode="otp";otpSent=false;render();message("Sign-up uses email OTP. Enter your name and email, then tap Send Email OTP.");};
 el("passwordMethod").onclick=()=>{authMode="password";otpSent=false;render();message("");};
 el("otpMethod").onclick=()=>{authMode="otp";otpSent=false;render();message("");};
 el("submitButton").onclick=submit;
