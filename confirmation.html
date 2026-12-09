@@ -1,1 +1,60 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Booking Saved — ShowMitra</title><style>body{margin:0;background:#070a10;color:#fff;font-family:Arial,sans-serif;text-align:center}.wrap{max-width:650px;width:92%;margin:55px auto}.logo{color:#ff315c;font-size:26px;font-weight:900}.icon{font-size:64px;color:#65d69a;margin:20px 0}.card{background:#101621;border:1px solid #263143;border-radius:14px;padding:24px;text-align:left;margin-top:25px}.line{display:flex;justify-content:space-between;gap:15px;padding:12px 0;border-bottom:1px solid #253040;color:#aeb7c5}.line b{color:#fff;text-align:right;overflow-wrap:anywhere}.notice{background:#382c16;color:#ffdb8a;border:1px solid #72551d;padding:14px;border-radius:9px;line-height:1.5;margin-top:18px}.btn{display:block;background:#ff315c;color:#fff;text-decoration:none;padding:14px;border-radius:8px;margin-top:20px} .qrbox{display:none;background:#101621;border:1px solid #263143;border-radius:14px;padding:22px;margin-top:20px}.qrbox canvas{display:block;background:#fff;padding:9px;border-radius:8px;margin:16px auto;max-width:100%}.qrbox p{color:#aeb7c5;font-size:14px;line-height:1.5}</style><script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script></head><body><main class="wrap"><div class="logo">SHOW MITRA</div><div class="icon">✓</div><h1 id="heading">Booking Saved</h1><p id="subtitle" style="color:#9ba6b8">Your selected seats have been recorded.</p><div class="card"><div class="line"><span>Booking ID</span><b id="id"></b></div><div class="line"><span>Name</span><b id="name"></b></div><div class="line"><span>Movie</span><b id="movie"></b></div><div class="line"><span>Showtime</span><b id="time"></b></div><div class="line"><span>Seats</span><b id="seats"></b></div><div class="line"><span>Total</span><b>₹<span id="total"></span></b></div><div class="line"><span>Payment status</span><b id="payment">Pending</b></div></div><section class="qrbox" id="qrbox"><h2 style="text-align:center;margin:0">Your ShowMitra Ticket QR</h2><canvas id="ticketQr"></canvas><p id="qrhelp" style="text-align:center">Show this QR code at the theatre entrance. Keep your booking reference safe.</p></section><div class="notice" id="notice"><strong>Payment not completed.</strong> This is a saved pending booking, not a paid or confirmed ticket.</div><a class="btn" href="index.html">Back to Home</a></main><script>const p=new URLSearchParams(location.search);document.getElementById("id").textContent=p.get("booking_id")||"Unavailable";document.getElementById("name").textContent=p.get("name")||"";document.getElementById("movie").textContent=p.get("movie_title")||"";document.getElementById("time").textContent=p.get("showtime")||"";document.getElementById("seats").textContent=p.get("seats")||"";document.getElementById("total").textContent=p.get("total")||"0.00";if(p.get("payment_status")==="paid"){document.getElementById("heading").textContent="Ticket Confirmed";document.getElementById("subtitle").textContent="Your payment was verified and your booking is confirmed.";document.getElementById("payment").textContent="Paid";if(p.get("booking_id")&&window.QRCode){document.getElementById("qrbox").style.display="block";QRCode.toCanvas(document.getElementById("ticketQr"),"SHOWMITRA|MOVIE|"+p.get("booking_id"),{width:210,margin:2,errorCorrectionLevel:"H"},err=>{if(err){document.getElementById("qrhelp").textContent="QR could not load. Booking reference: "+p.get("booking_id");console.error(err);}});}document.querySelector(".notice").innerHTML="<strong>Payment successful.</strong> Keep your booking reference for entry and support."}if(!p.get("booking_id")){document.querySelector("h1").textContent="Booking details unavailable";document.querySelector(".notice").textContent="No booking reference was provided. Please return to Movies and try again."}</script></body></html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Booking Saved — ShowMitra</title><style>body{margin:0;background:#070a10;color:#fff;font-family:Arial,sans-serif;text-align:center}.wrap{max-width:650px;width:92%;margin:55px auto}.logo{color:#ff315c;font-size:26px;font-weight:900}.icon{font-size:64px;color:#65d69a;margin:20px 0}.card{background:#101621;border:1px solid #263143;border-radius:14px;padding:24px;text-align:left;margin-top:25px}.line{display:flex;justify-content:space-between;gap:15px;padding:12px 0;border-bottom:1px solid #253040;color:#aeb7c5}.line b{color:#fff;text-align:right;overflow-wrap:anywhere}.notice{background:#382c16;color:#ffdb8a;border:1px solid #72551d;padding:14px;border-radius:9px;line-height:1.5;margin-top:18px}.btn{display:block;background:#ff315c;color:#fff;text-decoration:none;padding:14px;border-radius:8px;margin-top:20px} .qrbox{display:none;background:#101621;border:1px solid #263143;border-radius:14px;padding:22px;margin-top:20px}.qrbox canvas,.qrbox img{display:block;background:#fff;padding:9px;border-radius:8px;margin:16px auto;max-width:100%}.qrbox p{color:#aeb7c5;font-size:14px;line-height:1.5}</style><script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script></head><body><main class="wrap"><div class="logo">SHOW MITRA</div><div class="icon">✓</div><h1 id="heading">Booking Saved</h1><p id="subtitle" style="color:#9ba6b8">Your selected seats have been recorded.</p><div class="card"><div class="line"><span>Booking ID</span><b id="id"></b></div><div class="line"><span>Name</span><b id="name"></b></div><div class="line"><span>Movie</span><b id="movie"></b></div><div class="line"><span>Showtime</span><b id="time"></b></div><div class="line"><span>Seats</span><b id="seats"></b></div><div class="line"><span>Total</span><b>₹<span id="total"></span></b></div><div class="line"><span>Payment status</span><b id="payment">Pending</b></div></div><section class="qrbox" id="qrbox"><h2 style="text-align:center;margin:0">Your ShowMitra Ticket QR</h2><div id="ticketQr" style="display:flex;justify-content:center;min-height:20px;margin:16px auto"></div><p id="qrhelp" style="text-align:center">Show this QR code at the theatre entrance. Keep your booking reference safe.</p></section><div class="notice" id="notice"><strong>Payment not completed.</strong> This is a saved pending booking, not a paid or confirmed ticket.</div><a class="btn" href="index.html">Back to Home</a></main><script>
+const p=new URLSearchParams(location.search);
+const $=id=>document.getElementById(id);
+$("id").textContent=p.get("booking_id")||"Unavailable";
+$("name").textContent=p.get("name")||"";
+$("movie").textContent=p.get("movie_title")||"";
+$("time").textContent=p.get("showtime")||"";
+$("seats").textContent=p.get("seats")||"";
+$("total").textContent=p.get("total")||"0.00";
+
+function loadFallbackQrLibrary(){
+ return new Promise((resolve,reject)=>{
+  if(window.QRCode && typeof window.QRCode.toCanvas!=="function"){resolve();return;}
+  const old=document.querySelector('script[data-qrcode-fallback="yes"]');
+  if(old){old.addEventListener("load",resolve,{once:true});old.addEventListener("error",reject,{once:true});return;}
+  const s=document.createElement("script");
+  s.src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
+  s.dataset.qrcodeFallback="yes";
+  s.onload=resolve;s.onerror=reject;document.head.appendChild(s);
+ });
+}
+async function showTicketQr(){
+ const bookingId=p.get("booking_id");
+ const target=$("ticketQr");
+ if(!bookingId){$("qrhelp").textContent="Booking reference is missing.";return;}
+ const payload="SHOWMITRA|MOVIE|"+bookingId;
+ try{
+  if(window.QRCode && typeof window.QRCode.toCanvas==="function"){
+   const canvas=document.createElement("canvas");
+   target.appendChild(canvas);
+   await window.QRCode.toCanvas(canvas,payload,{width:220,margin:2,errorCorrectionLevel:"H"});
+   return;
+  }
+  await loadFallbackQrLibrary();
+  if(typeof window.QRCode==="function"){
+   new window.QRCode(target,{text:payload,width:220,height:220,correctLevel:window.QRCode.CorrectLevel.H});
+   return;
+  }
+  throw new Error("QR library unavailable");
+ }catch(err){
+  console.error("ShowMitra QR generation failed:",err);
+  target.textContent="";
+  $("qrhelp").textContent="QR could not load right now. Your booking reference is "+bookingId+". Please keep it for support.";
+ }
+}
+if(p.get("payment_status")==="paid"){
+ $("heading").textContent="Ticket Confirmed";
+ $("subtitle").textContent="Your payment was verified and your booking is confirmed.";
+ $("payment").textContent="Paid";
+ $("qrbox").style.display="block";
+ showTicketQr();
+ $("notice").innerHTML="<strong>Payment successful.</strong> Keep your booking reference for entry and support.";
+}else{
+ $("notice").innerHTML="<strong>Payment not completed.</strong> This is a saved pending booking, not a paid or confirmed ticket.";
+}
+if(!p.get("booking_id")){
+ $("heading").textContent="Booking details unavailable";
+ $("notice").textContent="No booking reference was provided. Please return to Movies and try again.";
+}
+</script></body></html>
