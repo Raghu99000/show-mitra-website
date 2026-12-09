@@ -18,9 +18,11 @@ main{width:92%;max-width:900px;margin:30px auto}.panel{background:#151923;border
 #status{color:#ffb3c4;line-height:1.5}.hidden{display:none!important}
 input{width:100%;padding:13px;margin:8px 0 14px;border-radius:8px;border:1px solid #343a49;background:#0d111a;color:white;font-size:16px}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.ticketQr{margin-top:18px;padding:16px;background:#0d111a;border:1px solid #343a49;border-radius:10px;text-align:center}.ticketQr canvas{display:block;margin:12px auto;background:#fff;padding:8px;border-radius:8px;max-width:100%}.ticketQr p{color:#aeb7c5;font-size:13px;margin:6px 0}
 @media(max-width:520px){header{justify-content:center}nav{justify-content:center}.line{align-items:flex-start}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
 </head>
 <body>
 <header><a class="logo" href="index.html">show<span>mitra</span></a><nav><a href="index.html">Home</a><a href="movies.html">Movies</a><a href="events.html">Events</a><a href="customer-account.html">My Account</a></nav></header>
@@ -116,6 +118,22 @@ function renderMovieBookings(){
    ["Payment status",row.payment_status||"—"]
   ];
   fields.forEach(([label,value])=>{const line=document.createElement("div");line.className="line";const span=document.createElement("span");span.textContent=label;const b=document.createElement("b");b.textContent=String(value);line.append(span,b);card.appendChild(line)});
+  const isPaid=String(row.payment_status||"").toLowerCase()==="paid";
+  const isConfirmed=String(row.booking_status||"").toLowerCase()==="confirmed";
+  if(isPaid&&isConfirmed){
+   const qrBox=document.createElement("div");qrBox.className="ticketQr";
+   const qrTitle=document.createElement("strong");qrTitle.textContent="Your ShowMitra Ticket QR";qrBox.appendChild(qrTitle);
+   const canvas=document.createElement("canvas");qrBox.appendChild(canvas);
+   const qrNote=document.createElement("p");qrNote.textContent="Show this QR code at the theatre. Keep your booking reference safe.";qrBox.appendChild(qrNote);
+   if(window.QRCode&&typeof window.QRCode.toCanvas==="function"){
+    window.QRCode.toCanvas(canvas,"SHOWMITRA|MOVIE|"+String(row.id),{width:190,margin:2,errorCorrectionLevel:"H"},err=>{
+     if(err){qrNote.textContent="QR could not be displayed. Booking reference: "+String(row.id);console.warn("QR generation failed:",err);}
+    });
+   }else{
+    canvas.remove();qrNote.textContent="QR library could not load. Booking reference: "+String(row.id);
+   }
+   card.appendChild(qrBox);
+  }
   $("bookings").appendChild(card);
  });
 }
