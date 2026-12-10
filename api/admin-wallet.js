@@ -13,8 +13,10 @@ export default async function handler(req,res){
   const auth=await fetch(SUPABASE_URL+"/auth/v1/user",{headers:{apikey:SUPABASE_PUBLIC_KEY,Authorization:"Bearer "+token}});
   if(!auth.ok)return json(res,401,{error:"Your session is invalid. Please sign in again."});
   const user=await auth.json();
-  const roleRes=await fetch(SUPABASE_URL+"/rest/v1/user_roles?user_id=eq."+encodeURIComponent(user.id)+"&select=role",{headers:adminHeaders});
-  if(!roleRes.ok)throw new Error("Could not verify admin permissions.");
+  const roleRes=await fetch(SUPABASE_URL+"/rest/v1/user_roles?user_id=eq."+encodeURIComponent(user.id)+"&select=role",{
+   headers:{apikey:SUPABASE_PUBLIC_KEY,Authorization:"Bearer "+token}
+  });
+  if(!roleRes.ok)throw new Error("Could not verify admin permissions: "+await roleRes.text());
   const roles=await roleRes.json();
   if(!roles.some(r=>r.role==="admin"))return json(res,403,{error:"Admin access required."});
   const get=async(path)=>{const r=await fetch(SUPABASE_URL+"/rest/v1/"+path,{headers:adminHeaders});if(!r.ok)throw new Error(await r.text());return r.json();};
