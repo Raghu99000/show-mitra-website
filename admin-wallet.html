@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ShowMitra Admin Wallet</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080d18;color:#f4f6fb;font-family:Arial,sans-serif}header{padding:18px 5%;background:#101827;display:flex;justify-content:space-between;align-items:center;gap:12px}.logo{font-weight:800;color:#ff315c;font-size:22px}a{color:#ff8097}.wrap{max-width:1180px;margin:auto;padding:28px 18px}.login,.panel,.card{background:#111c2e;border:1px solid #26364e;border-radius:13px;padding:20px}.login{max-width:420px;margin:70px auto}.hidden{display:none}input,button{padding:12px;border-radius:8px;border:1px solid #344158}input{display:block;width:100%;margin:10px 0;background:#0d1728;color:white}button{background:#ff315c;color:white;border:0;font-weight:bold;cursor:pointer;margin:4px}button.secondary{background:#26364e}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin:20px 0}.card small,.muted{color:#aab5c8}.amount{font-size:27px;font-weight:800;margin-top:10px}.panel{margin:18px 0;overflow:hidden}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:left;padding:11px;border-bottom:1px solid #26364e;font-size:13px;vertical-align:top}th{color:#ff8097}#message{color:#ffb2c2;line-height:1.5;white-space:pre-wrap}.note{color:#f5cc83;font-size:13px;line-height:1.5}
+</style>
+</head>
+<body>
+<header><div class="logo">SHOW MITRA · ADMIN WALLET</div><a href="admin.html">Back to Admin</a></header>
+<div id="login" class="login">
+<h2>Admin Login</h2><p class="muted">Sign in using your existing ShowMitra admin account.</p>
+<form id="loginForm"><input id="email" type="email" placeholder="Admin email" required><input id="password" type="password" placeholder="Password" required><button type="submit">Login</button></form><div id="message"></div>
+</div>
+<main id="app" class="wrap hidden">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h1>Wallet Overview</h1><div id="adminEmail" class="muted"></div></div><div><button class="secondary" onclick="loadWallet()">Refresh</button><button onclick="logout()">Logout</button></div></div>
+<div class="grid" id="summaryCards"><div class="card">Loading wallet summary…</div></div>
+<div class="note">This page displays the ShowMitra commission ledger recorded in Supabase. It is not a bank balance or proof that funds have been settled. Withdrawals are not processed from this page.</div>
+<section class="panel"><h2>Wallet Transactions</h2><div id="txMessage" class="muted">Loading…</div><div class="tablewrap"><table><thead id="txHead"></thead><tbody id="txBody"></tbody></table></div></section>
+<section class="panel"><h2>Withdrawal Requests</h2><div id="wdMessage" class="muted">Loading…</div><div class="tablewrap"><table><thead id="wdHead"></thead><tbody id="wdBody"></tbody></table></div></section>
+</main>
+<script>
+const SUPABASE_URL="https://pbtageddfdpnxgbhcdiw.supabase.co";
+const SUPABASE_KEY="sb_publishable_dBZQucklR1U4aR7oLVR-Jw__UPxqbJL";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+function showLogin(msg){$("login").classList.remove("hidden");$("app").classList.add("hidden");$("message").textContent=msg||"";}
+async function checkAdmin(){
+ const {data:{user},error:userError}=await db.auth.getUser();
+ if(userError||!user){showLogin("Please sign in.");return false;}
+ const {data:role,error}=await db.from("user_roles").select("role").eq("user_id",user.id).maybeSingle();
+ if(error){showLogin("Could not verify admin role: "+error.message);return false;}
+ if(!role||role.role!=="admin"){await db.auth.signOut();showLogin("Access denied. Admin account required.");return false;}
+ $("login").classList.add("hidden");$("app").classList.remove("hidden");$("adminEmail").textContent="Signed in as "+(user.email||"admin");await loadWallet();return true;
+}
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("message").textContent="Signing in…";const {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error){$("message").textContent=error.message;return;}await checkAdmin();});
+async function logout(){await db.auth.signOut();showLogin("You have logged out.");}
+function money(value){const n=Number(value);return Number.isFinite(n)?"₹"+(n/100).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2}):"—";}
+function nice(k){return String(k).replace(/_/g," ").replace(/\b\w/g,c=>c.toUpperCase());}
+function cellValue(k,v){if(v===null||v===undefined||v==="")return "—";if(/amount_paise|balance_paise|total_.*paise|.*_paise$/.test(k)&&Number.isFinite(Number(v)))return money(v);if(typeof v==="object")return JSON.stringify(v);if(typeof v==="string"&&/^\d{4}-\d\d-\d\dT/.test(v))return new Date(v).toLocaleString("en-IN");return String(v);}
+function renderTable(prefix,rows,empty){const head=$(prefix+"Head"),body=$(prefix+"Body");head.innerHTML="";body.innerHTML="";if(!rows||!rows.length){$(prefix+"Message").textContent=empty;return;}const keys=Object.keys(rows[0]);const tr=document.createElement("tr");keys.forEach(k=>{const th=document.createElement("th");th.textContent=nice(k);tr.appendChild(th)});head.appendChild(tr);rows.forEach(row=>{const r=document.createElement("tr");keys.forEach(k=>{const td=document.createElement("td");td.textContent=cellValue(k,row[k]);r.appendChild(td)});body.appendChild(r)});$(prefix+"Message").textContent="Showing "+rows.length+" record(s).";}
+function renderSummary(row){const host=$("summaryCards");host.innerHTML="";if(!row){host.textContent="No wallet summary row returned.";return;}const preferred=["balance_paise","available_balance_paise","total_credits_paise","total_debits_paise","total_commission_paise"];let keys=preferred.filter(k=>row[k]!==undefined);if(!keys.length)keys=Object.keys(row);keys.forEach(k=>{const card=document.createElement("div");card.className="card";const label=document.createElement("small");label.textContent=nice(k);const value=document.createElement("div");value.className="amount";value.textContent=/_paise$/.test(k)?money(row[k]):String(row[k]??"—");card.append(label,value);host.appendChild(card)});}
+async function loadWallet(){
+ $("txMessage").textContent="Loading transactions…";$("wdMessage").textContent="Loading withdrawal requests…";$("summaryCards").textContent="Loading summary…";
+ const results=await Promise.all([
+  db.from("showmitra_wallet_summary").select("*"),
+  db.from("showmitra_wallet_transactions").select("*").order("created_at",{ascending:false}).limit(100),
+  db.from("showmitra_withdrawal_requests").select("*").order("created_at",{ascending:false}).limit(100)
+ ]);
+ const [summary,tx,wd]=results;
+ if(summary.error){$("summaryCards").textContent="Summary unavailable: "+summary.error.message;}else renderSummary((summary.data||[])[0]||null);
+ if(tx.error){$("txMessage").textContent="Could not load transactions: "+tx.error.message;}else renderTable("tx",tx.data||[],"No wallet transactions recorded yet.");
+ if(wd.error){$("wdMessage").textContent="Could not load withdrawal requests: "+wd.error.message;}else renderTable("wd",wd.data||[],"No withdrawal requests recorded yet.");
+}
+async function init(){const {data:{session}}=await db.auth.getSession();if(session)await checkAdmin();else showLogin("");}
+init();
+</script>
+</body></html>
