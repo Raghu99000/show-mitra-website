@@ -337,6 +337,15 @@ th{color:#ff6684;background:#17243a}
       </div>
       <label>Venue Address</label><textarea id="eventAddress" placeholder="Full venue address"></textarea>
       <label>Event Description</label><textarea id="eventDescription" placeholder="Tell customers about the event"></textarea>
+      <h3>Organiser Direct UPI Payment</h3>
+      <p class="small">Upload the QR code that belongs to this event. Customers will pay the organiser directly. Payment must be verified before confirming tickets.</p>
+      <div class="form-grid">
+        <div><label>Organiser UPI ID</label><input id="eventOrganizerUpi" placeholder="organiser@upi"></div>
+        <div><label>Organiser / Payee Name</label><input id="eventOrganizerName" placeholder="Name shown in UPI app"></div>
+        <div><label>Upload Organiser QR Image</label><input id="eventOrganizerQr" type="file" accept="image/png,image/jpeg,image/webp"></div>
+        <div><label>Enable Direct UPI Payment</label><select id="eventPaymentEnabled"><option value="false">Disabled</option><option value="true">Enabled</option></select></div>
+      </div>
+      <div id="eventQrPreview" class="small"></div>
       <div class="form-grid">
         <div><label>Publication Status</label><select id="eventStatus"><option value="draft">Draft (not public)</option><option value="published">Published (visible to customers)</option><option value="cancelled">Cancelled</option></select></div>
       </div>
@@ -736,6 +745,11 @@ function resetEventForm(){
   document.getElementById("eventCity").value="Bengaluru";
   document.getElementById("eventPrice").value="0";
   document.getElementById("eventStatus").value="draft";
+  document.getElementById("eventOrganizerUpi").value="";
+  document.getElementById("eventOrganizerName").value="";
+  document.getElementById("eventOrganizerQr").value="";
+  document.getElementById("eventPaymentEnabled").value="false";
+  document.getElementById("eventQrPreview").textContent="";
   document.getElementById("eventFormTitle").textContent="Add New Event";
   document.getElementById("eventSaveButton").textContent="Save Event";
   document.getElementById("eventMessage").textContent="";
@@ -875,6 +889,11 @@ function editEvent(e){
   document.getElementById("eventBooking").value=e.booking_url||"";
   document.getElementById("eventAddress").value=e.address||"";
   document.getElementById("eventDescription").value=e.description||"";
+  document.getElementById("eventOrganizerUpi").value=e.organizer_upi_id||"";
+  document.getElementById("eventOrganizerName").value=e.organizer_upi_name||"";
+  document.getElementById("eventPaymentEnabled").value=String(!!e.event_payment_enabled);
+  document.getElementById("eventOrganizerQr").value="";
+  document.getElementById("eventQrPreview").innerHTML=e.organizer_qr_url?'<img src="'+e.organizer_qr_url+'" alt="Current organiser QR" style="max-width:180px;display:block;margin-top:8px;border-radius:10px"><span>Current QR is saved. Upload another image to replace it.</span>':"No organiser QR uploaded yet.";
   document.getElementById("eventStatus").value=e.status||"draft";
   document.getElementById("eventFormTitle").textContent="Edit Event";
   document.getElementById("eventSaveButton").textContent="Update Event";
@@ -903,8 +922,15 @@ document.getElementById("eventForm").addEventListener("submit",async e=>{
     booking_url:document.getElementById("eventBooking").value.trim()||null,
     address:document.getElementById("eventAddress").value.trim()||null,
     description:document.getElementById("eventDescription").value.trim()||null,
+    organizer_upi_id:document.getElementById("eventOrganizerUpi").value.trim()||null,
+    organizer_upi_name:document.getElementById("eventOrganizerName").value.trim()||null,
+    event_payment_enabled:document.getElementById("eventPaymentEnabled").value==="true",
     status:document.getElementById("eventStatus").value
   };
+  const qrFile=document.getElementById("eventOrganizerQr").files[0]||null;
+  if(qrFile && !["image/png","image/jpeg","image/webp"].includes(qrFile.type)){message.textContent="Please upload a PNG, JPG or WEBP QR image.";return;}
+  if(qrFile && qrFile.size>5*1024*1024){message.textContent="QR image must be 5 MB or smaller.";return;}
+  if(record.event_payment_enabled && (!record.organizer_upi_id || !record.organizer_upi_name || (!qrFile && !id))){message.textContent="To enable direct UPI payment, enter the organiser UPI ID and name, and upload a QR image.";return;}
   message.textContent=id?"Updating event...":"Saving event...";
   if(submissionId){
     const {error}=await db.from("event_submissions").update({
@@ -917,8 +943,25 @@ document.getElementById("eventForm").addEventListener("submit",async e=>{
     message.textContent="Organiser request updated. Approve it from the requests table when ready.";
     resetEventForm();await loadEventRequests();return;
   }
-  const result=id?await db.from("events").update(record).eq("id",id):await db.from("events").insert(record);
-  if(result.error){message.textContent="Could not save event: "+result.error.message;return;}
+  let savedEventId=id;
+  if(id){
+    const {error}=await db.from("events").update(record).eq("id",id);
+    if(error){message.textContent="Could not save event: "+error.message;return;}
+  }else{
+    const {data,error}=await db.from("events").insert(record).select("id").single();
+    if(error){message.textContent="Could not save event: "+error.message;return;}
+    savedEventId=data.id;
+  }
+  if(qrFile){
+    message.textContent="Uploading organiser QR image...";
+    const ext=qrFile.name.split(".").pop().toLowerCase();
+    const filePath=savedEventId+"/organiser-qr-"+Date.now()+"."+ext;
+    const {error:uploadError}=await db.storage.from("event-payment-qr").upload(filePath,qrFile,{upsert:true,contentType:qrFile.type});
+    if(uploadError){message.textContent="Event saved, but QR upload failed: "+uploadError.message;return;}
+    const {data:publicUrl}=db.storage.from("event-payment-qr").getPublicUrl(filePath);
+    const {error:updateError}=await db.from("events").update({organizer_qr_url:publicUrl.publicUrl}).eq("id",savedEventId);
+    if(updateError){message.textContent="QR uploaded, but event QR link could not be saved: "+updateError.message;return;}
+  }
   message.textContent="Event saved successfully.";
   resetEventForm();
   await loadEvents();
