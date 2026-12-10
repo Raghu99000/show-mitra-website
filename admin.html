@@ -363,6 +363,11 @@ th{color:#ff6684;background:#17243a}
       <table><thead><tr><th>Event / Organiser</th><th>Contact</th><th>City / Venue</th><th>Date</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead><tbody id="eventRequestTable"></tbody></table>
     </div>
     <input type="hidden" id="eventSubmissionEditId">
+    <h3>Customer Event Bookings — UPI Verification</h3>
+    <p class="small">Check the UPI transaction and screenshot before approving. Approval issues the ticket code.</p>
+    <button type="button" class="secondary" onclick="loadEventBookings()">Refresh Customer Bookings</button>
+    <div id="eventBookingMessage" class="small"></div>
+    <div class="table-wrap"><table><thead><tr><th>Customer / Event</th><th>Tickets / Amount</th><th>UPI Transaction ID</th><th>Payment Proof</th><th>Status</th><th>Actions</th></tr></thead><tbody id="eventBookingTable"></tbody></table></div>
     <h3>All Events</h3>
     <input id="eventSearch" placeholder="Search event, venue or city..." oninput="renderEvents()">
     <div id="eventListMessage" class="small"></div>
@@ -736,6 +741,7 @@ function openEvents(){
   resetEventForm();
   loadEvents();
   loadEventRequests();
+  loadEventBookings();
 }
 
 function resetEventForm(){
@@ -837,6 +843,71 @@ async function rejectEventRequest(r){
   if(error){document.getElementById("eventRequestMessage").textContent="Could not reject request: "+error.message;return;}
   document.getElementById("eventRequestMessage").textContent="Request rejected: "+r.title;
   await loadEventRequests();
+}
+
+async function loadEventBookings(){
+  const message=document.getElementById("eventBookingMessage");
+  const tbody=document.getElementById("eventBookingTable");
+  message.textContent="Loading customer event bookings...";
+  tbody.innerHTML="";
+  const {data,error}=await db.from("event_bookings")
+    .select("id,event_id,customer_name,customer_mobile,customer_email,ticket_quantity,ticket_amount,organizer_commission_due,upi_transaction_id,payment_proof_path,payment_status,ticket_code,created_at")
+    .order("created_at",{ascending:false}).limit(300);
+  if(error){message.textContent="Could not load bookings: "+error.message;return;}
+  if(!data||!data.length){message.textContent="No customer event bookings yet.";return;}
+  const eventIds=[...new Set(data.map(b=>b.event_id))];
+  const eventResult=await db.from("events").select("id,title").in("id",eventIds);
+  const eventMap=Object.fromEntries((eventResult.data||[]).map(e=>[e.id,e.title]));
+  message.textContent="Total bookings: "+data.length+" • Organiser commission due on approval: ₹15 per ticket.";
+  for(const b of data){
+    const tr=document.createElement("tr");
+    const customer=document.createElement("td");
+    customer.textContent=(b.customer_name||"Customer")+"\n"+(b.customer_mobile||"")+"\n"+(b.customer_email||"")+"\n"+(eventMap[b.event_id]||"Event");
+    customer.style.whiteSpace="pre-line";tr.appendChild(customer);
+    const amount=document.createElement("td");
+    amount.textContent=String(b.ticket_quantity)+" ticket(s)\n₹"+Number(b.ticket_amount).toFixed(2)+"\nCommission due: ₹"+Number(b.organizer_commission_due).toFixed(2);
+    amount.style.whiteSpace="pre-line";tr.appendChild(amount);
+    const txn=document.createElement("td");txn.textContent=b.upi_transaction_id;tr.appendChild(txn);
+    const proof=document.createElement("td");
+    const proofButton=document.createElement("button");proofButton.className="secondary";proofButton.textContent="View Screenshot";
+    proofButton.onclick=async()=>{
+      proofButton.disabled=true;
+      const signed=await db.storage.from("event-payment-proofs").createSignedUrl(b.payment_proof_path,300);
+      proofButton.disabled=false;
+      if(signed.error){message.textContent="Could not open proof: "+signed.error.message;return;}
+      window.open(signed.data.signedUrl,"_blank","noopener");
+    };
+    proof.appendChild(proofButton);tr.appendChild(proof);
+    const status=document.createElement("td");status.textContent=b.payment_status+(b.ticket_code?"\nTicket code: "+b.ticket_code:"");status.style.whiteSpace="pre-line";tr.appendChild(status);
+    const actions=document.createElement("td");
+    if(b.payment_status==="pending"){
+      const approve=document.createElement("button");approve.className="approve";approve.textContent="Approve & Issue Ticket";
+      approve.onclick=()=>reviewEventBooking(b,"approved");
+      const reject=document.createElement("button");reject.className="reject";reject.textContent="Reject";
+      reject.onclick=()=>reviewEventBooking(b,"rejected");
+      actions.append(approve,reject);
+    }else{actions.textContent="Reviewed";}
+    tr.appendChild(actions);tbody.appendChild(tr);
+  }
+}
+
+async function reviewEventBooking(booking,status){
+  const promptText=status==="approved"
+    ?"Confirm you checked the UPI payment in the organiser's account and want to issue this ticket?"
+    :"Reject this payment proof?";
+  if(!confirm(promptText))return;
+  const update={
+    payment_status:status,
+    reviewed_at:new Date().toISOString(),
+    admin_note:status==="approved"?"UPI payment verified by admin.":"Payment proof rejected by admin."
+  };
+  if(status==="approved")update.ticket_code=crypto.randomUUID();
+  const {error}=await db.from("event_bookings").update(update).eq("id",booking.id).eq("payment_status","pending");
+  if(error){document.getElementById("eventBookingMessage").textContent="Could not review booking: "+error.message;return;}
+  document.getElementById("eventBookingMessage").textContent=status==="approved"
+    ?"Payment approved. Ticket code issued: "+update.ticket_code
+    :"Payment rejected.";
+  await loadEventBookings();
 }
 
 async function loadEvents(){
