@@ -39,7 +39,7 @@ function cardHtml(e){
  const category=String(e.category||'event').toLowerCase();
  const theme=category.includes('music')||category.includes('concert')?'music':category.includes('sport')?'sports':category.includes('art')||category.includes('exhibition')?'arts':category.includes('comic')?'comic':category.includes('culture')?'culture':category.includes('book')||category.includes('literature')?'books':'festival';
  const poster=e.poster_url?'<img src="'+esc(e.poster_url)+'" alt="'+esc(e.title)+' poster" loading="lazy" onerror="this.remove()">':'<div class="poster-art '+theme+'"><span class="poster-brand">SHOWMITRA · EVENTS</span><span class="poster-title">'+esc(e.title)+'</span><span class="poster-meta">'+esc(e.city||'INDIA')+' · '+esc(new Date(e.starts_at).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}))+'</span></div>';
- const booking=e.booking_url?'<a class="book" href="'+esc(e.booking_url)+'" target="_blank" rel="noopener noreferrer">Official Tickets / Details</a>':'<span class="muted" style="font-size:13px">Booking details coming soon</span>';
+ const booking=e.event_payment_enabled&&e.organizer_upi_id&&e.organizer_qr_url&&Number(e.price_from)>0?'<a class="book" href="event-checkout.html?event='+encodeURIComponent(e.id)+'">Book Tickets</a>':e.booking_url?'<a class="book" href="'+esc(e.booking_url)+'" target="_blank" rel="noopener noreferrer">Official Tickets / Details</a>':'<span class="muted" style="font-size:13px">Booking details coming soon</span>';
  return '<article class="card"><div class="poster">'+poster+'</div><div class="info"><span class="tag">'+esc(e.category||'Event')+'</span><h2>'+esc(e.title)+'</h2><p class="detail">📅 '+esc(dateText(e.starts_at))+'</p><p class="detail">📍 '+esc(e.venue_name)+(e.city?' · '+esc(e.city):'')+'</p>'+(e.address?'<p class="detail">'+esc(e.address)+'</p>':'')+(e.description?'<p class="description">'+esc(e.description)+'</p>':'')+'<div class="bottom"><span class="price">'+(Number(e.price_from)>0?'From ₹'+Number(e.price_from).toLocaleString('en-IN'):'Check organiser')+'</span>'+booking+'</div></div></article>';
 }
 function render(){
@@ -60,7 +60,7 @@ function render(){
 async function loadEvents(){
  const status=document.getElementById('status');
  try{
-  const {data,error}=await db.from('events').select('id,title,description,category,city,venue_name,address,starts_at,ends_at,price_from,poster_url,booking_url,status').eq('status','published').or('starts_at.gte.'+new Date().toISOString()+',ends_at.gte.'+new Date().toISOString()).order('starts_at',{ascending:true});
+  const {data,error}=await db.from('events').select('id,title,description,category,city,venue_name,address,starts_at,ends_at,price_from,poster_url,booking_url,status,event_payment_enabled,organizer_upi_id,organizer_upi_name,organizer_qr_url').eq('status','published').or('starts_at.gte.'+new Date().toISOString()+',ends_at.gte.'+new Date().toISOString()).order('starts_at',{ascending:true});
   if(error)throw error;
   allEvents=data||[];
   const categorySelect=document.getElementById('category');
