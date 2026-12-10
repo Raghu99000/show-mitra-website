@@ -231,8 +231,10 @@ th{color:#ff6684;background:#17243a}
       <label>Description</label>
       <textarea id="movieDescription" placeholder="Enter movie description"></textarea>
 
-      <label>Poster Image URL</label>
-      <input id="moviePoster" type="url" placeholder="Paste poster image URL">
+      <label>Movie Poster Image</label>
+      <input id="moviePosterFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+      <input id="moviePoster" type="hidden">
+      <div id="moviePosterPreview" class="small">Choose a poster image from your device (PNG, JPG, WEBP or GIF; max 5 MB).</div>
 
       <label>Trailer URL</label>
       <input id="movieTrailer" type="url" placeholder="Paste trailer URL">
@@ -1176,6 +1178,9 @@ function openMovies(){
 function resetMovieForm(){
   document.getElementById("movieForm").reset();
   document.getElementById("movieId").value="";
+  document.getElementById("moviePosterFile").value="";
+  document.getElementById("moviePoster").value="";
+  document.getElementById("moviePosterPreview").textContent="Choose a poster image from your device (PNG, JPG, WEBP or GIF; max 5 MB).";
   document.getElementById("movieFormTitle").textContent="Add New Movie";
   document.getElementById("movieSaveButton").textContent="Save Movie";
   document.getElementById("movieMessage").textContent="";
@@ -1303,6 +1308,11 @@ function editMovie(m){
   document.getElementById("movieStatus").value=m.status||"upcoming";
   document.getElementById("movieDescription").value=m.description||"";
   document.getElementById("moviePoster").value=m.poster_url||"";
+  document.getElementById("moviePosterFile").value="";
+  const posterPreview=document.getElementById("moviePosterPreview");
+  posterPreview.innerHTML=m.poster_url
+    ? '<img src="'+m.poster_url+'" alt="Current movie poster" style="max-width:120px;max-height:170px;display:block;margin:8px 0;border-radius:8px">Current poster saved. Choose another image to replace it.'
+    : "No poster selected yet.";
   document.getElementById("movieTrailer").value=m.trailer_url||"";
   document.getElementById("movieFormTitle").textContent="Edit Movie";
   document.getElementById("movieSaveButton").textContent="Update Movie";
@@ -1310,19 +1320,57 @@ function editMovie(m){
   document.getElementById("movieFormTitle").scrollIntoView({behavior:"smooth"});
 }
 
+document.getElementById("moviePosterFile").addEventListener("change",e=>{
+  const file=e.target.files[0];
+  const preview=document.getElementById("moviePosterPreview");
+  if(!file){preview.textContent="No new poster selected.";return;}
+  if(!["image/png","image/jpeg","image/webp","image/gif"].includes(file.type)){
+    e.target.value="";preview.textContent="Please choose a PNG, JPG, WEBP or GIF image.";return;
+  }
+  if(file.size>5*1024*1024){
+    e.target.value="";preview.textContent="Poster image must be 5 MB or smaller.";return;
+  }
+  const image=document.createElement("img");
+  image.src=URL.createObjectURL(file);
+  image.alt="Selected movie poster";
+  image.style="max-width:120px;max-height:170px;display:block;margin:8px 0;border-radius:8px";
+  preview.replaceChildren(image,document.createTextNode(file.name));
+});
+
 document.getElementById("movieForm").addEventListener("submit",async e=>{
   e.preventDefault();
 
   const message=document.getElementById("movieMessage");
   const id=document.getElementById("movieId").value;
+  const posterFile=document.getElementById("moviePosterFile").files[0];
   message.textContent=id?"Updating movie...":"Adding movie...";
+
+  let posterUrl=document.getElementById("moviePoster").value.trim()||null;
+  if(posterFile){
+    const validTypes=["image/png","image/jpeg","image/webp","image/gif"];
+    if(!validTypes.includes(posterFile.type)||posterFile.size>5*1024*1024){
+      message.textContent="Choose a valid poster image (PNG, JPG, WEBP or GIF) up to 5 MB.";
+      return;
+    }
+    message.textContent="Uploading movie poster...";
+    const extension=posterFile.name.split(".").pop().toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
+    const safeTitle=document.getElementById("movieTitle").value.trim().toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"movie");
+    const filePath="movie-posters/"+safeTitle+"-"+Date.now()+"."+extension;
+    const {error:uploadError}=await db.storage.from("event-payment-qr").upload(filePath,posterFile,{upsert:true,contentType:posterFile.type});
+    if(uploadError){
+      message.textContent="Poster upload failed: "+uploadError.message+". Check Storage access for the event-payment-qr bucket.";
+      return;
+    }
+    const {data:publicUrl}=db.storage.from("event-payment-qr").getPublicUrl(filePath);
+    posterUrl=publicUrl.publicUrl;
+  }
 
   const record={
     title:document.getElementById("movieTitle").value.trim(),
     description:document.getElementById("movieDescription").value.trim()||null,
     language:document.getElementById("movieLanguage").value.trim()||null,
     genre:document.getElementById("movieGenre").value.trim()||null,
-    poster_url:document.getElementById("moviePoster").value.trim()||null,
+    poster_url:posterUrl,
     trailer_url:document.getElementById("movieTrailer").value.trim()||null,
     release_date:document.getElementById("movieReleaseDate").value||null,
     duration_minutes:document.getElementById("movieDuration").value
