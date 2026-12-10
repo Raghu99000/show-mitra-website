@@ -54,8 +54,8 @@ async function loadWallet(){
   renderTable("wd",data.withdrawals||[],"No withdrawal requests recorded yet.");
  }catch(error){
   $("summaryCards").textContent="Summary unavailable: "+error.message;
-  $("txMessage").textContent="Could not load transactions.";
-  $("wdMessage").textContent="Could not load withdrawal requests.";
+  $("txMessage").textContent="API error: "+error.message;
+  $("wdMessage").textContent="API error: "+error.message;
  }
 }
 async function init(){const {data:{session}}=await db.auth.getSession();if(session)await checkAdmin();else showLogin("");}
