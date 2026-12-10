@@ -23,14 +23,34 @@ export default async function handler(req, res) {
       dbHeaders.Authorization = `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`;
     }
     const db = await fetch(
-      `${SUPABASE_URL}/rest/v1/bookings?id=eq.${encodeURIComponent(booking_id)}&select=id,total_amount,payment_status,booking_status,payment_reference`,
+      `${SUPABASE_URL}/rest/v1/bookings?id=eq.${encodeURIComponent(booking_id)}&select=id,total_amount,quantity,payment_status,booking_status,payment_reference`,
       { headers: dbHeaders }
     );
     if (!db.ok) throw new Error("Could not load booking.");
     const rows = await db.json();
     const booking = rows[0];
     if (!booking) return json(res, 404, { error: "Booking not found." });
-    if (booking.payment_status === "paid") return json(res, 200, { success: true, booking_id });
+    if (booking.payment_status === "paid") {
+      // A previous verification may have marked the booking paid but failed
+      // before crediting the wallet. Retry the idempotent wallet credit.
+      if (booking.payment_reference !== razorpay_payment_id) {
+        return json(res, 400, { error: "This booking is already paid with a different payment reference." });
+      }
+      const walletRetry = await fetch(`${SUPABASE_URL}/rest/v1/rpc/record_showmitra_commission`, {
+        method: "POST",
+        headers: { ...dbHeaders, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          p_booking_id: String(booking.id),
+          p_payment_id: razorpay_payment_id
+        })
+      });
+      if (!walletRetry.ok) {
+        const detail = await walletRetry.text();
+        console.error("Wallet credit retry failed:", detail);
+        return json(res, 500, { error: "Booking is paid, but wallet credit is pending. Please retry verification; do not pay again." });
+      }
+      return json(res, 200, { success: true, booking_id, wallet_credited: true });
+    }
 
     if (booking.payment_reference !== razorpay_order_id) {
       return json(res, 400, { error: "Payment order does not match this booking." });
@@ -99,7 +119,38 @@ export default async function handler(req, res) {
       console.error("Could not finalize seat holds for paid booking", booking.id, await seatUpdate.text());
     }
 
-    return json(res, 200, { success: true, booking_id: booking.id, payment_id: razorpay_payment_id });
+    // Credit ShowMitra's ₹15-per-ticket ledger only after Razorpay capture
+    // and booking confirmation. The database function prevents duplicate credits.
+    const walletResponse = await fetch(
+      `${SUPABASE_URL}/rest/v1/rpc/record_showmitra_commission`,
+      {
+        method: "POST",
+        headers: {
+          ...dbHeaders,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          p_booking_id: String(booking.id),
+          p_payment_id: razorpay_payment_id
+        })
+      }
+    );
+    if (!walletResponse.ok) {
+      const detail = await walletResponse.text();
+      console.error("Booking paid but wallet credit failed:", detail);
+      return json(res, 500, {
+        error: "Payment is confirmed, but ShowMitra wallet credit is pending. Please retry verification; do not pay again.",
+        booking_id: booking.id,
+        payment_id: razorpay_payment_id
+      });
+    }
+
+    return json(res, 200, {
+      success: true,
+      booking_id: booking.id,
+      payment_id: razorpay_payment_id,
+      wallet_credited: true
+    });
   } catch (error) {
     return json(res, 500, { error: error.message || "Payment verification failed." });
   }
