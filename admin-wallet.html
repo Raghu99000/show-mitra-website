@@ -28,12 +28,11 @@ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
 function showLogin(msg){$("login").classList.remove("hidden");$("app").classList.add("hidden");$("message").textContent=msg||"";}
 async function checkAdmin(){
- const {data:{user},error:userError}=await db.auth.getUser();
- if(userError||!user){showLogin("Please sign in.");return false;}
- const {data:role,error}=await db.from("user_roles").select("role").eq("user_id",user.id).maybeSingle();
- if(error){showLogin("Could not verify admin role: "+error.message);return false;}
- if(!role||role.role!=="admin"){await db.auth.signOut();showLogin("Access denied. Admin account required.");return false;}
- $("login").classList.add("hidden");$("app").classList.remove("hidden");$("adminEmail").textContent="Signed in as "+(user.email||"admin");await loadWallet();return true;
+ const {data:{user},error}=await db.auth.getUser();
+ if(error||!user){showLogin("Please sign in.");return false;}
+ $("login").classList.add("hidden");$("app").classList.remove("hidden");
+ $("adminEmail").textContent="Signed in as "+(user.email||"admin");
+ await loadWallet();return true;
 }
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("message").textContent="Signing in…";const {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error){$("message").textContent=error.message;return;}await checkAdmin();});
 async function logout(){await db.auth.signOut();showLogin("You have logged out.");}
@@ -44,15 +43,20 @@ function renderTable(prefix,rows,empty){const head=$(prefix+"Head"),body=$(prefi
 function renderSummary(row){const host=$("summaryCards");host.innerHTML="";if(!row){host.textContent="No wallet summary row returned.";return;}const preferred=["balance_paise","available_balance_paise","total_credits_paise","total_debits_paise","total_commission_paise"];let keys=preferred.filter(k=>row[k]!==undefined);if(!keys.length)keys=Object.keys(row);keys.forEach(k=>{const card=document.createElement("div");card.className="card";const label=document.createElement("small");label.textContent=nice(k);const value=document.createElement("div");value.className="amount";value.textContent=/_paise$/.test(k)?money(row[k]):String(row[k]??"—");card.append(label,value);host.appendChild(card)});}
 async function loadWallet(){
  $("txMessage").textContent="Loading transactions…";$("wdMessage").textContent="Loading withdrawal requests…";$("summaryCards").textContent="Loading summary…";
- const results=await Promise.all([
-  db.from("showmitra_wallet_summary").select("*"),
-  db.from("showmitra_wallet_transactions").select("*").order("created_at",{ascending:false}).limit(100),
-  db.from("showmitra_withdrawal_requests").select("*").order("created_at",{ascending:false}).limit(100)
- ]);
- const [summary,tx,wd]=results;
- if(summary.error){$("summaryCards").textContent="Summary unavailable: "+summary.error.message;}else renderSummary((summary.data||[])[0]||null);
- if(tx.error){$("txMessage").textContent="Could not load transactions: "+tx.error.message;}else renderTable("tx",tx.data||[],"No wallet transactions recorded yet.");
- if(wd.error){$("wdMessage").textContent="Could not load withdrawal requests: "+wd.error.message;}else renderTable("wd",wd.data||[],"No withdrawal requests recorded yet.");
+ const {data:{session}}=await db.auth.getSession();
+ if(!session){showLogin("Session expired. Please sign in again.");return;}
+ try{
+  const response=await fetch("/api/admin-wallet",{headers:{Authorization:"Bearer "+session.access_token}});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||"Could not load wallet.");
+  renderSummary((data.summary||[])[0]||null);
+  renderTable("tx",data.transactions||[],"No wallet transactions recorded yet.");
+  renderTable("wd",data.withdrawals||[],"No withdrawal requests recorded yet.");
+ }catch(error){
+  $("summaryCards").textContent="Summary unavailable: "+error.message;
+  $("txMessage").textContent="Could not load transactions.";
+  $("wdMessage").textContent="Could not load withdrawal requests.";
+ }
 }
 async function init(){const {data:{session}}=await db.auth.getSession();if(session)await checkAdmin();else showLogin("");}
 init();
