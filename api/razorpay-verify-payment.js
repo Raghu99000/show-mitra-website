@@ -119,7 +119,7 @@ export default async function handler(req, res) {
       console.error("Could not finalize seat holds for paid booking", booking.id, await seatUpdate.text());
     }
 
-    // Credit ShowMitra's ₹15-per-ticket ledger only after Razorpay capture
+    // Credit ShowMitra's ₹20-per-ticket platform-fee ledger only after Razorpay capture
     // and booking confirmation. The database function prevents duplicate credits.
     const walletResponse = await fetch(
       `${SUPABASE_URL}/rest/v1/rpc/record_showmitra_commission`,
