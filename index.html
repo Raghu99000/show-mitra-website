@@ -889,9 +889,16 @@ async function loadHomeListings(){
   const now=new Date().toISOString();
   const {data,error}=await homeDb.from("events").select("id,title,category,description,city,venue_name,starts_at,ends_at,poster_url,status").eq("status","published").or("starts_at.gte."+now+",ends_at.gte."+now).order("starts_at",{ascending:true}).limit(100);
   if(error)throw error;
-  const events=(data||[]).slice(0,6);
+  window.homePublishedEvents=data||[];
+  renderHomeEventDiscovery(window.homePublishedEvents);
+  const events=window.homePublishedEvents.slice(0,6);
   eventRoot.innerHTML=events.length?events.map(homeEventCard).join(""):'<p class="muted">No published upcoming events yet. <a href="events.html">Explore all events</a>.</p>';
  }catch(err){
+  console.error("ShowMitra homepage event discovery:",err);
+  ["homeTrendingEvents","homeCityEvents","homeWeekendEvents","homeMusicEvents"].forEach(id=>{
+   const root=document.getElementById(id);
+   if(root)root.innerHTML='<div class="discovery-empty">Events could not be loaded right now. Please refresh or <a href="events.html" style="color:#ff7895">browse all events</a>.</div>';
+  });
   eventRoot.innerHTML='<p class="muted">Events are temporarily unavailable. <a href="events.html">Browse all events</a>.</p>';
  }
 }
