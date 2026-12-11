@@ -850,7 +850,7 @@ function homeDiscoveryCard(e){
  const image=e.poster_url?'<img src="'+homeEsc(e.poster_url)+'" alt="'+homeEsc(e.title)+' poster" loading="lazy" onerror="this.remove()">':'<div class="poster-fallback"><span class="poster-brand">SHOWMITRA · EVENTS</span><span class="poster-title">'+homeEsc(e.title)+'</span><span class="poster-meta">'+homeEsc(e.city||"INDIA")+'</span></div>';
  const date=new Date(e.starts_at);
  const dateText=isNaN(date)?"Date TBA":date.toLocaleDateString("en-IN",{day:"numeric",month:"short"});
- return '<a class="card event-card" href="events.html"><div class="poster">'+image+'</div><div class="card-content"><h3>'+homeEsc(e.title)+'</h3><div class="discovery-meta">'+homeEsc(e.category||"Event")+' · '+homeEsc(e.city||"India")+'</div><div class="discovery-meta">📅 '+dateText+'</div><span class="book">Explore Event</span></div></a>';
+ return '<a class="card event-card" href="event-detail.html?event='+encodeURIComponent(e.id)+'"><div class="poster">'+image+'</div><div class="card-content"><h3>'+homeEsc(e.title)+'</h3><div class="discovery-meta">'+homeEsc(e.category||"Event")+' · '+homeEsc(e.city||"India")+'</div><div class="discovery-meta">📅 '+dateText+'</div><span class="book">Explore Event</span></div></a>';
 }
 function homeSetDiscovery(id,events,emptyText){
  const root=document.getElementById(id);if(!root)return;
