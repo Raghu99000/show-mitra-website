@@ -561,6 +561,26 @@ nav{justify-content:center}
  .home-discovery-heading>a{font-size:12px}
 }
 
+
+/* FIX EVENT DISCOVERY POSTER FALLBACK CARDS */
+.home-discovery .poster{position:relative;display:block;padding:0;overflow:hidden;font-size:initial;text-align:left}
+.home-discovery .poster>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.home-discovery .poster-fallback{
+ position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;
+ padding:18px;text-align:left;overflow:hidden;
+ background:radial-gradient(circle at 82% 18%,rgba(255,255,255,.22),transparent 28%),
+ linear-gradient(140deg,#7b2855,#171a35);
+}
+.home-discovery .poster-fallback:after{
+ content:"";position:absolute;width:150px;height:150px;border:1px solid rgba(255,255,255,.25);
+ border-radius:50%;right:-48px;bottom:-65px;
+ box-shadow:0 0 0 15px rgba(255,255,255,.05),0 0 0 32px rgba(255,255,255,.035);
+ pointer-events:none;
+}
+.home-discovery .poster-brand{position:relative;z-index:1;font-size:10px;line-height:1.3;letter-spacing:2px;font-weight:900;color:#ffe4ed}
+.home-discovery .poster-title{position:relative;z-index:1;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:clamp(17px,1.8vw,23px);line-height:1.12;font-weight:900;color:#fff;text-align:left;text-shadow:0 2px 12px #0007;overflow-wrap:anywhere}
+.home-discovery .poster-meta{position:relative;z-index:1;font-size:11px;line-height:1.35;font-weight:700;color:#ffe4ed}
+
 </style>
 </head>
 
