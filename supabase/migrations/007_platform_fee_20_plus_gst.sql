@@ -35,7 +35,7 @@ begin
     raise exception 'Enter a valid 10-digit mobile number.';
   end if;
 
-  if p_customer_email !~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,} then
+  if p_customer_email !~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}' then
     raise exception 'Enter a valid email address.';
   end if;
 
