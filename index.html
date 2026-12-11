@@ -507,6 +507,38 @@ nav{justify-content:center}
   .hero h1{font-size:34px}
 }
 
+
+/* HOME FEATURE SLIDER */
+.home-slider-wrap{padding:18px 6% 8px;max-width:1370px;margin:0 auto}
+.home-slider{position:relative;min-height:285px;border:1px solid #343044;border-radius:20px;overflow:hidden;background:#171326}
+.home-slide{display:none;min-height:285px;align-items:center;justify-content:space-between;gap:25px;padding:38px 7%;background:radial-gradient(circle at 82% 20%,#f8446444,transparent 30%),linear-gradient(110deg,#19152b,#2a1739 58%,#10131b)}
+.home-slide.active{display:flex;animation:homeSlideIn .45s ease}
+.home-slide-copy{max-width:720px;position:relative;z-index:1}
+.home-slide-kicker{font-size:12px;font-weight:900;letter-spacing:2px;color:#ff86a8}
+.home-slide h2{font-size:clamp(30px,4.5vw,52px);line-height:1.05;margin:13px 0}
+.home-slide h2 span{color:#ff668e}
+.home-slide p{font-size:15px;line-height:1.6;color:#d1c8d8;margin-bottom:20px}
+.home-slide-cta{display:inline-block;background:#ff2864;color:white;padding:12px 20px;border-radius:9px;font-weight:800}
+.home-slide-art{font-size:clamp(70px,10vw,115px);padding:25px;border-radius:50%;background:#ffffff10;border:1px solid #ffffff25;min-width:175px;text-align:center}
+.home-slide.has-image{background-size:cover;background-position:center}
+.home-slide.has-image:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#090812ed 0%,#090812bb 55%,#09081244 100%)}
+.home-slider-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:3;border:1px solid #ffffff55;background:#090812aa;color:#fff;width:38px;height:42px;border-radius:9px;font-size:27px;line-height:1}
+.home-slider-arrow.prev{left:12px}.home-slider-arrow.next{right:12px}
+.home-slider-dots{position:absolute;bottom:13px;left:0;right:0;display:flex;justify-content:center;gap:7px;z-index:4}
+.home-slider-dots button{width:8px;height:8px;border:0;border-radius:20px;background:#ffffff66;padding:0}
+.home-slider-dots button.active{width:23px;background:#ff2864}
+@keyframes homeSlideIn{from{opacity:.55;transform:translateX(12px)}to{opacity:1;transform:translateX(0)}}
+@media(max-width:600px){
+ .home-slider-wrap{padding:12px 4% 4px}
+ .home-slider,.home-slide{min-height:235px;border-radius:15px}
+ .home-slide{padding:27px 42px 35px 20px}
+ .home-slide h2{font-size:30px}
+ .home-slide p{font-size:13px}
+ .home-slide-art{display:none}
+ .home-slider-arrow{width:30px;height:34px;font-size:22px}
+ .home-slider-arrow.prev{left:6px}.home-slider-arrow.next{right:6px}
+}
+
 </style>
 </head>
 
@@ -552,6 +584,24 @@ Continue as Guest
 
 <div id="homeAccountActions" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><a class="btn" id="homeAccountButton" href="customer-account.html" style="display:none">My Account</a><a class="btn" id="homeLoginButton" href="login.html">Login / Sign Up</a></div>
 </header>
+
+<!-- HOMEPAGE AUTO-SLIDING FEATURE BANNER -->
+<section class="home-slider-wrap" aria-label="Featured movies and events">
+  <div class="home-slider" id="homeHeroSlider">
+    <div class="home-slide active">
+      <div class="home-slide-copy">
+        <span class="home-slide-kicker">WELCOME TO SHOWMITRA</span>
+        <h2>Your next experience<br><span>starts here.</span></h2>
+        <p>Discover movies, concerts and live events around you.</p>
+        <a class="home-slide-cta" href="events.html">Explore events</a>
+      </div>
+      <div class="home-slide-art" aria-hidden="true">🎟️</div>
+    </div>
+    <button class="home-slider-arrow prev" type="button" aria-label="Previous slide" onclick="moveHomeSlide(-1)">‹</button>
+    <button class="home-slider-arrow next" type="button" aria-label="Next slide" onclick="moveHomeSlide(1)">›</button>
+    <div class="home-slider-dots" id="homeSliderDots" aria-label="Choose slide"></div>
+  </div>
+</section>
 
 <!-- CITY LOCATION POPUP -->
 <div class="location-modal" id="locationModal"
@@ -780,6 +830,54 @@ async function loadHomeListings(){
   eventRoot.innerHTML='<p class="muted">Events are temporarily unavailable. <a href="events.html">Browse all events</a>.</p>';
  }
 }
+
+let homeSlides=[],homeSlideIndex=0,homeSlideTimer=null;
+function renderHomeSlider(){
+ const root=document.getElementById("homeHeroSlider");
+ const dots=document.getElementById("homeSliderDots");
+ if(!root||!dots)return;
+ const existing=root.querySelectorAll(".home-slide");
+ existing.forEach((node,i)=>{if(i>0)node.remove()});
+ const first=root.querySelector(".home-slide");
+ first.classList.toggle("active",homeSlideIndex===0);
+ dots.innerHTML="";
+ homeSlides.forEach((slide,i)=>{
+  if(i>0){
+   const el=document.createElement("div");
+   el.className="home-slide";
+   el.innerHTML='<div class="home-slide-copy"><span class="home-slide-kicker">'+homeEsc(slide.kicker)+'</span><h2>'+homeEsc(slide.title)+'</h2><p>'+homeEsc(slide.description)+'</p><a class="home-slide-cta" href="'+homeEsc(slide.href)+'">'+homeEsc(slide.button)+'</a></div><div class="home-slide-art" aria-hidden="true">'+slide.emoji+'</div>';
+   if(slide.image){el.classList.add("has-image");el.style.backgroundImage='url("'+slide.image.replace(/["\\]/g,"")+'")'}
+   root.insertBefore(el,root.querySelector(".home-slider-arrow.prev"));
+  }
+  const dot=document.createElement("button");dot.type="button";dot.setAttribute("aria-label","Show slide "+(i+1));dot.classList.toggle("active",i===homeSlideIndex);dot.addEventListener("click",()=>showHomeSlide(i));dots.appendChild(dot);
+ });
+}
+function showHomeSlide(index){
+ if(!homeSlides.length)return;
+ homeSlideIndex=(index+homeSlides.length)%homeSlides.length;
+ const slides=document.querySelectorAll("#homeHeroSlider .home-slide");
+ slides.forEach((el,i)=>el.classList.toggle("active",i===homeSlideIndex));
+ document.querySelectorAll("#homeSliderDots button").forEach((el,i)=>el.classList.toggle("active",i===homeSlideIndex));
+}
+function moveHomeSlide(direction){showHomeSlide(homeSlideIndex+direction);restartHomeSlider()}
+function restartHomeSlider(){clearInterval(homeSlideTimer);homeSlideTimer=setInterval(()=>showHomeSlide(homeSlideIndex+1),5000)}
+async function loadHomeSlider(){
+ homeSlides=[{kicker:"WELCOME TO SHOWMITRA",title:"Your next experience<br><span>starts here.</span>",description:"Discover movies, concerts and live events around you.",button:"Explore events",href:"events.html",emoji:"🎟️"}];
+ try{
+  const response=await fetch("/api/movies?type=now_playing");const data=await response.json();
+  (data.results||[]).filter(m=>m.backdrop_path||m.poster_path).slice(0,3).forEach(m=>{
+   const image=m.backdrop_path?"https://image.tmdb.org/t/p/w1280"+m.backdrop_path:"https://image.tmdb.org/t/p/w780"+m.poster_path;
+   homeSlides.push({kicker:"NOW SHOWING",title:homeEsc(m.title||"Discover movies"),description:"Explore movie details and discover your next big-screen experience.",button:"Explore movies",href:"movies.html",emoji:"🎬",image});
+  });
+ }catch(e){}
+ try{
+  const now=new Date().toISOString();
+  const {data}=await homeDb.from("events").select("title,city,starts_at,poster_url").eq("status","published").gte("starts_at",now).order("starts_at",{ascending:true}).limit(3);
+  (data||[]).forEach(e=>homeSlides.push({kicker:"UPCOMING EVENT",title:homeEsc(e.title||"Live events"),description:(e.city?e.city+" · ":"")+"Find events and experiences on ShowMitra.",button:"Explore events",href:"events.html",emoji:"🎵",image:e.poster_url||""}));
+ }catch(e){}
+ renderHomeSlider();restartHomeSlider();
+}
+
 function enterGuest(){
 document.getElementById("welcomeScreen").style.display="none";
 document.getElementById("mainWebsite").style.display="block";
@@ -1023,6 +1121,7 @@ populateStates();
 filterCities();
 loadSelectedCity();
 loadHomeListings();
+loadHomeSlider();
 </script>
 
 </body>
