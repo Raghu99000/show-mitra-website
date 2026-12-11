@@ -539,6 +539,28 @@ nav{justify-content:center}
  .home-slider-arrow.prev{left:6px}.home-slider-arrow.next{right:6px}
 }
 
+
+/* HOMEPAGE EVENT DISCOVERY */
+.home-discovery{padding-top:27px;padding-bottom:27px}
+.home-discovery-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;margin-bottom:17px}
+.home-discovery-heading h2{margin:5px 0 5px}
+.home-discovery-heading>a{color:#ff7895;font-size:13px;font-weight:700;white-space:nowrap}
+.home-discovery-kicker{font-size:10px;font-weight:900;letter-spacing:1.8px;color:#ff7895}
+.home-discovery .cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+.home-discovery .poster{height:205px}
+.home-discovery .card-content h3{font-size:16px;line-height:1.3}
+.home-discovery .discovery-meta{font-size:12px;color:#aeb2c0;line-height:1.5}
+.home-discovery .discovery-empty{grid-column:1/-1;padding:18px;border:1px dashed #383344;border-radius:12px;color:#aeb2c0;font-size:13px}
+@media(max-width:600px){
+ .home-discovery{padding:20px 4%}
+ .home-discovery-heading{align-items:flex-start}
+ .home-discovery-heading h2{font-size:21px}
+ .home-discovery .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .home-discovery .poster{height:160px}
+ .home-discovery .card-content h3{font-size:13px}
+ .home-discovery-heading>a{font-size:12px}
+}
+
 </style>
 </head>
 
@@ -665,6 +687,24 @@ placeholder="Search movies, events or theatres">
 <div class="visual">🎬 🎟️ 🎵</div>
 </div>
 
+<!-- EVENT DISCOVERY SECTIONS -->
+<section class="home-discovery">
+  <div class="home-discovery-heading"><div><span class="home-discovery-kicker">DON'T MISS OUT</span><h2>Trending Events</h2><p class="muted">Upcoming events to explore on ShowMitra.</p></div><a href="events.html">View all events →</a></div>
+  <div class="cards" id="homeTrendingEvents"><p class="muted">Loading events…</p></div>
+</section>
+<section class="home-discovery">
+  <div class="home-discovery-heading"><div><span class="home-discovery-kicker">AROUND YOU</span><h2>Events Near Your City</h2><p class="muted" id="homeCityCaption">Choose a city to discover local events.</p></div><a href="events.html">Explore nearby →</a></div>
+  <div class="cards" id="homeCityEvents"><p class="muted">Loading local events…</p></div>
+</section>
+<section class="home-discovery">
+  <div class="home-discovery-heading"><div><span class="home-discovery-kicker">PLAN YOUR WEEKEND</span><h2>This Weekend</h2><p class="muted">Events scheduled for Saturday and Sunday.</p></div><a href="events.html">View calendar →</a></div>
+  <div class="cards" id="homeWeekendEvents"><p class="muted">Loading weekend events…</p></div>
+</section>
+<section class="home-discovery">
+  <div class="home-discovery-heading"><div><span class="home-discovery-kicker">FEEL THE ENERGY</span><h2>Concerts &amp; DJ Nights</h2><p class="muted">Music, live performances and nightlife.</p></div><a href="events.html">Explore music events →</a></div>
+  <div class="cards" id="homeMusicEvents"><p class="muted">Loading music events…</p></div>
+</section>
+
 <!-- MOVIE TICKET BOOKING LAUNCH BANNER -->
 <section class="movie-launch-banner" aria-label="Movie ticket booking coming soon">
   <div class="movie-launch-copy">
@@ -785,6 +825,31 @@ function homeMovieCard(m){
  const movieId=m.tmdb_id||m.id; const href=m.custom_id?"movie.html?custom_id="+encodeURIComponent(m.custom_id):movieId?"movie.html?tmdb_id="+encodeURIComponent(movieId)+"&title="+encodeURIComponent(m.title||""):"movies.html";
  return '<a class="card" href="'+href+'"><div class="poster"><img src="'+homeEsc(poster)+'" alt="'+homeEsc(m.title)+' poster" loading="lazy" onerror="this.closest(\'.card\').remove()"></div><div class="card-content"><h3>'+homeEsc(m.title)+'</h3><div class="muted">'+homeEsc(m.language||m.release_date||"Now Showing")+'</div><span class="book">View Movie</span></div></a>';
 }
+
+function homeDiscoveryCard(e){
+ const image=e.poster_url?'<img src="'+homeEsc(e.poster_url)+'" alt="'+homeEsc(e.title)+' poster" loading="lazy" onerror="this.remove()">':'<div class="poster-fallback"><span class="poster-brand">SHOWMITRA · EVENTS</span><span class="poster-title">'+homeEsc(e.title)+'</span><span class="poster-meta">'+homeEsc(e.city||"INDIA")+'</span></div>';
+ const date=new Date(e.starts_at);
+ const dateText=isNaN(date)?"Date TBA":date.toLocaleDateString("en-IN",{day:"numeric",month:"short"});
+ return '<a class="card event-card" href="events.html"><div class="poster">'+image+'</div><div class="card-content"><h3>'+homeEsc(e.title)+'</h3><div class="discovery-meta">'+homeEsc(e.category||"Event")+' · '+homeEsc(e.city||"India")+'</div><div class="discovery-meta">📅 '+dateText+'</div><span class="book">Explore Event</span></div></a>';
+}
+function homeSetDiscovery(id,events,emptyText){
+ const root=document.getElementById(id);if(!root)return;
+ root.innerHTML=events.length?events.slice(0,3).map(homeDiscoveryCard).join(""):'<div class="discovery-empty">'+emptyText+' <a href="events.html" style="color:#ff7895">Browse all events</a>.</div>';
+}
+function renderHomeEventDiscovery(events){
+ const now=new Date();
+ const upcoming=events.filter(e=>new Date(e.starts_at)>now).sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at));
+ homeSetDiscovery("homeTrendingEvents",upcoming,"No upcoming events are published yet.");
+ const city=localStorage.getItem("showmitra_city")||"";
+ const cityCaption=document.getElementById("homeCityCaption");
+ if(cityCaption)cityCaption.textContent=city?"Showing published events in "+city+".":"Select your city above to see local events.";
+ homeSetDiscovery("homeCityEvents",city?upcoming.filter(e=>(e.city||"").toLowerCase()===city.toLowerCase()):[],"Choose your city above to see events near you.");
+ const saturday=new Date(now);saturday.setDate(now.getDate()+((6-now.getDay()+7)%7));saturday.setHours(0,0,0,0);
+ const monday=new Date(saturday);monday.setDate(saturday.getDate()+2);
+ homeSetDiscovery("homeWeekendEvents",upcoming.filter(e=>{const d=new Date(e.starts_at);return d>=saturday&&d<monday;}),"No events are listed for this weekend yet.");
+ homeSetDiscovery("homeMusicEvents",upcoming.filter(e=>/concert|music|dj|nightlife|live music|club|band/i.test([e.category,e.title,e.description].join(" "))),"No concerts or DJ nights are published yet.");
+}
+
 function homeEventCard(e){
  const poster=e.poster_url;
  const date=new Date(e.starts_at);
@@ -822,7 +887,7 @@ async function loadHomeListings(){
  const eventRoot=document.getElementById("homeEvents");
  try{
   const now=new Date().toISOString();
-  const {data,error}=await homeDb.from("events").select("id,title,city,starts_at,ends_at,poster_url,status").eq("status","published").or("starts_at.gte."+now+",ends_at.gte."+now).order("starts_at",{ascending:true}).limit(8);
+  const {data,error}=await homeDb.from("events").select("id,title,category,description,city,venue_name,starts_at,ends_at,poster_url,status").eq("status","published").or("starts_at.gte."+now+",ends_at.gte."+now).order("starts_at",{ascending:true}).limit(100);
   if(error)throw error;
   const events=(data||[]).slice(0,6);
   eventRoot.innerHTML=events.length?events.map(homeEventCard).join(""):'<p class="muted">No published upcoming events yet. <a href="events.html">Explore all events</a>.</p>';
@@ -954,6 +1019,7 @@ function chooseCity(city,state){
 localStorage.setItem("showmitra_city",city);
 localStorage.setItem("showmitra_state",state);
 document.getElementById("selectedCity").textContent=city;
+if(typeof renderHomeEventDiscovery==="function" && window.homePublishedEvents) renderHomeEventDiscovery(window.homePublishedEvents);
 document.getElementById("locationStatus").textContent=
 "Your selected location is "+city+", "+state+".";
 closeLocation();
