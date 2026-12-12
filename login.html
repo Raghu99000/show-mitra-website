@@ -65,6 +65,38 @@ input:focus{outline:3px solid #ed102b;border-color:transparent}
  .secondary{min-height:64px;margin-top:20px;border-width:2px;border-radius:14px;font-size:20px}
  .small{font-size:11px}
 }
+/* Medium, balanced typography across desktop and mobile */
+.headline{font-size:clamp(28px,4vw,44px);line-height:1.15;letter-spacing:-.8px;margin-bottom:18px}
+.sub{font-size:clamp(16px,1.8vw,21px);line-height:1.5;margin-bottom:28px}
+.brand-nav{font-size:clamp(12px,1.5vw,17px);letter-spacing:3px;gap:22px}
+.brand-nav span+span:before{margin-right:22px}
+.tab,.method{min-height:62px;font-size:20px;border-radius:14px}
+.tabs,.methods{gap:14px;margin-bottom:22px}
+label{font-size:18px;margin:20px 0 10px}
+input{min-height:62px;font-size:18px;border-radius:14px;padding:14px 18px}
+.field input{padding-left:68px;padding-right:60px}
+.field-icon{left:22px;width:28px;height:28px}
+.password-toggle{right:14px;font-size:21px}
+.primary{min-height:70px;margin-top:28px;font-size:24px;border-radius:14px;box-shadow:0 6px 0 #b80c20}
+.secondary{min-height:66px;margin-top:18px;font-size:21px;border-radius:14px}
+.status{font-size:13px}
+@media(max-width:600px){
+ .headline{font-size:28px;line-height:1.18;letter-spacing:-.5px;margin-bottom:14px}
+ .sub{font-size:15px;line-height:1.45;margin-bottom:22px}
+ .brand-nav{font-size:11px;letter-spacing:1.4px;gap:9px}
+ .brand-nav span+span:before{margin-right:9px}
+ .tab,.method{min-height:48px;font-size:15px;border-radius:11px;padding:10px 7px}
+ .tabs,.methods{gap:9px;margin-bottom:18px}
+ label{font-size:15px;margin:17px 0 8px}
+ input{min-height:52px;font-size:16px;border-radius:11px;padding:12px 14px}
+ .field input{padding-left:54px;padding-right:48px}
+ .field-icon{left:16px;width:23px;height:23px}
+ .password-toggle{right:9px;font-size:18px}
+ .primary{min-height:58px;margin-top:24px;font-size:20px;border-radius:12px;box-shadow:0 5px 0 #b80c20}
+ .secondary{min-height:56px;margin-top:16px;font-size:17px;border-radius:12px}
+ .card{padding:24px 18px 28px}
+ .small{font-size:10px}
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>.sm-logo{display:inline-flex;align-items:center;text-decoration:none}.sm-logo img{display:block;width:auto;height:46px;max-width:210px;object-fit:contain;background:#fff;border-radius:5px;padding:2px}@media(max-width:600px){.sm-logo img{height:38px;max-width:165px}}</style><style id="sm-wordmark-style">.sm-wordmark{display:inline-flex;align-items:center;flex:0 0 auto;line-height:0;margin:8px 14px 8px 0}.sm-wordmark img{display:block;width:190px;height:auto;max-height:44px;object-fit:contain}@media(max-width:700px){.sm-wordmark img{width:155px;max-height:38px}}</style><link rel="icon" type="image/svg+xml" href="/assets/showmitra-wordmark.svg"></head>
