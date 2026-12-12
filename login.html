@@ -6,40 +6,53 @@
 <title>Login / Register — ShowMitra</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:#f1eee7;color:#171717;font-family:Arial,sans-serif;display:flex;align-items:center;justify-content:center;padding:26px 16px}
-.card{position:relative;width:100%;max-width:440px;background:#fffdf8;border:1px solid #d8d1c5;border-radius:8px;padding:30px 30px 26px;box-shadow:0 22px 60px #2b24151c;overflow:hidden}
-.card:before,.card:after{content:"";position:absolute;top:168px;width:26px;height:26px;border-radius:50%;background:#f1eee7;border:1px solid #d8d1c5;z-index:2}
-.card:before{left:-14px}.card:after{right:-14px}
-.logo{text-align:center;font-size:32px;font-weight:950;letter-spacing:-1.8px;margin-bottom:8px;color:#171717}.logo span{color:#ed3b32}
-.eyebrow{text-align:center;color:#ed3b32;font-size:10px;font-weight:900;letter-spacing:3px;margin:0 0 9px}
-.headline{text-align:center;font-size:27px;line-height:1.12;font-weight:900;margin:0 0 9px;letter-spacing:-.8px;color:#171717}
-.sub{text-align:center;color:#6f6b64;margin:0 0 20px;line-height:1.5;font-size:13px}
-.tabs,.methods{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
-.tab,.method{padding:12px 10px;border:1px solid #d8d1c5;border-radius:5px;background:#f7f4ed;color:#4d4942;cursor:pointer;font-weight:800;transition:.18s}
-.tab.active,.method.active{background:#171717;border-color:#171717;color:#fff;box-shadow:0 4px 0 #ed3b32}
-label{display:block;font-size:12px;color:#34312d;margin:14px 0 7px;font-weight:800}
-input{width:100%;padding:14px;border:1px solid #d5cec2;border-radius:5px;background:#fff;color:#171717;font-size:15px}
-input::placeholder{color:#aaa49a}
-input:focus{outline:2px solid #ed3b32;border-color:transparent}
-.primary{width:100%;padding:15px;margin-top:17px;border:0;border-radius:5px;background:#ed3b32;color:white;font-size:16px;font-weight:900;cursor:pointer;box-shadow:0 5px 0 #b82925}
-.primary:active{transform:translateY(2px);box-shadow:0 3px 0 #b82925}
+html{min-height:100%;background:#fff8f1}
+body{margin:0;min-height:100vh;min-height:100svh;background:#fff8f1;color:#171717;font-family:Arial,sans-serif;display:block;padding:100px 18px 36px}
+.sm-wordmark{position:absolute;top:24px;left:50%;transform:translateX(-50%);margin:0!important;z-index:3}
+.sm-wordmark img{width:190px!important;height:auto!important;max-height:48px!important;object-fit:contain}
+.card{position:relative;width:100%;max-width:520px;margin:0 auto;background:#fffdfb;border:1px solid #e3d8ce;border-radius:22px;padding:34px 34px 28px;box-shadow:0 18px 55px #30201412;overflow:hidden}
+.card:before,.card:after{display:none}
+.eyebrow{text-align:center;color:#ed302d;font-size:11px;font-weight:900;letter-spacing:3px;margin:0 0 14px}
+.headline{text-align:center;font-size:clamp(27px,5vw,38px);line-height:1.12;font-weight:900;margin:0 0 13px;letter-spacing:-1px;color:#171717}
+.headline .accent{color:#ed302d}
+.sub{text-align:center;color:#68615c;margin:0 auto 26px;line-height:1.55;font-size:16px;max-width:390px}
+.tabs,.methods{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 20px}
+.tab,.method{min-height:48px;padding:12px 10px;border:1px solid #ded5cc;border-radius:10px;background:#f8f4ef;color:#4d4942;cursor:pointer;font-weight:800;font-size:15px;transition:.18s}
+.tab.active,.method.active{background:#171717;border-color:#171717;color:#fff;box-shadow:0 4px 0 #ed302d}
+label{display:block;font-size:14px;color:#292522;margin:17px 0 8px;font-weight:800}
+input{width:100%;min-height:54px;padding:15px 16px;border:1px solid #d8cec4;border-radius:10px;background:#fff;color:#171717;font-size:16px}
+input::placeholder{color:#aaa39c}
+input:focus{outline:2px solid #ed302d;border-color:transparent}
+.primary{width:100%;min-height:58px;padding:15px;margin-top:22px;border:0;border-radius:11px;background:#ed302d;color:white;font-size:18px;font-weight:900;cursor:pointer;box-shadow:0 4px 0 #bd2524}
+.primary:active{transform:translateY(2px);box-shadow:0 2px 0 #bd2524}
 .primary:disabled{opacity:.65;cursor:wait}
-.secondary{width:100%;padding:12px;margin-top:9px;border:1px solid #bdb5a8;border-radius:5px;background:transparent;color:#292722;cursor:pointer;font-weight:700}
-.secondary:hover{background:#f5f0e7}
+.secondary{width:100%;min-height:54px;padding:13px;margin-top:12px;border:1.5px solid #292522;border-radius:11px;background:transparent;color:#292522;cursor:pointer;font-size:16px;font-weight:800}
+.secondary:hover{background:#f8f2ec}
 .status{min-height:24px;margin:14px 0 0;color:#514d46;font-size:13px;line-height:1.5;text-align:center}
 .small{text-align:center;color:#858076;font-size:11px;margin-top:17px;line-height:1.6}
 .hidden{display:none!important}
-.ticket-foot{display:flex;justify-content:space-between;align-items:center;border-top:1px dashed #c9c1b5;margin-top:20px;padding-top:14px;color:#827b70;font-size:9px;font-weight:800;letter-spacing:2px}
-.ticket-foot strong{color:#ed3b32;font-size:10px}
-@media(max-width:480px){body{padding:16px 12px}.card{padding:25px 20px 22px}.headline{font-size:24px}.card:before,.card:after{top:163px}}
+.ticket-foot{display:flex;justify-content:space-between;align-items:center;border-top:1px dashed #d8cec4;margin-top:22px;padding-top:15px;color:#827b70;font-size:9px;font-weight:800;letter-spacing:2px}
+.ticket-foot strong{color:#ed302d;font-size:10px}
+@media(max-width:600px){
+ body{padding:88px 14px 26px}
+ .sm-wordmark img{width:160px!important;max-height:42px!important}
+ .card{max-width:460px;padding:27px 21px 23px;border-radius:18px}
+ .headline{font-size:29px;letter-spacing:-.7px}
+ .sub{font-size:15px;margin-bottom:22px}
+ .tabs,.methods{gap:8px;margin:12px 0 17px}
+ .tab,.method{min-height:46px;font-size:14px}
+ input{min-height:52px;font-size:16px}
+ .primary{min-height:56px;font-size:17px}
+ .secondary{min-height:52px;font-size:15px}
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>.sm-logo{display:inline-flex;align-items:center;text-decoration:none}.sm-logo img{display:block;width:auto;height:46px;max-width:210px;object-fit:contain;background:#fff;border-radius:5px;padding:2px}@media(max-width:600px){.sm-logo img{height:38px;max-width:165px}}</style><style id="sm-wordmark-style">.sm-wordmark{display:inline-flex;align-items:center;flex:0 0 auto;line-height:0;margin:8px 14px 8px 0}.sm-wordmark img{display:block;width:190px;height:auto;max-height:44px;object-fit:contain}@media(max-width:700px){.sm-wordmark img{width:155px;max-height:38px}}</style><link rel="icon" type="image/svg+xml" href="/assets/showmitra-wordmark.svg"></head>
 <body><a class="sm-wordmark" href="/index.html" aria-label="ShowMitra home"><img src="/assets/showmitra-wordmark.svg" alt="ShowMitra"></a>
 <main class="card">
 
-<p class="eyebrow">THE SHOWMITRA TICKET DESK</p>
-<h1 class="headline">Your next experience<br>is one click away.</h1>
+<p class="eyebrow">MOVIES&nbsp;&nbsp; | &nbsp;&nbsp;EVENTS&nbsp;&nbsp; | &nbsp;&nbsp;LIVE SHOWS</p>
+<h1 class="headline">Your next experience<br>is <span class="accent">one click away.</span></h1>
 <p class="sub">Sign in or create your ShowMitra customer account using your email.</p>
 <div class="tabs">
 <button type="button" class="tab active" id="loginTab">Login</button>
