@@ -148,7 +148,8 @@ input{min-height:62px;font-size:18px;border-radius:14px;padding:14px 18px}
 const supabaseClient=window.supabase.createClient("https://pbtageddfdpnxgbhcdiw.supabase.co","sb_publishable_dBZQucklR1U4aR7oLVR-Jw__UPxqbJL");
 let accountMode="login",authMode="password",otpSent=false;
 const requestedNext=new URLSearchParams(location.search).get("next");
-const nextPage=requestedNext==="customer-account.html"?"customer-account.html":"movies.html";
+const safeEventCheckout=requestedNext&&/^event-checkout\.html(?:\?event=[A-Za-z0-9-]+)?$/.test(requestedNext);
+const nextPage=requestedNext==="customer-account.html"?"customer-account.html":(safeEventCheckout?requestedNext:"movies.html");
 const el=id=>document.getElementById(id);
 function setActive(id,active){el(id).classList.toggle("active",active)}
 function render(){
