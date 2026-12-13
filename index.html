@@ -855,8 +855,16 @@ function homeSetDiscovery(id,events,emptyText){
  const root=document.getElementById(id);if(!root)return;
  root.innerHTML=events.length?events.slice(0,3).map(homeDiscoveryCard).join(""):'<div class="discovery-empty">'+emptyText+' <a href="events.html" style="color:#ff7895">Browse all events</a>.</div>';
 }
+function eventExpiryMs(e){
+ if(e.ends_at)return Date.parse(e.ends_at);
+ const start=new Date(e.starts_at);
+ if(Number.isNaN(start.getTime()))return NaN;
+ const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(start);
+ const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));
+ return Date.UTC(Number(p.year),Number(p.month)-1,Number(p.day)+1)-330*60*1000;
+}
 function homeEventIsActive(e,now=Date.now()){
- const starts=Date.parse(e.starts_at),expires=Date.parse(e.ends_at||e.starts_at);
+ const starts=Date.parse(e.starts_at),expires=eventExpiryMs(e);
  return Number.isFinite(starts)&&Number.isFinite(expires)&&expires>=now;
 }
 function renderHomeEventDiscovery(events){
@@ -910,7 +918,7 @@ async function loadHomeListings(){
  const eventRoot=document.getElementById("homeEvents");
  try{
   const now=new Date().toISOString();
-  const {data,error}=await homeDb.from("events").select("id,title,category,description,city,venue_name,starts_at,ends_at,poster_url,status").eq("status","published").or("starts_at.gte."+now+",ends_at.gte."+now).order("starts_at",{ascending:true}).limit(100);
+  const {data,error}=await homeDb.from("events").select("id,title,category,description,city,venue_name,starts_at,ends_at,poster_url,status").eq("status","published").order("starts_at",{ascending:true}).limit(100);
   if(error)throw error;
   window.homePublishedEvents=data||[];
   renderHomeEventDiscovery(window.homePublishedEvents);
