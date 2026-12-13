@@ -99,7 +99,7 @@ th{color:#ff6684;background:#17243a}
     <div class="card">
       <h3>Booking Management</h3>
       <p>View customer bookings.</p>
-      <button class="secondary" onclick="comingSoon()">Coming Soon</button>
+      <button onclick="openBookingManagement()">Manage Bookings</button>
     </div>
   </div>
 
@@ -378,6 +378,18 @@ th{color:#ff6684;background:#17243a}
     </div>
   </div>
 
+  <div id="bookingPanel" class="panel hidden">
+    <h2>Booking Management</h2><p class="small">All movie and event bookings received by ShowMitra.</p>
+    <div class="actions"><button class="secondary" onclick="loadBookingManagement()">Refresh Bookings</button><button class="secondary" onclick="exportBookingManagement()">Export CSV</button><button class="secondary" onclick="closePanels()">Close</button></div>
+    <div class="form-grid">
+      <input id="bookingSearch" placeholder="Search customer, phone, email, booking ID or event..." oninput="renderBookingManagement()">
+      <select id="bookingTypeFilter" onchange="renderBookingManagement()"><option value="">All booking types</option><option value="Movie">Movies</option><option value="Event">Events</option></select>
+      <select id="bookingStatusFilter" onchange="renderBookingManagement()"><option value="">All payment statuses</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select>
+    </div>
+    <div id="bookingManagementMessage" class="small">Bookings will appear here.</div>
+    <div class="table-wrap"><table><thead><tr><th>Booking ID</th><th>Type</th><th>Customer</th><th>Phone / Email</th><th>Movie / Event</th><th>Date</th><th>Tickets</th><th>Amount</th><th>Payment</th><th>Booking status</th><th>Ticket</th></tr></thead><tbody id="bookingManagementTable"></tbody></table></div>
+  </div>
+
   <div class="panel">
     <h3>Admin Control Panel</h3>
     <p id="adminEmail" class="small"></p>
@@ -456,7 +468,7 @@ async function logout(){
 function comingSoon(){alert("This feature will be developed next.");}
 
 function closePanels(){
-  ["theatrePanel","formPanel","ownerPanel","moviePanel","eventPanel","showtimePanel"].forEach(id=>{
+  ["theatrePanel","formPanel","ownerPanel","moviePanel","eventPanel","showtimePanel","bookingPanel"].forEach(id=>{
     document.getElementById(id).classList.add("hidden");
   });
 }
@@ -1610,6 +1622,40 @@ async function toggleShowtimeStatus(showtime){
   if(error){document.getElementById("showtimeListMessage").textContent="Could not update showtime: "+error.message;return;}
   document.getElementById("showtimeListMessage").textContent="Showtime status updated.";
   await loadShowtimes();
+}
+
+
+let bookingManagementRows=[];
+function openBookingManagement(){closePanels();document.getElementById("bookingPanel").classList.remove("hidden");loadBookingManagement();}
+async function loadBookingManagement(){
+ const message=document.getElementById("bookingManagementMessage"),tbody=document.getElementById("bookingManagementTable");
+ message.textContent="Loading movie and event bookings...";tbody.innerHTML="";bookingManagementRows=[];
+ const [movies,events]=await Promise.all([
+  db.from("bookings").select("id,customer_name,customer_email,quantity,total_amount,booking_status,payment_status,created_at,showtime:showtimes(starts_at,movie:movies(title))").eq("booking_type","movie").order("created_at",{ascending:false}).limit(1000),
+  db.from("event_bookings").select("id,event_id,customer_name,customer_mobile,customer_email,ticket_quantity,ticket_amount,payment_status,ticket_code,created_at").order("created_at",{ascending:false}).limit(1000)
+ ]);
+ const errors=[];if(movies.error)errors.push("Movies: "+movies.error.message);if(events.error)errors.push("Events: "+events.error.message);
+ const eventRows=events.data||[],ids=[...new Set(eventRows.map(x=>x.event_id).filter(Boolean))];let eventMap={};
+ if(ids.length){const lookup=await db.from("events").select("id,title,starts_at").in("id",ids);if(lookup.error)errors.push("Event names: "+lookup.error.message);eventMap=Object.fromEntries((lookup.data||[]).map(x=>[x.id,x]));}
+ (movies.data||[]).forEach(x=>{bookingManagementRows.push({id:x.id,type:"Movie",customer:x.customer_name||"—",phone:"—",email:x.customer_email||"—",item:x.showtime?.movie?.title||"Movie booking",date:x.showtime?.starts_at||x.created_at,quantity:x.quantity??"—",amount:x.total_amount,payment:x.payment_status||"unknown",bookingStatus:x.booking_status||"—",ticket:"—",createdAt:x.created_at});});
+ eventRows.forEach(x=>{const e=eventMap[x.event_id]||{};bookingManagementRows.push({id:x.id,type:"Event",customer:x.customer_name||"—",phone:x.customer_mobile||"—",email:x.customer_email||"—",item:e.title||"Event booking",date:e.starts_at||x.created_at,quantity:x.ticket_quantity??"—",amount:x.ticket_amount,payment:x.payment_status||"unknown",bookingStatus:x.payment_status||"—",ticket:x.ticket_code||"—",createdAt:x.created_at});});
+ bookingManagementRows.sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0));
+ message.textContent="Loaded "+bookingManagementRows.length+" bookings ("+(movies.data||[]).length+" movie, "+eventRows.length+" event)."+(errors.length?" Errors: "+errors.join(" | "):"");
+ renderBookingManagement();
+}
+function renderBookingManagement(){
+ const tbody=document.getElementById("bookingManagementTable"),q=(document.getElementById("bookingSearch").value||"").toLowerCase().trim(),type=document.getElementById("bookingTypeFilter").value,status=document.getElementById("bookingStatusFilter").value;tbody.innerHTML="";
+ const rows=bookingManagementRows.filter(x=>(!q||[x.id,x.type,x.customer,x.phone,x.email,x.item,x.payment,x.bookingStatus,x.ticket].join(" ").toLowerCase().includes(q))&&(!type||x.type===type)&&(!status||String(x.payment).toLowerCase()===status));
+ if(!rows.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=11;td.textContent="No bookings match your filters.";tr.appendChild(td);tbody.appendChild(tr);}
+ rows.forEach(x=>{const tr=document.createElement("tr");[String(x.id),x.type,x.customer,x.phone+(x.email!=="—"?" / "+x.email:""),x.item,x.date?new Date(x.date).toLocaleString("en-IN"):"—",String(x.quantity),x.amount==null?"—":"₹"+Number(x.amount).toFixed(2),x.payment,x.bookingStatus,x.ticket].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td);});tbody.appendChild(tr);});
+ messageCount(rows.length);
+ function messageCount(n){document.getElementById("bookingManagementMessage").textContent="Showing "+n+" of "+bookingManagementRows.length+" bookings.";}
+}
+function exportBookingManagement(){
+ if(!bookingManagementRows.length){alert("No bookings to export. Refresh the list first.");return;}
+ const keys=["id","type","customer","phone","email","item","date","quantity","amount","payment","bookingStatus","ticket"];
+ const csv=[keys.join(","),...bookingManagementRows.map(x=>keys.map(k=>'"'+String(x[k]??"").replace(/"/g,'""')+'"').join(","))].join("\r\n");
+ const blob=new Blob(["\\ufeff",csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="showmitra-bookings.csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
 }
 
 async function initialize(){
