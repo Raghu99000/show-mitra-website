@@ -46,9 +46,9 @@ function updateTotal(){const q=Math.max(1,Math.min(10,Number(document.getElement
 async function loadEvent(){
  try{
   if(!eventId)throw new Error('Event link is missing.');
-  const {data,error}=await db.from('events').select('id,title,city,venue_name,starts_at,price_from,event_payment_enabled,organizer_upi_id,organizer_upi_name,organizer_qr_url,status').eq('id',eventId).single();
+  const {data,error}=await db.from('events').select('id,title,city,venue_name,starts_at,ends_at,price_from,event_payment_enabled,organizer_upi_id,organizer_upi_name,organizer_qr_url,status').eq('id',eventId).single();
   if(error)throw error;
-  if(!data||data.status!=='published'||new Date(data.starts_at)<=new Date()||!data.event_payment_enabled||!data.organizer_upi_id||!data.organizer_qr_url||Number(data.price_from)<=0)throw new Error('This event is not accepting direct UPI bookings.');
+  if(!data||data.status!=='published'||Date.parse(data.ends_at||data.starts_at)<Date.now()||new Date(data.starts_at)<=new Date()||!data.event_payment_enabled||!data.organizer_upi_id||!data.organizer_qr_url||Number(data.price_from)<=0)throw new Error('This event is not accepting direct UPI bookings.');
   eventData=data;
   document.getElementById('eventTitle').textContent=data.title;
   document.getElementById('eventInfo').textContent=[data.venue_name,data.city,new Date(data.starts_at).toLocaleString('en-IN')].filter(Boolean).join(' • ');
