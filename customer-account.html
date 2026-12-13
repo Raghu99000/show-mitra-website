@@ -74,7 +74,7 @@ input{width:100%;padding:13px;margin:8px 0 14px;border-radius:8px;border:1px sol
  <div id="bookings"></div>
 </div>
 <div id="eventBookings" class="hidden">
- <p class="muted">Event bookings made directly through ShowMitra will appear here. External ticket purchases cannot be imported automatically.</p>
+ <p id="eventBookingStatus" class="muted">Loading your event bookings…</p><div id="eventBookingList"></div>
 </div>
 </section>
 <button class="button secondary" id="logout">Log out</button>
@@ -137,6 +137,59 @@ function renderMovieBookings(){
   $("bookings").appendChild(card);
  });
 }
+async function loadEventBookings(){
+ const status=$("eventBookingStatus"),list=$("eventBookingList");
+ status.textContent="Loading your event bookings…";list.innerHTML="";
+ const {data:rows,error}=await db.from("event_bookings")
+  .select("id,event_id,customer_mobile,ticket_quantity,ticket_amount,payment_status,ticket_code,created_at")
+  .eq("user_id",currentUser.id).order("created_at",{ascending:false}).limit(100);
+ if(error){
+  status.textContent="Your event tickets could not be loaded. Please refresh or contact ShowMitra support.";
+  console.warn("Event booking history:",error);return;
+ }
+ if(!rows||!rows.length){
+  status.textContent="No event bookings are linked to this account yet. Book an event while logged in and your tickets will appear here.";
+  return;
+ }
+ const ids=[...new Set(rows.map(row=>row.event_id).filter(Boolean))];
+ const eventResult=ids.length?await db.from("events").select("id,title,starts_at,venue_name,city").in("id",ids):{data:[],error:null};
+ if(eventResult.error)console.warn("Event details lookup:",eventResult.error);
+ const events=Object.fromEntries((eventResult.data||[]).map(event=>[event.id,event]));
+ status.textContent="Showing "+rows.length+" event booking"+(rows.length===1?"":"s")+".";
+ rows.forEach(row=>{
+  const event=events[row.event_id]||{};
+  const card=document.createElement("article");card.className="booking";
+  const heading=document.createElement("h3");heading.textContent=event.title||"ShowMitra event";card.appendChild(heading);
+  const statusTag=document.createElement("span");statusTag.className="statusTag";
+  const state=String(row.payment_status||"pending").toLowerCase();
+  statusTag.textContent=state==="approved"?"APPROVED":state==="rejected"?"REJECTED":"PENDING APPROVAL";
+  card.appendChild(statusTag);
+  const details=[
+   ["Event date",event.starts_at?new Date(event.starts_at).toLocaleString("en-IN"):"To be announced"],
+   ["Venue",[event.venue_name,event.city].filter(Boolean).join(", ")||"To be announced"],
+   ["Mobile",row.customer_mobile||"—"],
+   ["Tickets",row.ticket_quantity??"—"],
+   ["Amount","₹"+Number(row.ticket_amount||0).toFixed(2)],
+   ["Booked on",row.created_at?new Date(row.created_at).toLocaleString("en-IN"):"—"],
+   ["Booking reference",String(row.id||"").slice(0,8).toUpperCase()||"—"]
+  ];
+  details.forEach(([label,value])=>{
+   const line=document.createElement("div");line.className="line";
+   const name=document.createElement("span");name.textContent=label;
+   const val=document.createElement("b");val.textContent=String(value);
+   line.append(name,val);card.appendChild(line);
+  });
+  if(state==="approved"&&row.ticket_code){
+   const link=document.createElement("a");link.className="button";link.href="/ticket.html?code="+encodeURIComponent(row.ticket_code);link.textContent="View Ticket & QR";
+   card.appendChild(link);
+  }else{
+   const note=document.createElement("p");note.className="muted";
+   note.textContent=state==="rejected"?"This payment was rejected. Please contact ShowMitra support if you need help.":"Your booking is waiting for payment verification. Your ticket and QR code will appear here after admin approval.";
+   card.appendChild(note);
+  }
+  list.appendChild(card);
+ });
+}
 async function init(){
  const {data:{user},error:authError}=await db.auth.getUser();
  if(authError||!user){location.href="login.html?next=customer-account.html";return}
@@ -151,9 +204,9 @@ async function init(){
  const {data:rows,error}=await db.from("bookings")
   .select("id,showtime_id,customer_name,customer_email,quantity,total_amount,booking_status,payment_status,created_at,showtime:showtimes(starts_at,screen_name,language,movie:movies(title),theatre:theatres(name))")
   .eq("user_id",user.id).eq("booking_type","movie").order("created_at",{ascending:false});
- if(error){say("Booking history is not available yet. Please ensure the customer-booking database setup has been completed.");console.warn("Booking history query:",error);return}
- movieRows=rows||[];
- renderMovieBookings();
+ if(error){say("Movie booking history is not available yet.");console.warn("Booking history query:",error);}
+ else{movieRows=rows||[];renderMovieBookings();}
+ await loadEventBookings();
 }$("movieTab").addEventListener("click",()=>{$("movieTab").classList.add("active");$("eventTab").classList.remove("active");$("movieBookings").classList.remove("hidden");$("eventBookings").classList.add("hidden");});
 $("eventTab").addEventListener("click",()=>{$("eventTab").classList.add("active");$("movieTab").classList.remove("active");$("eventBookings").classList.remove("hidden");$("movieBookings").classList.add("hidden");});
 document.querySelectorAll("[data-filter]").forEach(button=>button.addEventListener("click",()=>{activeFilter=button.dataset.filter;document.querySelectorAll("[data-filter]").forEach(b=>b.classList.toggle("active",b===button));renderMovieBookings();}));

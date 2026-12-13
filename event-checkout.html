@@ -88,6 +88,12 @@ function updateTotal(){const q=Math.max(1,Math.min(10,Number(document.getElement
 async function loadEvent(){
  try{
   if(!eventId)throw new Error('Event link is missing.');
+  const {data:{user},error:authError}=await db.auth.getUser();
+  if(authError||!user){
+   const next='event-checkout.html?event='+encodeURIComponent(eventId);
+   location.replace('/login.html?next='+encodeURIComponent(next));
+   return;
+  }
   const {data,error}=await db.from('events').select('id,title,city,venue_name,starts_at,ends_at,price_from,event_payment_enabled,organizer_upi_id,organizer_upi_name,organizer_qr_url,status').eq('id',eventId).single();
   if(error)throw error;
   if(!data||data.status!=='published'||eventExpiryMs(data)<Date.now()||new Date(data.starts_at)<=new Date()||!data.event_payment_enabled||!data.organizer_upi_id||!data.organizer_qr_url||Number(data.price_from)<=0)throw new Error('This event is not accepting direct UPI bookings.');
@@ -129,6 +135,11 @@ document.getElementById('proof').addEventListener('change',async e=>{
 });
 document.getElementById('bookingForm').addEventListener('submit',async e=>{
  e.preventDefault();
+ const {data:{user},error:authError}=await db.auth.getUser();
+ if(authError||!user){
+  const next='event-checkout.html?event='+encodeURIComponent(eventId||'');
+  location.replace('/login.html?next='+encodeURIComponent(next));return;
+ }
  const button=document.getElementById('submitButton'),message=document.getElementById('message');
  const file=document.getElementById('proof').files[0],mobile=document.getElementById('mobile').value.trim();
  const quantity=Number(document.getElementById('quantity').value),utr=document.getElementById('transaction').value.trim();
@@ -148,7 +159,8 @@ document.getElementById('bookingForm').addEventListener('submit',async e=>{
  try{
   const upload=await db.storage.from('event-payment-proofs').upload(proofPath,file,{contentType:file.type,upsert:false});
   if(upload.error)throw upload.error;
-  const record={id:bookingId,event_id:eventData.id,customer_name:'Customer',customer_mobile:mobile,customer_email:'',ticket_quantity:quantity,upi_transaction_id:utr,payment_proof_path:proofPath,payment_proof_sha256:proofSha256,payment_status:'pending'};
+  const customerName=user.user_metadata?.full_name||user.user_metadata?.name||(user.email?user.email.split('@')[0]:'Customer');
+  const record={id:bookingId,event_id:eventData.id,user_id:user.id,customer_name:customerName,customer_mobile:mobile,customer_email:user.email||'',ticket_quantity:quantity,upi_transaction_id:utr,payment_proof_path:proofPath,payment_proof_sha256:proofSha256,payment_status:'pending'};
   const result=await db.from('event_bookings').insert(record);
   if(result.error)throw result.error;
   document.getElementById('bookingForm').reset();document.getElementById('preview').style.display='none';
