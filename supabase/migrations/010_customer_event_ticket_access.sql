@@ -8,6 +8,17 @@ ALTER TABLE public.event_bookings
 CREATE INDEX IF NOT EXISTS event_bookings_user_created_idx
   ON public.event_bookings (user_id, created_at DESC);
 
+-- Safely attach older bookings only when their stored email matches a
+-- Supabase account with a confirmed email address. Never claim by mobile alone.
+UPDATE public.event_bookings AS b
+SET user_id = u.id
+FROM auth.users AS u
+WHERE b.user_id IS NULL
+  AND b.customer_email IS NOT NULL
+  AND btrim(b.customer_email) <> ''
+  AND lower(btrim(b.customer_email)) = lower(u.email)
+  AND u.email_confirmed_at IS NOT NULL;
+
 -- Bind every browser-created event booking to the verified Supabase session.
 -- This prevents a client from assigning a booking to another customer's user ID.
 CREATE OR REPLACE FUNCTION public.set_event_booking_customer()
