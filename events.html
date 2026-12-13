@@ -43,8 +43,16 @@ function cardHtml(e){
  const detailLink='<a class="book" href="event-detail.html?event='+encodeURIComponent(e.id)+'">View Details</a>';
  return '<article class="card"><div class="poster">'+poster+'</div><div class="info"><span class="tag">'+esc(e.category||'Event')+'</span><h2>'+esc(e.title)+'</h2><p class="detail">📅 '+esc(dateText(e.starts_at))+'</p><p class="detail">📍 '+esc(e.venue_name)+(e.city?' · '+esc(e.city):'')+'</p>'+(e.address?'<p class="detail">'+esc(e.address)+'</p>':'')+(e.description?'<p class="description">'+esc(e.description)+'</p>':'')+'<div class="bottom"><span class="price">'+(Number(e.price_from)>0?'From ₹'+Number(e.price_from).toLocaleString('en-IN'):'Check organiser')+'</span>'+detailLink+'</div><div style="padding:0 18px 18px">'+booking+'</div></div></article>';
 }
+function eventExpiryMs(e){
+ if(e.ends_at)return Date.parse(e.ends_at);
+ const start=new Date(e.starts_at);
+ if(Number.isNaN(start.getTime()))return NaN;
+ const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(start);
+ const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));
+ return Date.UTC(Number(p.year),Number(p.month)-1,Number(p.day)+1)-330*60*1000;
+}
 function isEventActive(e,now=Date.now()){
- const starts=Date.parse(e.starts_at),expires=Date.parse(e.ends_at||e.starts_at);
+ const starts=Date.parse(e.starts_at),expires=eventExpiryMs(e);
  return Number.isFinite(starts)&&Number.isFinite(expires)&&expires>=now;
 }
 function render(){
@@ -65,7 +73,7 @@ function render(){
 async function loadEvents(){
  const status=document.getElementById('status');
  try{
-  const {data,error}=await db.from('events').select('id,title,description,category,city,venue_name,address,starts_at,ends_at,price_from,poster_url,booking_url,status,event_payment_enabled,organizer_upi_id,organizer_upi_name,organizer_qr_url').eq('status','published').or('starts_at.gte.'+new Date().toISOString()+',ends_at.gte.'+new Date().toISOString()).order('starts_at',{ascending:true});
+  const {data,error}=await db.from('events').select('id,title,description,category,city,venue_name,address,starts_at,ends_at,price_from,poster_url,booking_url,status,event_payment_enabled,organizer_upi_id,organizer_upi_name,organizer_qr_url').eq('status','published').order('starts_at',{ascending:true});
   if(error)throw error;
   allEvents=data||[];
   const categorySelect=document.getElementById('category');
