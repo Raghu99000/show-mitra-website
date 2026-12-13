@@ -73,6 +73,8 @@ const SUPABASE_URL='https://pbtageddfdpnxgbhcdiw.supabase.co';
 const SUPABASE_KEY='sb_publishable_dBZQucklR1U4aR7oLVR-Jw__UPxqbJL';
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const eventId=new URLSearchParams(location.search).get('event');
+let proofSha256='';
+async function sha256File(file){const bytes=await file.arrayBuffer();const digest=await crypto.subtle.digest('SHA-256',bytes);return Array.from(new Uint8Array(digest)).map(b=>b.toString(16).padStart(2,'0')).join('');}
 let eventData=null;
 const money=n=>'₹'+Number(n).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
 function eventExpiryMs(e){
@@ -122,6 +124,7 @@ document.getElementById('proof').addEventListener('change',async e=>{
  if(!file){preview.style.display='none';return;}
  if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>5242880){e.target.value='';preview.style.display='none';document.getElementById('ocrStatus').textContent='Choose a PNG, JPG or WEBP screenshot up to 5 MB.';return;}
  preview.src=URL.createObjectURL(file);preview.style.display='block';document.getElementById('transaction').value='';
+ try{proofSha256=await sha256File(file);}catch(err){proofSha256='';document.getElementById('ocrStatus').textContent='Could not fingerprint screenshot. Please retry with another image.';return;}
  await scanScreenshot(file);
 });
 document.getElementById('bookingForm').addEventListener('submit',async e=>{
@@ -133,12 +136,19 @@ document.getElementById('bookingForm').addEventListener('submit',async e=>{
  if(!file||!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>5242880){message.textContent='Choose a PNG, JPG or WEBP screenshot up to 5 MB.';return;}
  if(!Number.isInteger(quantity)||quantity<1||quantity>10){message.textContent='Choose between 1 and 10 tickets.';return;}
  if(utr.length<6){message.textContent='Enter or correct the UTR / transaction ID.';return;}
+ if(!proofSha256){message.textContent='Please upload the payment screenshot again.';return;}
+ const duplicateCheck=await db.from('event_bookings').select('id').eq('upi_transaction_id',utr).limit(1);
+ if(duplicateCheck.error){message.textContent='Could not verify whether this UTR was used. Please try again.';return;}
+ if(duplicateCheck.data&&duplicateCheck.data.length){message.textContent='This UTR has already been submitted. Please check the transaction ID.';return;}
+ const screenshotCheck=await db.from('event_bookings').select('id').eq('payment_proof_sha256',proofSha256).limit(1);
+ if(screenshotCheck.error){message.textContent='Booking security setup is incomplete. Please contact ShowMitra support.';return;}
+ if(screenshotCheck.data&&screenshotCheck.data.length){message.textContent='This exact payment screenshot has already been submitted. Please upload the correct receipt.';return;}
  button.disabled=true;message.textContent='Uploading screenshot and submitting booking…';
  const bookingId=crypto.randomUUID(),proofPath=bookingId+'/payment-proof';
  try{
   const upload=await db.storage.from('event-payment-proofs').upload(proofPath,file,{contentType:file.type,upsert:false});
   if(upload.error)throw upload.error;
-  const record={id:bookingId,event_id:eventData.id,customer_name:'Customer',customer_mobile:mobile,customer_email:'',ticket_quantity:quantity,upi_transaction_id:utr,payment_proof_path:proofPath,payment_status:'pending'};
+  const record={id:bookingId,event_id:eventData.id,customer_name:'Customer',customer_mobile:mobile,customer_email:'',ticket_quantity:quantity,upi_transaction_id:utr,payment_proof_path:proofPath,payment_proof_sha256:proofSha256,payment_status:'pending'};
   const result=await db.from('event_bookings').insert(record);
   if(result.error)throw result.error;
   document.getElementById('bookingForm').reset();document.getElementById('preview').style.display='none';
