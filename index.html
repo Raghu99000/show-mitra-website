@@ -1218,6 +1218,15 @@ filterCities();
 loadSelectedCity();
 loadHomeListings();
 loadHomeSlider();
+setInterval(()=>{
+ const current=(window.homePublishedEvents||[]).filter(homeEventIsActive);
+ renderHomeEventDiscovery(current);
+ const root=document.getElementById("homeEvents");
+ if(root){
+  const cards=current.slice(0,6);
+  root.innerHTML=cards.length?cards.map(homeEventCard).join(""):'<p class="muted">No published upcoming events yet. <a href="events.html">Explore all events</a>.</p>';
+ }
+},60000);
 </script>
 
 </body>
