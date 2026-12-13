@@ -880,7 +880,7 @@ async function loadEventBookings(){
       window.open(signed.data.signedUrl,"_blank","noopener");
     };
     proof.appendChild(proofButton);tr.appendChild(proof);
-    const status=document.createElement("td");status.textContent=b.payment_status+(b.ticket_code?"\nTicket code: "+b.ticket_code:"");status.style.whiteSpace="pre-line";tr.appendChild(status);
+    const status=document.createElement("td");status.textContent=b.payment_status+(b.ticket_code?"\nTicket code: "+b.ticket_code:"");status.style.whiteSpace="pre-line";if(b.ticket_code){const ticketLink=document.createElement("a");ticketLink.href="/ticket.html?code="+encodeURIComponent(b.ticket_code);ticketLink.target="_blank";ticketLink.rel="noopener";ticketLink.textContent="Open ticket";ticketLink.style.display="block";ticketLink.style.color="#ff6684";status.appendChild(ticketLink);}tr.appendChild(status);
     const actions=document.createElement("td");
     if(b.payment_status==="pending"){
       const approve=document.createElement("button");approve.className="approve";approve.textContent="Approve & Issue Ticket";
@@ -906,8 +906,8 @@ async function reviewEventBooking(booking,status){
   if(status==="approved")update.ticket_code=crypto.randomUUID();
   const {error}=await db.from("event_bookings").update(update).eq("id",booking.id).eq("payment_status","pending");
   if(error){document.getElementById("eventBookingMessage").textContent="Could not review booking: "+error.message;return;}
-  document.getElementById("eventBookingMessage").textContent=status==="approved"
-    ?"Payment approved. Ticket code issued: "+update.ticket_code
+  document.getElementById("eventBookingMessage").innerHTML=status==="approved"
+    ?"Payment approved. Ticket generated. <a style=\"color:#ff6684\" target=\"_blank\" rel=\"noopener\" href=\"/ticket.html?code="+encodeURIComponent(update.ticket_code)+"\">Open customer ticket</a>"
     :"Payment rejected.";
   await loadEventBookings();
 }
