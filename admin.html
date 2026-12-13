@@ -938,7 +938,10 @@ function renderEvents(){
   }
   rows.forEach(e=>{
     const tr=document.createElement("tr");
-    [e.title,e.category,e.city,e.venue_name,new Date(e.starts_at).toLocaleString(), "₹"+Number(e.price_from||0).toFixed(2),e.status].forEach(value=>{
+    const expiry=Date.parse(e.ends_at||e.starts_at);
+     const expired=Number.isFinite(expiry)&&expiry<Date.now();
+     const displayStatus=expired&&e.status==="published"?"Expired — hidden from website":e.status;
+     [e.title,e.category,e.city,e.venue_name,new Date(e.starts_at).toLocaleString(), "₹"+Number(e.price_from||0).toFixed(2),displayStatus].forEach(value=>{
       const td=document.createElement("td");td.textContent=value||"—";tr.appendChild(td);
     });
     const actions=document.createElement("td");
