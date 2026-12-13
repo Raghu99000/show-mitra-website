@@ -42,13 +42,21 @@ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const eventId=new URLSearchParams(location.search).get('event');
 let eventData=null;
 const money=n=>'₹'+Number(n).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+function eventExpiryMs(e){
+ if(e.ends_at)return Date.parse(e.ends_at);
+ const start=new Date(e.starts_at);
+ if(Number.isNaN(start.getTime()))return NaN;
+ const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(start);
+ const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));
+ return Date.UTC(Number(p.year),Number(p.month)-1,Number(p.day)+1)-330*60*1000;
+}
 function updateTotal(){const q=Math.max(1,Math.min(10,Number(document.getElementById('quantity').value)||1));document.getElementById('quantity').value=q;document.getElementById('total').textContent='Pay organiser: '+money(Number(eventData.price_from)*q);}
 async function loadEvent(){
  try{
   if(!eventId)throw new Error('Event link is missing.');
   const {data,error}=await db.from('events').select('id,title,city,venue_name,starts_at,ends_at,price_from,event_payment_enabled,organizer_upi_id,organizer_upi_name,organizer_qr_url,status').eq('id',eventId).single();
   if(error)throw error;
-  if(!data||data.status!=='published'||Date.parse(data.ends_at||data.starts_at)<Date.now()||new Date(data.starts_at)<=new Date()||!data.event_payment_enabled||!data.organizer_upi_id||!data.organizer_qr_url||Number(data.price_from)<=0)throw new Error('This event is not accepting direct UPI bookings.');
+  if(!data||data.status!=='published'||eventExpiryMs(data)<Date.now()||new Date(data.starts_at)<=new Date()||!data.event_payment_enabled||!data.organizer_upi_id||!data.organizer_qr_url||Number(data.price_from)<=0)throw new Error('This event is not accepting direct UPI bookings.');
   eventData=data;
   document.getElementById('eventTitle').textContent=data.title;
   document.getElementById('eventInfo').textContent=[data.venue_name,data.city,new Date(data.starts_at).toLocaleString('en-IN')].filter(Boolean).join(' • ');
