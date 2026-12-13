@@ -832,6 +832,7 @@ async function approveEventRequest(r){
   if(!confirm("Approve '"+r.title+"' and publish it on ShowMitra Events?"))return;
   const record={
     title:r.title,description:r.description||null,category:r.category||"Other",
+    organizer_user_id:r.organizer_user_id||null,
     city:r.city,venue_name:r.venue_name,address:r.address||null,
     starts_at:r.starts_at,ends_at:r.ends_at||null,price_from:Number(r.price_from||0),
     poster_url:r.poster_url||null,booking_url:r.booking_url||null,status:"published"
