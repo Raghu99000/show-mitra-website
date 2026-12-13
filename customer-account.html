@@ -216,6 +216,7 @@ function setBookingType(type){
 $("allTab").addEventListener("click",()=>setBookingType("all"));
 $("movieTab").addEventListener("click",()=>setBookingType("movies"));
 $("eventTab").addEventListener("click",()=>setBookingType("events"));
+setBookingType("all");
 $("editProfile").addEventListener("click",()=>showProfileEditor(true));
 $("cancelEdit").addEventListener("click",()=>showProfileEditor(false));
 $("profileForm").addEventListener("submit",async event=>{
