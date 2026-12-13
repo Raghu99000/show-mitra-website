@@ -855,9 +855,13 @@ function homeSetDiscovery(id,events,emptyText){
  const root=document.getElementById(id);if(!root)return;
  root.innerHTML=events.length?events.slice(0,3).map(homeDiscoveryCard).join(""):'<div class="discovery-empty">'+emptyText+' <a href="events.html" style="color:#ff7895">Browse all events</a>.</div>';
 }
+function homeEventIsActive(e,now=Date.now()){
+ const starts=Date.parse(e.starts_at),expires=Date.parse(e.ends_at||e.starts_at);
+ return Number.isFinite(starts)&&Number.isFinite(expires)&&expires>=now;
+}
 function renderHomeEventDiscovery(events){
  const now=new Date();
- const upcoming=events.filter(e=>new Date(e.starts_at)>now).sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at));
+ const upcoming=events.filter(e=>homeEventIsActive(e)&&new Date(e.starts_at)>now).sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at));
  homeSetDiscovery("homeTrendingEvents",upcoming,"No upcoming events are published yet.");
  const city=localStorage.getItem("showmitra_city")||"";
  const cityCaption=document.getElementById("homeCityCaption");
@@ -910,7 +914,7 @@ async function loadHomeListings(){
   if(error)throw error;
   window.homePublishedEvents=data||[];
   renderHomeEventDiscovery(window.homePublishedEvents);
-  const events=window.homePublishedEvents.slice(0,6);
+  const events=window.homePublishedEvents.filter(homeEventIsActive).slice(0,6);
   eventRoot.innerHTML=events.length?events.map(homeEventCard).join(""):'<p class="muted">No published upcoming events yet. <a href="events.html">Explore all events</a>.</p>';
  }catch(err){
   console.error("ShowMitra homepage event discovery:",err);
