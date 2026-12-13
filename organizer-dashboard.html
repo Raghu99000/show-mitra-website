@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ShowMitra Organizer Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#09090d;color:#f5f5f7;font:15px Arial,sans-serif}header{padding:20px 5%;background:#15151c;border-bottom:1px solid #292932;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}h1{font-size:22px;margin:0;color:#ff365f}main{max-width:1150px;margin:28px auto;padding:0 16px}.card{background:#15151c;border:1px solid #292932;border-radius:14px;padding:20px;margin-bottom:18px}.login{max-width:440px;margin:60px auto}input,button{width:100%;padding:13px;border-radius:8px;border:1px solid #393944;background:#0e0e14;color:white;margin:7px 0;font-size:15px}button{background:#e92950;border:0;font-weight:700;cursor:pointer}button.secondary{background:#292932}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}.stat strong{display:block;font-size:25px;margin-top:8px}table{width:100%;border-collapse:collapse;min-width:700px}th,td{text-align:left;padding:12px;border-bottom:1px solid #30303a;vertical-align:top}th{color:#ff8da3}.tablewrap{overflow:auto}.muted{color:#aaa;font-size:13px}#dashboard{display:none}.error{color:#ff8da3;white-space:pre-wrap}
+</style></head><body>
+<header><h1>SHOWMITRA · ORGANIZER</h1><button id="logout" class="secondary" style="width:auto;display:none">Logout</button></header>
+<main>
+<section id="login" class="card login"><h2>Organizer Login</h2><p class="muted">Use the same email address you provided when submitting your event to ShowMitra.</p>
+<input id="email" type="email" placeholder="Organizer email" autocomplete="email"><input id="password" type="password" placeholder="Password" autocomplete="current-password">
+<button id="signIn">Log In</button><button id="signUp" class="secondary">Create Organizer Account</button><p id="authMessage" class="error"></p></section>
+<section id="dashboard"><div class="card"><h2>My Events</h2><p class="muted">Only events linked to your signed-in organizer account are shown.</p><div class="stats"><div class="card stat">My events<strong id="eventCount">0</strong></div><div class="card stat">Tickets booked<strong id="ticketCount">0</strong></div><div class="card stat">Booking value<strong id="salesValue">₹0</strong></div></div><p id="dataMessage" class="muted"></p></div>
+<div class="card"><h2>My Events</h2><div class="tablewrap"><table><thead><tr><th>Event</th><th>Date</th><th>Venue</th><th>Status</th></tr></thead><tbody id="events"></tbody></table></div></div>
+<div class="card"><h2>Customer Bookings</h2><div class="tablewrap"><table><thead><tr><th>Customer</th><th>Event</th><th>Tickets</th><th>Amount</th><th>Payment</th><th>Ticket code</th><th>Booked</th></tr></thead><tbody id="bookings"></tbody></table></div></div>
+</section></main>
+<script>
+const db=supabase.createClient("https://pbtageddfdpnxgbhcdiw.supabase.co","sb_publishable_dBZQucklR1U4aR7oLVR-Jw__UPxqbJL");
+const $=id=>document.getElementById(id);
+$("signIn").onclick=async()=>{const {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error){$("authMessage").textContent=error.message;return;}await loadDashboard();};
+$("signUp").onclick=async()=>{const {data,error}=await db.auth.signUp({email:$("email").value.trim(),password:$("password").value});$("authMessage").textContent=error?error.message:(data.session?"Account created. Loading dashboard.":"Check your email to confirm your account, then log in here.");if(data.session)await loadDashboard();};
+$("logout").onclick=async()=>{await db.auth.signOut();$("dashboard").style.display="none";$("login").style.display="block";$("logout").style.display="none";};
+function cell(tr,value){const td=document.createElement("td");td.textContent=value??"—";tr.appendChild(td);}
+async function loadDashboard(){
+ const {data:{user}}=await db.auth.getUser();if(!user)return;
+ $("login").style.display="none";$("dashboard").style.display="block";$("logout").style.display="block";
+ const {data:events,error:eventError}=await db.from("events").select("id,title,starts_at,venue_name,status").eq("organizer_user_id",user.id).order("starts_at",{ascending:true});
+ if(eventError){$("dataMessage").textContent="Could not load events: "+eventError.message;return;}
+ const ids=(events||[]).map(e=>e.id);$("eventCount").textContent=ids.length;
+ $("events").innerHTML="";
+ (events||[]).forEach(e=>{const tr=document.createElement("tr");cell(tr,e.title);cell(tr,e.starts_at?new Date(e.starts_at).toLocaleString("en-IN"):"—");cell(tr,e.venue_name);cell(tr,e.status);$("events").appendChild(tr);});
+ if(!ids.length){$("dataMessage").textContent="No events are linked to this account yet. Make sure your organizer submission used this confirmed email address and has been approved.";return;}
+ const {data:rows,error}=await db.from("event_bookings").select("id,event_id,customer_name,customer_mobile,ticket_quantity,ticket_amount,payment_status,ticket_code,created_at").in("event_id",ids).order("created_at",{ascending:false}).limit(1000);
+ if(error){$("dataMessage").textContent="Events loaded, but bookings could not be read: "+error.message;return;}
+ const map=Object.fromEntries(events.map(e=>[e.id,e.title]));let tickets=0,sales=0;$("bookings").innerHTML="";
+ (rows||[]).forEach(b=>{tickets+=Number(b.ticket_quantity||0);if(b.payment_status==="approved")sales+=Number(b.ticket_amount||0);const tr=document.createElement("tr");cell(tr,(b.customer_name||"Customer")+" · "+(b.customer_mobile||""));cell(tr,map[b.event_id]||"Event");cell(tr,b.ticket_quantity);cell(tr,"₹"+Number(b.ticket_amount||0).toFixed(2));cell(tr,b.payment_status);cell(tr,b.ticket_code||"—");cell(tr,b.created_at?new Date(b.created_at).toLocaleString("en-IN"):"—");$("bookings").appendChild(tr);});
+ $("ticketCount").textContent=tickets;$("salesValue").textContent="₹"+sales.toFixed(2);$("dataMessage").textContent="Showing "+events.length+" event(s) and "+(rows||[]).length+" booking(s). Revenue counts approved payments only.";
+}
+db.auth.getSession().then(({data:{session}})=>{if(session)loadDashboard();});
+</script></body></html>
