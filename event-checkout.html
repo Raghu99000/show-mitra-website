@@ -5,32 +5,65 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Event Checkout | ShowMitra</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style id="sm-wordmark-style">.sm-wordmark{display:inline-flex;align-items:center;flex:0 0 auto;line-height:0;margin:8px 14px 8px 0}.sm-wordmark img{display:block;width:190px;height:auto;max-height:44px;object-fit:contain}@media(max-width:700px){.sm-wordmark img{width:155px;max-height:38px}}</style><link rel="icon" type="image/svg+xml" href="/assets/showmitra-wordmark.svg"></head>
-<body><a class="sm-wordmark" href="/index.html" aria-label="ShowMitra home"><img src="/assets/showmitra-wordmark.svg" alt="ShowMitra"></a><main class="wrap">
-<a href="events.html">← Back to events</a>
-<h1>Complete Event Booking</h1>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#09090d;--panel:#15151d;--line:#292936;--red:#ed1c35;--muted:#a7a7b5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+.sm-wordmark{display:inline-flex;margin:18px 20px}.sm-wordmark img{width:160px;max-height:42px;object-fit:contain}
+.wrap{width:min(100% - 28px,560px);margin:12px auto 48px}.back{color:#ff6879;text-decoration:none;font-size:14px}
+h1{font-size:25px;margin:18px 0 6px}h2{font-size:18px;margin:0 0 14px}.muted,.hint{color:var(--muted);font-size:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;margin:14px 0}
+label{display:block;font-size:14px;font-weight:600;margin:15px 0 7px}
+input{width:100%;min-height:48px;border:1px solid #3a3a49;border-radius:11px;background:#0d0d13;color:#fff;padding:12px;font:inherit}
+input:focus{outline:2px solid var(--red);border-color:var(--red)}
+.amount{font-size:21px;font-weight:750;color:#fff;margin:14px 0 0}
+.qr{display:block;width:min(100%,260px);aspect-ratio:1;object-fit:contain;background:#fff;border-radius:12px;padding:8px;margin:12px auto}
+.notice{font-size:13px;color:#c8c8d2;background:#20202a;border-radius:10px;padding:11px;margin:12px 0}
+.upload{display:block;border:1px dashed #686879;border-radius:13px;padding:18px;text-align:center;background:#101017;cursor:pointer}
+.upload input{border:0;padding:8px 0 0;min-height:auto;background:transparent}
+#preview{display:none;width:100%;max-height:220px;object-fit:contain;border-radius:10px;margin-top:12px;background:#08080c}
+button{width:100%;min-height:50px;border:0;border-radius:12px;background:var(--red);color:white;font-size:16px;font-weight:750;margin-top:16px;cursor:pointer}
+button:disabled{opacity:.55;cursor:wait}.status{white-space:pre-wrap;font-size:14px;margin-top:12px;color:#f5c5cb}
+.hidden{display:none!important}
+@media(max-width:420px){.panel{padding:16px}h1{font-size:23px}}
+</style>
+<link rel="icon" type="image/svg+xml" href="/assets/showmitra-wordmark.svg">
+</head>
+<body>
+<a class="sm-wordmark" href="/index.html" aria-label="ShowMitra home"><img src="/assets/showmitra-wordmark.svg" alt="ShowMitra"></a>
+<main class="wrap">
+<a class="back" href="/events.html">← Back to events</a>
+<h1>Complete your booking</h1>
+<p class="muted">Pay the organiser and upload your payment screenshot. We’ll try to read the transaction reference for you.</p>
 <div id="loading" class="panel">Loading event details…</div>
 <section id="checkout" class="hidden">
  <div class="panel">
   <h2 id="eventTitle"></h2><p id="eventInfo" class="muted"></p>
-  <label for="quantity">Number of tickets (1–10)</label><input id="quantity" type="number" min="1" max="10" value="1">
+  <label for="quantity">Tickets</label><input id="quantity" type="number" min="1" max="10" value="1">
   <p class="amount" id="total"></p>
  </div>
  <div class="panel">
-  <h2>Pay the organiser directly</h2>
+  <h2>1. Pay the organiser</h2>
   <img id="organizerQr" class="qr" alt="Organiser UPI QR code">
   <p id="payee" class="notice"></p>
-  <p class="notice">Scan this QR using GPay, PhonePe or another UPI app. Pay the exact amount shown above. ShowMitra does not collect this event payment.</p>
+  <p class="hint">Scan with GPay, PhonePe or any UPI app. Pay the exact amount shown. Payment goes directly to the organiser; ShowMitra does not collect it.</p>
  </div>
  <form id="bookingForm" class="panel">
-  <h2>Your details and payment proof</h2>
-  <label for="customerName">Full name</label><input id="customerName" required maxlength="100">
-  <label for="mobile">10-digit mobile number</label><input id="mobile" required inputmode="numeric" pattern="[0-9]{10}" maxlength="10">
-  <label for="email">Email address</label><input id="email" type="email" required maxlength="200">
-  <label for="transaction">UPI transaction ID / UTR</label><input id="transaction" required minlength="6" maxlength="120">
-  <label for="proof">Payment screenshot (PNG, JPG or WEBP; max 5 MB)</label><input id="proof" type="file" accept="image/png,image/jpeg,image/webp" required>
-  <p class="notice">Your booking will remain pending until ShowMitra admin verifies your UPI payment. Your ticket is not valid until approval.</p>
-  <button id="submitButton" type="submit">Submit Payment Proof</button>
+  <h2>2. Submit payment details</h2>
+  <label for="mobile">Your 10-digit mobile number *</label>
+  <input id="mobile" type="tel" inputmode="numeric" autocomplete="tel" placeholder="Enter mobile number" required pattern="[0-9]{10}" maxlength="10">
+  <label class="upload" for="proof">
+   <strong>Upload payment screenshot *</strong>
+   <div class="hint">Tap to choose PNG, JPG or WEBP · Maximum 5 MB</div>
+   <input id="proof" type="file" accept="image/png,image/jpeg,image/webp" required>
+  </label>
+  <img id="preview" alt="Payment screenshot preview">
+  <p id="ocrStatus" class="hint" aria-live="polite">After upload, we’ll scan the screenshot for the UTR / transaction ID.</p>
+  <label for="transaction">UTR / Transaction ID *</label>
+  <input id="transaction" placeholder="Auto-filled from screenshot — check before submitting" required minlength="6" maxlength="120" autocomplete="off">
+  <p class="hint">Please check the detected number. You can edit it if it is incorrect.</p>
+  <p class="notice">Your booking stays pending until ShowMitra verifies the payment with the organiser. A screenshot or UTR alone is not confirmation. Your ticket is valid only after approval.</p>
+  <button id="submitButton" type="submit">Submit booking</button>
   <div id="message" class="status" role="status"></div>
  </form>
 </section>
@@ -44,8 +77,7 @@ let eventData=null;
 const money=n=>'₹'+Number(n).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
 function eventExpiryMs(e){
  if(e.ends_at)return Date.parse(e.ends_at);
- const start=new Date(e.starts_at);
- if(Number.isNaN(start.getTime()))return NaN;
+ const start=new Date(e.starts_at);if(Number.isNaN(start.getTime()))return NaN;
  const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(start);
  const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));
  return Date.UTC(Number(p.year),Number(p.month)-1,Number(p.day)+1)-330*60*1000;
@@ -57,46 +89,64 @@ async function loadEvent(){
   const {data,error}=await db.from('events').select('id,title,city,venue_name,starts_at,ends_at,price_from,event_payment_enabled,organizer_upi_id,organizer_upi_name,organizer_qr_url,status').eq('id',eventId).single();
   if(error)throw error;
   if(!data||data.status!=='published'||eventExpiryMs(data)<Date.now()||new Date(data.starts_at)<=new Date()||!data.event_payment_enabled||!data.organizer_upi_id||!data.organizer_qr_url||Number(data.price_from)<=0)throw new Error('This event is not accepting direct UPI bookings.');
-  eventData=data;
-  document.getElementById('eventTitle').textContent=data.title;
+  eventData=data;document.getElementById('eventTitle').textContent=data.title;
   document.getElementById('eventInfo').textContent=[data.venue_name,data.city,new Date(data.starts_at).toLocaleString('en-IN')].filter(Boolean).join(' • ');
   document.getElementById('organizerQr').src=data.organizer_qr_url;
   document.getElementById('payee').textContent='Payee: '+(data.organizer_upi_name||'Event organiser')+' | UPI ID: '+data.organizer_upi_id;
-  updateTotal();
-  document.getElementById('loading').classList.add('hidden');
-  document.getElementById('checkout').classList.remove('hidden');
+  updateTotal();document.getElementById('loading').classList.add('hidden');document.getElementById('checkout').classList.remove('hidden');
  }catch(error){document.getElementById('loading').textContent=error.message+' Please return to the events page or contact the organiser.';}
 }
+function findUtr(text){
+ const cleaned=text.replace(/[：]/g,':').replace(/\s+/g,' ');
+ const labelled=cleaned.match(/(?:UPI\s*(?:REF(?:ERENCE)?|TXN|TRANSACTION)?\s*(?:ID|NO|NUMBER)?|UTR|RRN|TRANSACTION\s*(?:ID|NO|NUMBER)|TXN\s*(?:ID|NO|NUMBER))\s*[:#-]?\s*([A-Z0-9]{8,24})/i);
+ if(labelled)return labelled[1].toUpperCase();
+ const nums=cleaned.match(/\b\d{10,18}\b/g);
+ if(nums&&nums.length)return nums.sort((a,b)=>b.length-a.length)[0];
+ const alpha=cleaned.match(/\b[A-Z0-9]{12,22}\b/gi);
+ return alpha?alpha[0].toUpperCase():'';
+}
+async function scanScreenshot(file){
+ const status=document.getElementById('ocrStatus'),field=document.getElementById('transaction');
+ status.textContent='Reading screenshot… please wait.';
+ try{
+  if(!window.Tesseract)throw new Error('Screenshot scanner did not load.');
+  const result=await Tesseract.recognize(file,'eng');
+  const utr=findUtr(result.data.text||'');
+  if(utr){field.value=utr;status.textContent='Transaction reference detected. Please check it before submitting.';}
+  else{status.textContent='Could not detect the UTR automatically. Please enter it manually from your payment app.';field.focus();}
+ }catch(err){status.textContent='Could not scan this image. Please enter the UTR manually.';}
+}
 document.getElementById('quantity').addEventListener('change',updateTotal);
+document.getElementById('proof').addEventListener('change',async e=>{
+ const file=e.target.files[0];const preview=document.getElementById('preview');
+ if(!file){preview.style.display='none';return;}
+ if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>5242880){e.target.value='';preview.style.display='none';document.getElementById('ocrStatus').textContent='Choose a PNG, JPG or WEBP screenshot up to 5 MB.';return;}
+ preview.src=URL.createObjectURL(file);preview.style.display='block';document.getElementById('transaction').value='';
+ await scanScreenshot(file);
+});
 document.getElementById('bookingForm').addEventListener('submit',async e=>{
  e.preventDefault();
  const button=document.getElementById('submitButton'),message=document.getElementById('message');
- const file=document.getElementById('proof').files[0];
- const mobile=document.getElementById('mobile').value.trim();
- const quantity=Number(document.getElementById('quantity').value);
+ const file=document.getElementById('proof').files[0],mobile=document.getElementById('mobile').value.trim();
+ const quantity=Number(document.getElementById('quantity').value),utr=document.getElementById('transaction').value.trim();
  if(!/^[0-9]{10}$/.test(mobile)){message.textContent='Enter a valid 10-digit mobile number.';return;}
  if(!file||!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>5242880){message.textContent='Choose a PNG, JPG or WEBP screenshot up to 5 MB.';return;}
  if(!Number.isInteger(quantity)||quantity<1||quantity>10){message.textContent='Choose between 1 and 10 tickets.';return;}
- button.disabled=true;message.textContent='Uploading payment proof and submitting booking…';
- const bookingId=crypto.randomUUID();
- const proofPath=bookingId+'/payment-proof';
+ if(utr.length<6){message.textContent='Enter or correct the UTR / transaction ID.';return;}
+ button.disabled=true;message.textContent='Uploading screenshot and submitting booking…';
+ const bookingId=crypto.randomUUID(),proofPath=bookingId+'/payment-proof';
  try{
   const upload=await db.storage.from('event-payment-proofs').upload(proofPath,file,{contentType:file.type,upsert:false});
   if(upload.error)throw upload.error;
-  const record={
-   id:bookingId,event_id:eventData.id,
-   customer_name:document.getElementById('customerName').value.trim(),
-   customer_mobile:mobile,customer_email:document.getElementById('email').value.trim(),
-   ticket_quantity:quantity,upi_transaction_id:document.getElementById('transaction').value.trim(),
-   payment_proof_path:proofPath,payment_status:'pending'
-  };
+  const record={id:bookingId,event_id:eventData.id,customer_name:'Customer',customer_mobile:mobile,customer_email:'',ticket_quantity:quantity,upi_transaction_id:utr,payment_proof_path:proofPath,payment_status:'pending'};
   const result=await db.from('event_bookings').insert(record);
   if(result.error)throw result.error;
-  document.getElementById('bookingForm').reset();
-  message.textContent='Payment proof submitted successfully. Booking reference: '+bookingId+'\nStatus: PAYMENT PENDING. Admin must verify your payment before a ticket is issued. Please save this reference.';
- }catch(error){
-  message.textContent='Could not submit booking: '+error.message+' If the screenshot uploaded but booking failed, contact ShowMitra support with this reference: '+bookingId;
- }finally{button.disabled=false;}
+  document.getElementById('bookingForm').reset();document.getElementById('preview').style.display='none';
+  message.textContent='Booking submitted. Reference: '+bookingId+'\nStatus: PAYMENT PENDING. We will issue your ticket only after payment verification.';
+ }catch(error){message.textContent='Could not submit booking: '+error.message+' If the screenshot uploaded but booking failed, contact ShowMitra support with this reference: '+bookingId;}
+ finally{button.disabled=false;}
 });
 loadEvent();
-</script></body></html>
+</script>
+</body>
+</html>
