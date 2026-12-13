@@ -67,13 +67,9 @@ input{width:100%;padding:13px;margin:8px 0 14px;border-radius:8px;border:1px sol
  <button class="tab" id="movieTab" type="button">Movies</button>
  <button class="tab" id="eventTab" type="button">Events</button>
 </div>
-<div id="movieBookings">
- <p id="status">Loading your bookings…</p>
- <div id="bookings"></div>
-</div>
-<div id="eventBookings" class="hidden">
- <p id="eventBookingStatus" class="muted">Loading your event bookings…</p><div id="eventBookingList"></div>
-</div>
+<p id="status">Loading your bookings…</p>
+<p id="eventBookingStatus" class="muted">Loading event bookings…</p>
+<div id="allBookingList"></div>
 </section>
 <button class="button secondary" id="logout">Log out</button>
 </main>
@@ -97,11 +93,11 @@ function bookingState(row){
 }
 function renderMovieBookings(){
  const rows=movieRows;
- $("bookings").innerHTML="";
+ $("allBookingList").querySelectorAll("[data-booking-type=movie]").forEach(card=>card.remove());
  if(!rows.length){say("No movie bookings yet.");return}
  
  rows.forEach(row=>{
-  const card=document.createElement("article");card.className="booking";
+  const card=document.createElement("article");card.className="booking";card.dataset.bookingType="movie";card.dataset.createdAt=row.created_at||"";
   const heading=document.createElement("h3");heading.textContent=row.showtime?.movie?.title||"Movie booking";card.appendChild(heading);
   const tag=document.createElement("span");tag.className="statusTag";tag.textContent=bookingState(row).toUpperCase();card.appendChild(tag);
   const fields=[
@@ -133,12 +129,13 @@ function renderMovieBookings(){
    }
    card.appendChild(qrBox);
   }
-  $("bookings").appendChild(card);
+  $("allBookingList").appendChild(card);
  });
 }
 async function loadEventBookings(){
- const status=$("eventBookingStatus"),list=$("eventBookingList");
- status.textContent="Loading your event bookings…";list.innerHTML="";
+ const status=$("eventBookingStatus"),list=$("allBookingList");
+ status.textContent="Loading event bookings…";
+ list.querySelectorAll("[data-booking-type=event]").forEach(card=>card.remove());
  const {data:rows,error}=await db.from("event_bookings")
   .select("id,event_id,customer_mobile,ticket_quantity,ticket_amount,payment_status,ticket_code,created_at")
   .eq("user_id",currentUser.id).order("created_at",{ascending:false}).limit(100);
@@ -148,7 +145,7 @@ async function loadEventBookings(){
  }
  if(!rows||!rows.length){
   status.textContent="No event bookings yet. Book an event while logged in and your tickets will appear here.";
-  return;
+  sortAllBookings();return;
  }
  const ids=[...new Set(rows.map(row=>row.event_id).filter(Boolean))];
  const eventResult=ids.length?await db.from("events").select("id,title,starts_at,venue_name,city").in("id",ids):{data:[],error:null};
@@ -157,7 +154,7 @@ async function loadEventBookings(){
  status.textContent="Showing "+rows.length+" event booking"+(rows.length===1?"":"s")+".";
  rows.forEach(row=>{
   const event=events[row.event_id]||{};
-  const card=document.createElement("article");card.className="booking";
+  const card=document.createElement("article");card.className="booking";card.dataset.bookingType="event";card.dataset.createdAt=row.created_at||"";
   const heading=document.createElement("h3");heading.textContent=event.title||"ShowMitra event";card.appendChild(heading);
   const statusTag=document.createElement("span");statusTag.className="statusTag";
   const state=String(row.payment_status||"pending").toLowerCase();
@@ -188,6 +185,11 @@ async function loadEventBookings(){
   }
   list.appendChild(card);
  });
+ sortAllBookings();
+}
+function sortAllBookings(){
+ const list=$("allBookingList");
+ [...list.children].sort((a,b)=>new Date(b.dataset.createdAt||0)-new Date(a.dataset.createdAt||0)).forEach(card=>list.appendChild(card));
 }
 async function init(){
  const {data:{user},error:authError}=await db.auth.getUser();
@@ -204,14 +206,15 @@ async function init(){
   .select("id,showtime_id,customer_name,customer_email,quantity,total_amount,booking_status,payment_status,created_at,showtime:showtimes(starts_at,screen_name,language,movie:movies(title),theatre:theatres(name))")
   .eq("user_id",user.id).eq("booking_type","movie").order("created_at",{ascending:false});
  if(error){say("Movie booking history is not available yet.");console.warn("Booking history query:",error);}
- else{movieRows=rows||[];renderMovieBookings();}
+ else{movieRows=rows||[];renderMovieBookings();sortAllBookings();}
  await loadEventBookings();
 }
 function setBookingType(type){
  activeBookingType=type;
  ["allTab","movieTab","eventTab"].forEach(id=>$(id).classList.toggle("active",id===({all:"allTab",movies:"movieTab",events:"eventTab"}[type])));
- $("movieBookings").classList.toggle("hidden",type==="events");
- $("eventBookings").classList.toggle("hidden",type==="movies");
+ $("status").classList.toggle("hidden",type==="events");
+ $("eventBookingStatus").classList.toggle("hidden",type==="movies");
+ $("allBookingList").querySelectorAll(".booking").forEach(card=>card.classList.toggle("hidden",type!=="all"&&card.dataset.bookingType!==(type==="movies"?"movie":"event")));
 }
 $("allTab").addEventListener("click",()=>setBookingType("all"));
 $("movieTab").addEventListener("click",()=>setBookingType("movies"));
