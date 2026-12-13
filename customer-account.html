@@ -12,7 +12,7 @@ nav{display:flex;gap:14px;flex-wrap:wrap}nav a{color:#c9cbd4;text-decoration:non
 main{width:92%;max-width:900px;margin:30px auto}.panel{background:#151923;border:1px solid #292f3d;border-radius:13px;padding:20px;margin:18px 0}
 .muted{color:#929aaa;line-height:1.6}.button{display:inline-block;background:#ff2864;color:white;text-decoration:none;border:0;border-radius:8px;padding:12px 16px;font-weight:bold;cursor:pointer}
 .secondary{background:#252c3a}.booking{border-top:1px solid #303746;padding:16px 0}.booking:first-child{border-top:0}
-.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 18px}.tab{border:1px solid #343a49;background:#202633;color:#fff;padding:10px 14px;border-radius:8px;cursor:pointer}.tab.active{background:#ff2864;border-color:#ff2864}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 18px}.booking-type-tabs{padding:5px;background:#0d111a;border:1px solid #292f3d;border-radius:11px;width:max-content;max-width:100%}.booking-type-tabs .tab{min-width:94px;text-align:center}.booking-type-tabs .tab:not(.active){background:transparent;border-color:transparent;color:#b8c0cf}.booking-type-tabs .tab.active{box-shadow:0 2px 8px #ff286433}.tab{border:1px solid #343a49;background:#202633;color:#fff;padding:10px 14px;border-radius:8px;cursor:pointer}.tab.active{background:#ff2864;border-color:#ff2864}
 .statusTag{display:inline-block;padding:5px 9px;border-radius:20px;background:#263244;color:#dce5f5;font-size:12px;margin:6px 0}
 .line{display:flex;justify-content:space-between;gap:12px;padding:7px 0}.line span{color:#929aaa}.line b{text-align:right;overflow-wrap:anywhere}
 #status{color:#ffb3c4;line-height:1.5}.hidden{display:none!important}
@@ -61,15 +61,13 @@ input{width:100%;padding:13px;margin:8px 0 14px;border-radius:8px;border:1px sol
 </section>
 <section class="panel">
 <h2>My Bookings</h2>
-<div class="tabs" aria-label="Booking type">
- <button class="tab active" id="movieTab" type="button">Movie Tickets</button>
- <button class="tab" id="eventTab" type="button">Event Tickets</button>
+<p class="muted">All your movie and event tickets in one place.</p>
+<div class="tabs booking-type-tabs" aria-label="Filter bookings">
+ <button class="tab active" id="allTab" type="button">All Bookings</button>
+ <button class="tab" id="movieTab" type="button">Movies</button>
+ <button class="tab" id="eventTab" type="button">Events</button>
 </div>
 <div id="movieBookings">
- <div class="tabs" aria-label="Movie booking status">
-  <button class="tab" data-filter="completed" type="button">Completed</button>
-  <button class="tab" data-filter="cancelled" type="button">Cancelled</button>
- </div>
  <p id="status">Loading your bookings…</p>
  <div id="bookings"></div>
 </div>
@@ -91,16 +89,17 @@ function showProfileEditor(show){
 }
 let movieRows=[];
 let activeFilter="all";
+let activeBookingType="all";
 function bookingState(row){
  if(row.booking_status==="cancelled") return "cancelled";
  const starts=row.showtime?.starts_at?new Date(row.showtime.starts_at).getTime():0;
  return starts && starts<Date.now() ? "completed" : "upcoming";
 }
 function renderMovieBookings(){
- const rows=movieRows.filter(row=>activeFilter==="all"||bookingState(row)===activeFilter);
+ const rows=movieRows;
  $("bookings").innerHTML="";
- if(!rows.length){say(activeFilter==="all"?"No movie bookings found.":"No "+activeFilter+" movie bookings found.");return}
- say("Showing "+rows.length+" movie booking"+(rows.length===1?"":"s")+".");
+ if(!rows.length){say("No movie bookings yet.");return}
+ 
  rows.forEach(row=>{
   const card=document.createElement("article");card.className="booking";
   const heading=document.createElement("h3");heading.textContent=row.showtime?.movie?.title||"Movie booking";card.appendChild(heading);
@@ -148,7 +147,7 @@ async function loadEventBookings(){
   console.warn("Event booking history:",error);return;
  }
  if(!rows||!rows.length){
-  status.textContent="No event bookings are linked to this account yet. Book an event while logged in and your tickets will appear here.";
+  status.textContent="No event bookings yet. Book an event while logged in and your tickets will appear here.";
   return;
  }
  const ids=[...new Set(rows.map(row=>row.event_id).filter(Boolean))];
@@ -207,9 +206,16 @@ async function init(){
  if(error){say("Movie booking history is not available yet.");console.warn("Booking history query:",error);}
  else{movieRows=rows||[];renderMovieBookings();}
  await loadEventBookings();
-}$("movieTab").addEventListener("click",()=>{$("movieTab").classList.add("active");$("eventTab").classList.remove("active");$("movieBookings").classList.remove("hidden");$("eventBookings").classList.add("hidden");});
-$("eventTab").addEventListener("click",()=>{$("eventTab").classList.add("active");$("movieTab").classList.remove("active");$("eventBookings").classList.remove("hidden");$("movieBookings").classList.add("hidden");});
-document.querySelectorAll("[data-filter]").forEach(button=>button.addEventListener("click",()=>{activeFilter=button.dataset.filter;document.querySelectorAll("[data-filter]").forEach(b=>b.classList.toggle("active",b===button));renderMovieBookings();}));
+}
+function setBookingType(type){
+ activeBookingType=type;
+ ["allTab","movieTab","eventTab"].forEach(id=>$(id).classList.toggle("active",id===({all:"allTab",movies:"movieTab",events:"eventTab"}[type])));
+ $("movieBookings").classList.toggle("hidden",type==="events");
+ $("eventBookings").classList.toggle("hidden",type==="movies");
+}
+$("allTab").addEventListener("click",()=>setBookingType("all"));
+$("movieTab").addEventListener("click",()=>setBookingType("movies"));
+$("eventTab").addEventListener("click",()=>setBookingType("events"));
 $("editProfile").addEventListener("click",()=>showProfileEditor(true));
 $("cancelEdit").addEventListener("click",()=>showProfileEditor(false));
 $("profileForm").addEventListener("submit",async event=>{
