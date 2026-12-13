@@ -87,13 +87,13 @@ function eventExpiryMs(e){
 function updateTotal(){const q=Math.max(1,Math.min(10,Number(document.getElementById('quantity').value)||1));document.getElementById('quantity').value=q;document.getElementById('total').textContent='Pay organiser: '+money(Number(eventData.price_from)*q);}
 async function loadEvent(){
  try{
+  if(!eventId)throw new Error('Event link is missing.');
   const {data:{user},error:authError}=await db.auth.getUser();
   if(authError||!user){
-   const next='event-checkout.html?event='+encodeURIComponent(eventId||'');
+   const next='event-checkout.html?event='+encodeURIComponent(eventId);
    location.replace('/login.html?next='+encodeURIComponent(next));
    return;
   }
-  if(!eventId)throw new Error('Event link is missing.');
   const {data,error}=await db.from('events').select('id,title,city,venue_name,starts_at,ends_at,price_from,event_payment_enabled,organizer_upi_id,organizer_upi_name,organizer_qr_url,status').eq('id',eventId).single();
   if(error)throw error;
   if(!data||data.status!=='published'||eventExpiryMs(data)<Date.now()||new Date(data.starts_at)<=new Date()||!data.event_payment_enabled||!data.organizer_upi_id||!data.organizer_qr_url||Number(data.price_from)<=0)throw new Error('This event is not accepting direct UPI bookings.');
