@@ -2,52 +2,87 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ShowMitra Organizer Dashboard</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#09090d;color:#f5f5f7;font:15px Arial,sans-serif}header{padding:20px 5%;background:#15151c;border-bottom:1px solid #292932;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}h1{font-size:22px;margin:0;color:#ff365f}main{max-width:1150px;margin:28px auto;padding:0 16px}.card{background:#15151c;border:1px solid #292932;border-radius:14px;padding:20px;margin-bottom:18px}.login{max-width:440px;margin:60px auto}input,button{width:100%;padding:13px;border-radius:8px;border:1px solid #393944;background:#0e0e14;color:white;margin:7px 0;font-size:15px}button{background:#e92950;border:0;font-weight:700;cursor:pointer}button.secondary{background:#292932}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}.stat strong{display:block;font-size:25px;margin-top:8px}table{width:100%;border-collapse:collapse;min-width:700px}th,td{text-align:left;padding:12px;border-bottom:1px solid #30303a;vertical-align:top}th{color:#ff8da3}.tablewrap{overflow:auto}.muted{color:#aaa;font-size:13px}#dashboard{display:none}.error{color:#ff8da3;white-space:pre-wrap}
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#09090d;color:#f5f5f7;font:15px Arial,sans-serif}header{padding:20px 5%;background:#15151c;border-bottom:1px solid #292932;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}h1{font-size:22px;margin:0;color:#ff365f}main{max-width:1150px;margin:28px auto;padding:0 16px}.card{background:#15151c;border:1px solid #292932;border-radius:14px;padding:20px;margin-bottom:18px}.login{max-width:560px;margin:40px auto}input,select,button{width:100%;padding:13px;border-radius:8px;border:1px solid #393944;background:#0e0e14;color:white;margin:7px 0;font-size:15px}label{display:block;margin:12px 0 5px;color:#ddd}button{background:#e92950;border:0;font-weight:700;cursor:pointer}button.secondary{background:#292932}button:disabled{opacity:.45;cursor:not-allowed}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}.stat strong{display:block;font-size:25px;margin-top:8px}table{width:100%;border-collapse:collapse;min-width:700px}th,td{text-align:left;padding:12px;border-bottom:1px solid #30303a;vertical-align:top}th{color:#ff8da3}.tablewrap{overflow:auto}.muted{color:#aaa;font-size:13px}#dashboard{display:none}.error{color:#ff8da3;white-space:pre-wrap}.success{color:#8be0a4;white-space:pre-wrap}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.hidden{display:none!important}.choice{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin:10px 0}.choice label{display:flex;gap:8px;align-items:center;margin:0}.choice input{width:auto;margin:0}@media(max-width:600px){.row{grid-template-columns:1fr}.login{margin:20px auto}}
 </style></head><body>
 <header><h1>SHOWMITRA · ORGANIZER</h1><button id="logout" class="secondary" style="width:auto;display:none">Logout</button></header>
 <main>
-<section id="login" class="card login"><h2>Organizer Login</h2><p class="muted">Use the same email address you provided when submitting your event to ShowMitra.</p>
-<input id="email" type="email" placeholder="Organizer email" autocomplete="email"><input id="password" type="password" placeholder="Password" autocomplete="current-password">
-<button id="signIn">Log In</button><button id="signUp" class="secondary">Create Organizer Account</button><p id="authMessage" class="error"></p></section>
-<section id="dashboard"><div class="card"><h2>Organizer Tools</h2><p class="muted">Open your event entry scanner to verify customer QR tickets at the venue.</p><a href="organizer-scanner.html" style="display:block;text-align:center;background:#e92950;color:white;text-decoration:none;padding:14px;border-radius:9px;font-weight:700">Open QR Ticket Scanner</a></div><div class="card"><h2>My Events</h2><p class="muted">Only events linked to your signed-in organizer account are shown.</p><div class="stats"><div class="card stat">My events<strong id="eventCount">0</strong></div><div class="card stat">Tickets booked<strong id="ticketCount">0</strong></div><div class="card stat">Booking value<strong id="salesValue">₹0</strong></div></div><p id="dataMessage" class="muted"></p></div>
+<section id="login" class="card login">
+<h2>Organizer Registration</h2>
+<p class="muted">Register with your details. We will send a one-time verification code to your email address.</p>
+<label for="orgName">Organizer name *</label><input id="orgName" type="text" placeholder="Your name / company name" autocomplete="name">
+<div class="row"><div><label for="orgMobile">Mobile number *</label><input id="orgMobile" type="tel" inputmode="tel" placeholder="10-digit mobile number" autocomplete="tel"></div><div><label for="orgEmail">Gmail / Email address *</label><input id="orgEmail" type="email" placeholder="you@example.com" autocomplete="email"></div></div>
+<label for="orgGst">GST number (optional)</label><input id="orgGst" type="text" placeholder="Enter GSTIN if available" maxlength="15" style="text-transform:uppercase">
+<label>Organizer category *</label><div class="choice"><label><input type="radio" name="orgType" value="movie"> Movie</label><label><input type="radio" name="orgType" value="event" checked> Event</label></div>
+<button id="sendOtp">Send OTP to Email</button>
+<div id="otpPanel" class="hidden">
+<label for="otpCode">Enter email verification OTP *</label><input id="otpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Enter OTP from your email">
+<button id="verifyOtp" class="secondary">Verify OTP</button>
+<p id="verifyMessage" class="muted">Enter the code sent to your email, then tap Verify OTP.</p>
+</div>
+<button id="createAccount" disabled>Create Organizer Account</button>
+<p id="authMessage" class="error" aria-live="polite"></p>
+</section>
+<section id="dashboard"><div class="card"><h2>Organizer Dashboard</h2><p id="profileSummary" class="muted"></p><p class="muted">Open your event entry scanner to verify customer QR tickets at the venue.</p><a href="organizer-scanner.html" style="display:block;text-align:center;background:#e92950;color:white;text-decoration:none;padding:14px;border-radius:9px;font-weight:700">Open QR Ticket Scanner</a></div><div class="card"><h2>My Events</h2><p class="muted">Only events linked to your signed-in organizer account are shown.</p><div class="stats"><div class="card stat">My events<strong id="eventCount">0</strong></div><div class="card stat">Tickets booked<strong id="ticketCount">0</strong></div><div class="card stat">Booking value<strong id="salesValue">₹0</strong></div></div><p id="dataMessage" class="muted"></p></div>
 <div class="card"><h2>My Events</h2><div class="tablewrap"><table><thead><tr><th>Event</th><th>Date</th><th>Venue</th><th>Status</th></tr></thead><tbody id="events"></tbody></table></div></div>
 <div class="card"><h2>Customer Bookings</h2><div class="tablewrap"><table><thead><tr><th>Customer</th><th>Event</th><th>Tickets</th><th>Amount</th><th>Payment</th><th>Ticket code</th><th>Booked</th></tr></thead><tbody id="bookings"></tbody></table></div></div>
 </section></main>
 <script>
 const db=supabase.createClient("https://pbtageddfdpnxgbhcdiw.supabase.co","sb_publishable_dBZQucklR1U4aR7oLVR-Jw__UPxqbJL");
 const $=id=>document.getElementById(id);
-$("signIn").onclick=async()=>{
- const email=$("email").value.trim(),password=$("password").value;
- $("authMessage").textContent="";
- if(!email){$("authMessage").textContent="Please enter your organizer email address.";return;}
- if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){$("authMessage").textContent="Please enter a valid email address.";return;}
- if(!password){$("authMessage").textContent="Please enter your password.";return;}
- const {error}=await db.auth.signInWithPassword({email,password});
- if(error){$("authMessage").textContent=error.message;return;}
- await loadDashboard();
+let verifiedEmail="",verifiedProfile=null;
+function message(id,text,kind="error"){$(id).textContent=text;$(id).className=kind;}
+function selectedType(){return document.querySelector('input[name="orgType"]:checked')?.value||"event";}
+function validateDetails(){
+ const name=$("orgName").value.trim(),mobile=$("orgMobile").value.trim(),email=$("orgEmail").value.trim(),gst=$("orgGst").value.trim().toUpperCase();
+ if(name.length<2)return "Please enter your organizer name.";
+ if(!/^[6-9]\d{9}$/.test(mobile))return "Enter a valid 10-digit Indian mobile number.";
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return "Enter a valid Gmail or email address.";
+ if(gst&&!/^[0-9A-Z]{15}$/.test(gst))return "Enter a valid 15-character GSTIN or leave it blank.";
+ if(!document.querySelector('input[name="orgType"]:checked'))return "Please select Movie or Event.";
+ return "";
+}
+$("sendOtp").onclick=async()=>{
+ const problem=validateDetails();if(problem){message("authMessage",problem);return;}
+ const email=$("orgEmail").value.trim();
+ $("sendOtp").disabled=true;message("authMessage","Sending verification code…","muted");
+ const {error}=await db.auth.signInWithOtp({email,options:{shouldCreateUser:true,data:{full_name:$("orgName").value.trim(),phone:$("orgMobile").value.trim(),gst_number:$("orgGst").value.trim().toUpperCase()||null,organizer_type:selectedType()}}});
+ $("sendOtp").disabled=false;
+ if(error){message("authMessage","Could not send email OTP: "+error.message);return;}
+ verifiedEmail=email;$("otpPanel").classList.remove("hidden");$("createAccount").disabled=true;
+ message("authMessage","OTP sent to "+email+". Check your inbox and spam folder.","success");
 };
-$("signUp").onclick=async()=>{
- const email=$("email").value.trim(),password=$("password").value;
- $("authMessage").textContent="";
- if(!email){$("authMessage").textContent="Please enter your organizer email address before creating an account.";return;}
- if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){$("authMessage").textContent="Please enter a valid email address.";return;}
- if(!password||password.length<6){$("authMessage").textContent="Please enter a password with at least 6 characters.";return;}
- const {data,error}=await db.auth.signUp({email,password});
- if(error){$("authMessage").textContent=error.message;return;}
- $("authMessage").textContent=data.session?"Account created. Loading dashboard.":"Account created. Check your email to confirm your address, then log in here.";
- if(data.session)await loadDashboard();
+$("verifyOtp").onclick=async()=>{
+ const token=$("otpCode").value.trim(),email=$("orgEmail").value.trim();
+ if(!verifiedEmail||email!==verifiedEmail){message("verifyMessage","Please send a new OTP to this email address.");return;}
+ if(!/^\d{6,8}$/.test(token)){message("verifyMessage","Enter the verification code from your email.");return;}
+ $("verifyOtp").disabled=true;message("verifyMessage","Verifying code…","muted");
+ const {data,error}=await db.auth.verifyOtp({email,token,type:"email"});
+ $("verifyOtp").disabled=false;
+ if(error){message("verifyMessage","OTP verification failed: "+error.message);return;}
+ verifiedProfile={name:$("orgName").value.trim(),mobile:$("orgMobile").value.trim(),gst:$("orgGst").value.trim().toUpperCase(),type:selectedType()};
+ $("createAccount").disabled=false;
+ message("verifyMessage","Email verified successfully. Now create your organizer account.","success");
+};
+$("createAccount").onclick=async()=>{
+ if(!verifiedProfile||!verifiedEmail){message("authMessage","Please verify your email OTP first.");return;}
+ if(validateDetails()){message("authMessage",validateDetails());$("createAccount").disabled=true;return;}
+ $("createAccount").disabled=true;message("authMessage","Creating your organizer account…","muted");
+ const {data,error}=await db.auth.updateUser({data:{full_name:verifiedProfile.name,phone:verifiedProfile.mobile,gst_number:verifiedProfile.gst||null,organizer_type:verifiedProfile.type,account_role:"organizer"}});
+ if(error){message("authMessage","Email is verified, but account details could not be saved: "+error.message);$("createAccount").disabled=false;return;}
+ message("authMessage","Organizer account created successfully.","success");
+ await loadDashboard();
 };
 $("logout").onclick=async()=>{await db.auth.signOut();$("dashboard").style.display="none";$("login").style.display="block";$("logout").style.display="none";};
 function cell(tr,value){const td=document.createElement("td");td.textContent=value??"—";tr.appendChild(td);}
 async function loadDashboard(){
- const {data:{user}}=await db.auth.getUser();if(!user)return;
+ const {data:{user},error:userError}=await db.auth.getUser();if(userError||!user)return;
  $("login").style.display="none";$("dashboard").style.display="block";$("logout").style.display="block";
+ const m=user.user_metadata||{};$("profileSummary").textContent=(m.full_name||"Organizer")+" · "+(user.email||"")+" · "+(m.phone||"")+" · Category: "+(m.organizer_type||"Not selected")+(m.gst_number?" · GST: "+m.gst_number:"");
  const {data:events,error:eventError}=await db.from("events").select("id,title,starts_at,venue_name,status").eq("organizer_user_id",user.id).order("starts_at",{ascending:true});
  if(eventError){$("dataMessage").textContent="Could not load events: "+eventError.message;return;}
- const ids=(events||[]).map(e=>e.id);$("eventCount").textContent=ids.length;
- $("events").innerHTML="";
+ const ids=(events||[]).map(e=>e.id);$("eventCount").textContent=ids.length;$("events").innerHTML="";
  (events||[]).forEach(e=>{const tr=document.createElement("tr");cell(tr,e.title);cell(tr,e.starts_at?new Date(e.starts_at).toLocaleString("en-IN"):"—");cell(tr,e.venue_name);cell(tr,e.status);$("events").appendChild(tr);});
- if(!ids.length){$("dataMessage").textContent="No events are linked to this account yet. Make sure your organizer submission used this confirmed email address and has been approved.";return;}
+ if(!ids.length){$("ticketCount").textContent="0";$("salesValue").textContent="₹0";$("bookings").innerHTML="";$("dataMessage").textContent="Your organizer account is ready. No events are linked to this account yet. Submit an event using this same verified email address.";return;}
  const {data:rows,error}=await db.from("event_bookings").select("id,event_id,customer_name,customer_mobile,ticket_quantity,ticket_amount,payment_status,ticket_code,created_at").in("event_id",ids).order("created_at",{ascending:false}).limit(1000);
  if(error){$("dataMessage").textContent="Events loaded, but bookings could not be read: "+error.message;return;}
  const map=Object.fromEntries(events.map(e=>[e.id,e.title]));let tickets=0,sales=0;$("bookings").innerHTML="";
