@@ -59,7 +59,7 @@ th{color:#ff6684;background:#17243a}
   <h1>Welcome to ShowMitra</h1>
   <p class="small">Platform Administration Dashboard</p>
 
-  <div class="cards">
+  <div class="cards" id="dashboardHome">
     <div class="card">
       <h3>Theatre Management</h3>
       <p>Manage cinemas across India.</p>
@@ -471,11 +471,20 @@ function closePanels(){
   ["theatrePanel","formPanel","ownerPanel","moviePanel","eventPanel","showtimePanel","bookingPanel"].forEach(id=>{
     document.getElementById(id).classList.add("hidden");
   });
+  const home=document.getElementById("dashboardHome");
+  if(home)home.style.display="grid";
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function enterAdminSection(panelId){
+  closePanels();
+  const home=document.getElementById("dashboardHome");
+  if(home)home.style.display="none";
+  document.getElementById(panelId).classList.remove("hidden");
+  window.scrollTo({top:0,behavior:"smooth"});
 }
 
 function openTheatres(){
-  closePanels();
-  document.getElementById("theatrePanel").classList.remove("hidden");
+  enterAdminSection("theatrePanel");
   loadTheatres();
 }
 
@@ -550,8 +559,7 @@ function renderTheatres(){
 function changePage(direction){currentPage+=direction;renderTheatres();}
 
 function openAddForm(){
-  closePanels();
-  document.getElementById("formPanel").classList.remove("hidden");
+  enterAdminSection("formPanel");
   document.getElementById("formTitle").textContent="Add New Theatre";
   document.getElementById("theatreForm").reset();
   document.getElementById("editId").value="";
@@ -610,8 +618,7 @@ async function updateStatus(id,status){
 // OWNER REQUEST MANAGEMENT
 
 function openOwnerRequests(){
-  closePanels();
-  document.getElementById("ownerPanel").classList.remove("hidden");
+  enterAdminSection("ownerPanel");
   loadOwnerRequests();
 }
 
@@ -750,8 +757,7 @@ async function rejectOwnerRequest(r){
 let allEvents=[];
 
 function openEvents(){
-  closePanels();
-  document.getElementById("eventPanel").classList.remove("hidden");
+  enterAdminSection("eventPanel");
   resetEventForm();
   loadEvents();
   loadEventRequests();
@@ -1205,8 +1211,7 @@ async function importTMDBMovie(tmdbId){
 }
 
 function openMovies(){
-  closePanels();
-  document.getElementById("moviePanel").classList.remove("hidden");
+  enterAdminSection("moviePanel");
   resetMovieForm();
   loadMovies();
 }
@@ -1479,8 +1484,7 @@ function resetShowtimeForm(){
 }
 
 async function openShowtimes(){
-  closePanels();
-  document.getElementById("showtimePanel").classList.remove("hidden");
+  enterAdminSection("showtimePanel");
   document.getElementById("showtimeListMessage").textContent="Loading theatres, movies and showtimes...";
   try{
     const [theatreResult,movieResult]=await Promise.all([
@@ -1639,7 +1643,7 @@ async function toggleShowtimeStatus(showtime){
 
 
 let bookingManagementRows=[];
-function openBookingManagement(){closePanels();document.getElementById("bookingPanel").classList.remove("hidden");loadBookingManagement();}
+function openBookingManagement(){enterAdminSection("bookingPanel");loadBookingManagement();}
 async function loadBookingManagement(){
  const message=document.getElementById("bookingManagementMessage"),tbody=document.getElementById("bookingManagementTable");
  message.textContent="Loading movie and event bookings...";tbody.innerHTML="";bookingManagementRows=[];
