@@ -581,6 +581,12 @@ nav{justify-content:center}
 .home-discovery .poster-title{position:relative;z-index:1;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:clamp(17px,1.8vw,23px);line-height:1.12;font-weight:900;color:#fff;text-align:left;text-shadow:0 2px 12px #0007;overflow-wrap:anywhere}
 .home-discovery .poster-meta{position:relative;z-index:1;font-size:11px;line-height:1.35;font-weight:700;color:#ffe4ed}
 
+
+/* SHOWMITRA PREMIUM HOMEPAGE REFRESH */
+.sm-home-hero{position:relative;overflow:hidden;max-width:none;margin:18px 4% 12px;padding:62px 6%;min-height:420px;grid-template-columns:1.12fr .88fr;gap:30px;border:1px solid #302735;border-radius:26px;background:radial-gradient(ellipse at 82% 16%,#f8446433,transparent 32%),linear-gradient(115deg,#111018 0%,#19101a 56%,#24101d 100%);box-shadow:0 22px 60px #0005}
+.sm-hero-copy{position:relative;z-index:2}.sm-home-hero h1{font-size:clamp(42px,5.5vw,70px);letter-spacing:-2px;line-height:1.02;margin:17px 0}.sm-home-hero h1 span{color:#ff496f}.sm-home-hero p{max-width:620px}.sm-hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}.sm-outline-btn{display:inline-flex;align-items:center;justify-content:center;padding:12px 19px;border:1px solid #77717d;border-radius:10px;font-weight:800;color:#fff}.sm-outline-btn:hover{border-color:#ff496f;color:#ff9caf}.sm-hero-search{max-width:620px;margin-top:22px}.sm-hero-trust{display:flex;gap:18px;flex-wrap:wrap;margin-top:20px;color:#c2bdc8;font-size:12px}.sm-hero-art{position:relative;min-height:300px;display:flex;align-items:center;justify-content:center;isolation:isolate}.sm-art-glow{position:absolute;width:250px;height:250px;border-radius:50%;background:#f52c6133;filter:blur(35px);z-index:-1}.sm-art-ticket{position:relative;z-index:2;width:245px;min-height:285px;padding:25px 24px;display:flex;flex-direction:column;justify-content:space-between;transform:rotate(7deg);border:1px solid #ff9caf88;border-radius:19px;background:linear-gradient(145deg,#f44368,#751b43 58%,#221327);box-shadow:0 25px 60px #0008}.sm-art-ticket:before,.sm-art-ticket:after{content:"";position:absolute;top:55%;width:24px;height:24px;border-radius:50%;background:#19121d}.sm-art-ticket:before{left:-13px}.sm-art-ticket:after{right:-13px}.sm-art-ticket span{font-size:11px;letter-spacing:3px;font-weight:900}.sm-art-ticket strong{font-size:40px;line-height:.95;letter-spacing:-1px}.sm-art-ticket small{font-size:9px;letter-spacing:2px}.sm-art-orbit{position:absolute;border:1px solid #ff668855;border-radius:50%;width:330px;height:180px;transform:rotate(-28deg)}.sm-art-orbit-two{width:370px;height:230px;transform:rotate(42deg);border-color:#ffffff25}.sm-category-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:12px 6% 26px;max-width:1370px;margin:auto}.sm-category-strip a{display:grid;grid-template-columns:42px 1fr;grid-template-rows:auto auto;align-items:center;column-gap:12px;padding:16px;border:1px solid #292d39;border-radius:14px;background:linear-gradient(145deg,#191b25,#11131a);transition:.2s}.sm-category-strip a:hover{border-color:#f84464;transform:translateY(-2px)}.sm-category-strip a>span{grid-row:1/3;font-size:27px}.sm-category-strip strong{font-size:14px}.sm-category-strip small{font-size:11px;color:#aeb2c0;margin-top:4px}
+@media(max-width:850px){.sm-home-hero{grid-template-columns:1fr .65fr;padding:42px 5%}.sm-art-ticket{width:200px;min-height:245px}.sm-art-ticket strong{font-size:34px}}
+@media(max-width:600px){.sm-home-hero{display:block;padding:34px 22px;margin:12px 4% 8px;min-height:0;border-radius:18px}.sm-home-hero h1{font-size:clamp(38px,10vw,48px);letter-spacing:-1.2px}.sm-hero-art{min-height:235px;margin-top:18px}.sm-art-ticket{width:175px;min-height:205px;padding:19px}.sm-art-ticket strong{font-size:30px}.sm-art-orbit{width:260px;height:150px}.sm-category-strip{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:12px 4% 20px}.sm-category-strip a{padding:12px 10px;grid-template-columns:32px 1fr;column-gap:8px}.sm-category-strip a>span{font-size:22px}.sm-category-strip strong{font-size:12px}.sm-category-strip small{font-size:10px}.sm-hero-trust{gap:9px;font-size:11px}.sm-hero-search{display:grid;grid-template-columns:1fr;gap:8px}}
 </style>
 
 
@@ -626,6 +632,7 @@ Continue as Guest
 <a href="theatres.html">Theatres</a>
 <a href="offers.html">Offers</a>
 <a href="membership.html">Membership</a>
+<a href="organizer-register.html">Partner With Us</a>
 </nav>
 
 <div id="homeAccountActions" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><a class="btn" id="homeAccountButton" href="customer-account.html" style="display:none">My Account</a><a class="btn" id="homeLoginButton" href="login.html">Login / Sign Up</a></div>
@@ -689,27 +696,32 @@ onclick="detectLocation()">
 
 <main>
 
-<div class="hero">
-<div>
-<div class="tag">YOUR ENTERTAINMENT BOOKING PLATFORM</div>
-<h1>
-Book the show.<br>
-<span>Make the moment.</span>
-</h1>
-<p>
-Discover movies, live events and unforgettable experiences.
-Search, choose your experience and book with Show Mitra.
-</p>
-
-<div class="search">
-<input id="search" type="text"
-placeholder="Search movies, events or theatres">
+<div class="hero sm-home-hero">
+<div class="sm-hero-copy">
+<div class="tag">MOVIES · EVENTS · LIVE EXPERIENCES</div>
+<h1>Your next experience.<br><span>One click away.</span></h1>
+<p>Discover movies, concerts, comedy shows and experiences around you. Find your next plan and book with ShowMitra.</p>
+<div class="sm-hero-actions">
+<a class="btn" href="movies.html">Explore Movies</a>
+<a class="sm-outline-btn" href="events.html">Discover Events</a>
+</div>
+<div class="search sm-hero-search">
+<input id="search" type="text" placeholder="Search movies, events or theatres" aria-label="Search movies, events or theatres">
 <button class="btn" onclick="searchSite()">Search</button>
 </div>
+<div class="sm-hero-trust"><span>🎟️ Easy discovery</span><span>📍 Find experiences nearby</span><span>🤝 Partner-powered ticketing</span></div>
 </div>
-
-<div class="visual">🎬 🎟️ 🎵</div>
+<div class="sm-hero-art" aria-label="ShowMitra entertainment">
+<div class="sm-art-glow"></div><div class="sm-art-ticket"><span>SHOWMITRA</span><strong>MAKE<br>IT A<br>MOMENT.</strong><small>MOVIES · MUSIC · MORE</small></div>
+<div class="sm-art-orbit sm-art-orbit-one"></div><div class="sm-art-orbit sm-art-orbit-two"></div>
 </div>
+</div>
+<section class="sm-category-strip" aria-label="Explore ShowMitra">
+<a href="movies.html"><span>🎬</span><strong>Movies</strong><small>Big-screen stories</small></a>
+<a href="events.html"><span>🎤</span><strong>Live Events</strong><small>Music, comedy & more</small></a>
+<a href="theatres.html"><span>🍿</span><strong>Theatres</strong><small>Explore screens</small></a>
+<a href="organizer-register.html"><span>🤝</span><strong>Partner With Us</strong><small>List and manage shows</small></a>
+</section>
 
 <!-- EVENT DISCOVERY SECTIONS -->
 <section class="home-discovery">
