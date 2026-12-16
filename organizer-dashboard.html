@@ -25,7 +25,7 @@
 <label for="orgName">Organizer name *</label><input id="orgName" type="text" placeholder="Your name / company name" autocomplete="name">
 <div class="row"><div><label for="orgMobile">Mobile number *</label><input id="orgMobile" type="tel" inputmode="tel" placeholder="10-digit mobile number" autocomplete="tel"></div><div><label for="orgEmail">Gmail / Email address *</label><input id="orgEmail" type="email" placeholder="you@example.com" autocomplete="email"></div></div>
 <label for="orgGst">GST number (optional)</label><input id="orgGst" type="text" placeholder="Enter GSTIN if available" maxlength="15" style="text-transform:uppercase">
-<label>Organizer category *</label><div class="choice"><label><input type="radio" name="orgType" value="movie"> Movie</label><label><input type="radio" name="orgType" value="event" checked> Event</label></div>
+<label>Partner type *</label><div class="choice"><label><input type="radio" name="orgType" value="event" checked> Event Organizer</label><label><input type="radio" name="orgType" value="theatre"> Theatre Partner</label><label><input type="radio" name="orgType" value="both"> Both</label></div>
 <button id="sendOtp">Send OTP to Email</button>
 <div id="otpPanel" class="hidden">
 <label for="otpCode">Enter email verification OTP *</label><input id="otpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Enter OTP from your email">
@@ -55,7 +55,17 @@
 <button id="submitEventButton" type="submit">Submit Event for Admin Approval</button>
 <p id="submitEventMessage" class="error" aria-live="polite"></p>
 </form></div>
-<div class="card"><h2>My Event Submissions</h2><p class="muted">Track whether each event is pending, approved or rejected.</p><div id="myEventSubmissions" class="muted">Loading submissions…</div></div>
+<div class="card" id="theatrePartnerSection">
+<h2>Register / Claim a Theatre</h2>
+<p class="muted">Submit your theatre details for admin verification. If the theatre is already listed, enter its existing Theatre ID; otherwise leave it blank and provide the new theatre details.</p>
+<form id="theatrePartnerForm">
+<label for="partnerTheatreId">Existing Theatre ID (optional)</label><input id="partnerTheatreId" placeholder="Paste existing theatre UUID if already listed">
+<label for="partnerTheatreName">Theatre name *</label><input id="partnerTheatreName" required placeholder="Cinema / theatre name">
+<label for="partnerTheatreAddress">Full theatre address *</label><textarea id="partnerTheatreAddress" required placeholder="Full address"></textarea>
+<div class="row"><div><label for="partnerTheatreCity">City *</label><input id="partnerTheatreCity" required></div><div><label for="partnerTheatreState">State *</label><input id="partnerTheatreState" required></div></div>
+<button id="submitTheatreRequest" type="submit">Submit Theatre for Admin Approval</button>
+<p id="theatreRequestMessage" class="error" aria-live="polite"></p></form>
+<h3>My Theatre Requests</h3><div id="myTheatreRequests" class="muted">Loading requests…</div></div><div class="card"><h2>My Event Submissions</h2><p class="muted">Track whether each event is pending, approved or rejected.</p><div id="myEventSubmissions" class="muted">Loading submissions…</div></div>
 <div class="card"><h2>My Events</h2><p class="muted">Only events linked to your signed-in organizer account are shown.</p><div class="stats"><div class="card stat">My events<strong id="eventCount">0</strong></div><div class="card stat">Tickets booked<strong id="ticketCount">0</strong></div><div class="card stat">Booking value<strong id="salesValue">₹0</strong></div></div><p id="dataMessage" class="muted"></p></div>
 <div class="card"><h2>My Events</h2><div class="tablewrap"><table><thead><tr><th>Event</th><th>Date</th><th>Venue</th><th>Status</th></tr></thead><tbody id="events"></tbody></table></div></div>
 <div class="card"><h2>Customer Bookings</h2><div class="tablewrap"><table><thead><tr><th>Customer</th><th>Event</th><th>Tickets</th><th>Amount</th><th>Payment</th><th>Ticket code</th><th>Booked</th></tr></thead><tbody id="bookings"></tbody></table></div></div>
@@ -129,8 +139,9 @@ function cell(tr,value){const td=document.createElement("td");td.textContent=val
 async function loadDashboard(){
  const {data:{user},error:userError}=await db.auth.getUser();if(userError||!user)return;
  $("login").style.display="none";$("dashboard").style.display="block";$("logout").style.display="block";
- const m=user.user_metadata||{};$("profileSummary").textContent=(m.full_name||"Organizer")+" · "+(user.email||"")+" · "+(m.phone||"")+" · Category: "+(m.organizer_type||"Not selected")+(m.gst_number?" · GST: "+m.gst_number:"");
- await loadMyEventSubmissions();
+ const m=user.user_metadata||{};const partnerType=m.organizer_type||"event";$("profileSummary").textContent=(m.full_name||"Partner")+" · "+(user.email||"")+" · "+(m.phone||"")+" · Partner type: "+partnerType+(m.gst_number?" · GST: "+m.gst_number:"");
+ $("eventSubmissionForm").closest(".card").style.display=(partnerType==="event"||partnerType==="both")?"block":"none";$("myEventSubmissions").closest(".card").style.display=(partnerType==="event"||partnerType==="both")?"block":"none";$("theatrePartnerSection").style.display=(partnerType==="theatre"||partnerType==="both")?"block":"none";
+ await loadMyEventSubmissions();await loadMyTheatreRequests();
  const {data:events,error:eventError}=await db.from("events").select("id,title,starts_at,venue_name,status").eq("organizer_user_id",user.id).order("starts_at",{ascending:true});
  if(eventError){$("dataMessage").textContent="Could not load events: "+eventError.message;return;}
  const ids=(events||[]).map(e=>e.id);$("eventCount").textContent=ids.length;$("events").innerHTML="";
@@ -142,6 +153,20 @@ async function loadDashboard(){
  (rows||[]).forEach(b=>{tickets+=Number(b.ticket_quantity||0);if(b.payment_status==="approved")sales+=Number(b.ticket_amount||0);const tr=document.createElement("tr");cell(tr,(b.customer_name||"Customer")+" · "+(b.customer_mobile||""));cell(tr,map[b.event_id]||"Event");cell(tr,b.ticket_quantity);cell(tr,"₹"+Number(b.ticket_amount||0).toFixed(2));cell(tr,b.payment_status);cell(tr,b.ticket_code||"—");cell(tr,b.created_at?new Date(b.created_at).toLocaleString("en-IN"):"—");$("bookings").appendChild(tr);});
  $("ticketCount").textContent=tickets;$("salesValue").textContent="₹"+sales.toFixed(2);$("dataMessage").textContent="Showing "+events.length+" event(s) and "+(rows||[]).length+" booking(s). Revenue counts approved payments only.";
 }
+async function loadMyTheatreRequests(){
+ const root=$("myTheatreRequests");const {data:{user}}=await db.auth.getUser();if(!user){root.textContent="Please sign in.";return;}
+ const {data,error}=await db.from("theatre_owner_requests").select("id,requested_theatre_name,requested_theatre_city,theatre_id,status,created_at").eq("user_id",user.id).order("created_at",{ascending:false});
+ if(error){root.textContent="Could not load theatre requests: "+error.message;return;}if(!data||!data.length){root.textContent="No theatre requests submitted yet.";return;}
+ root.replaceChildren();data.forEach(r=>{const p=document.createElement("p");p.className="muted";p.textContent=(r.requested_theatre_name||("Existing theatre "+(r.theatre_id||"")))+" · "+(r.requested_theatre_city||"")+" · Status: "+String(r.status||"pending").toUpperCase();root.appendChild(p);});
+}
+$("theatrePartnerForm").addEventListener("submit",async ev=>{
+ ev.preventDefault();const button=$("submitTheatreRequest"),msg=$("theatreRequestMessage");const {data:{user},error:userError}=await db.auth.getUser();if(userError||!user){msg.textContent="Your session expired. Please log in again.";return;}
+ const theatreId=$("partnerTheatreId").value.trim()||null;if(theatreId&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(theatreId)){msg.textContent="Enter a valid existing Theatre ID or leave it blank.";return;}
+ button.disabled=true;msg.textContent="Submitting theatre request…";const meta=user.user_metadata||{};
+ const row={user_id:user.id,full_name:meta.full_name||"Partner",email:user.email||"",phone:meta.phone||"",theatre_id:theatreId,requested_theatre_name:$("partnerTheatreName").value.trim(),requested_theatre_address:$("partnerTheatreAddress").value.trim(),requested_theatre_city:$("partnerTheatreCity").value.trim(),requested_theatre_state:$("partnerTheatreState").value.trim(),status:"pending"};
+ const {error}=await db.from("theatre_owner_requests").insert(row);button.disabled=false;if(error){msg.textContent="Could not submit theatre request: "+error.message;return;}
+ $("theatrePartnerForm").reset();msg.textContent="Theatre request submitted. It will be reviewed by ShowMitra admin.";await loadMyTheatreRequests();
+});
 async function loadMyEventSubmissions(){
  const root=$("myEventSubmissions");
  const {data:{user},error:userError}=await db.auth.getUser();
