@@ -86,7 +86,7 @@ $("passwordLogin").onclick=async()=>{
  const {error}=await db.auth.signInWithPassword({email,password});
  $("passwordLogin").disabled=false;
  if(error){message("loginMessage","Login failed: "+error.message);return;}
- await loadDashboard();
+ window.location.href="organizer-home.html";
 };
 $("forgotPassword").onclick=async()=>{
  const email=$("loginEmail").value.trim();
@@ -146,8 +146,8 @@ $("createAccount").onclick=async()=>{
  $("createAccount").disabled=true;message("authMessage","Creating your organizer account…","muted");
  const {data,error}=await db.auth.updateUser({password:$("orgPassword").value,data:{full_name:verifiedProfile.name,phone:verifiedProfile.mobile,gst_number:verifiedProfile.gst||null,organizer_type:verifiedProfile.type,account_role:"organizer"}});
  if(error){message("authMessage","Email is verified, but account details could not be saved: "+error.message);$("createAccount").disabled=false;return;}
- message("authMessage","Organizer account created successfully.","success");
- await loadDashboard();
+ message("authMessage","Organizer account created successfully. Opening your dashboard…","success");
+ window.location.href="organizer-home.html";
 };
 function showLogin(){ $("dashboard").style.display="none"; $("loginGate").classList.remove("hidden"); $("login").classList.add("hidden"); $("logout").style.display="none"; message("loginMessage","","error"); $("loginOtpPanel")?.classList.add("hidden"); }
 $("logout").onclick=async()=>{const {error}=await db.auth.signOut();if(error){message("loginMessage","Could not log out: "+error.message);return;}showLogin();};
