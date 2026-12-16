@@ -63,4 +63,5 @@ if(sr.error)throw sr.error;const shows=sr.data||[];if(!shows.length){$("shows").
 const ids=[...new Set(shows.map(s=>s.theatre_id))];$("shows").innerHTML='<p class="status">Showtimes found. Loading theatre details…</p>';const tr=await withTimeout(db.from("theatres").select("id,name,city,address").in("id",ids),"Theatre details request");if(tr.error)throw tr.error;const map=Object.fromEntries((tr.data||[]).map(t=>[t.id,t]));allShows=shows.map(s=>({...s,theatre:map[s.theatre_id]}));populateShowCities();$("showCity").addEventListener("change",renderShows);renderShows();
 }catch(e){console.error(e);$("shows").innerHTML='<p class="status">Unable to load live showtimes.</p>';$("error").textContent=(e&&e.message)?e.message:String(e);}}
 init();
-</script></body></html>
+</script><script src="/vercel-analytics.js"></script>
+</body></html>

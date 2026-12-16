@@ -121,4 +121,5 @@ async function loadDashboard(){
  $("ticketCount").textContent=tickets;$("salesValue").textContent="₹"+sales.toFixed(2);$("dataMessage").textContent="Showing "+events.length+" event(s) and "+(rows||[]).length+" booking(s). Revenue counts approved payments only.";
 }
 db.auth.getSession().then(({data:{session}})=>{if(session)loadDashboard();});
-</script></body></html>
+</script><script src="/vercel-analytics.js"></script>
+</body></html>
