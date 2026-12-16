@@ -25,4 +25,5 @@ $("startBtn").onclick=async()=>{if(!$("eventSelect").value){showResult("invalid"
 $("stopBtn").onclick=async()=>{if(scanner&&scanner.isScanning)await scanner.stop();$("startBtn").style.display="block";$("stopBtn").style.display="none";};
 $("manualBtn").onclick=()=>verify($("manualCode").value);
 db.auth.getSession().then(({data:{session}})=>{if(session)enter();});
-</script></body></html>
+</script><script src="/vercel-analytics.js"></script>
+</body></html>

@@ -61,4 +61,5 @@ async function loadWallet(){
 async function init(){const {data:{session}}=await db.auth.getSession();if(session)await checkAdmin();else showLogin("");}
 init();
 </script>
+<script src="/vercel-analytics.js"></script>
 </body></html>

@@ -1,0 +1,20 @@
+{
+  "name": "show-mitra-website",
+  "version": "1.0.0",
+  "description": "ShowMitra - Book Movies & Events Online",
+  "type": "module",
+  "scripts": {
+    "build": "echo 'Static site - no build needed'"
+  },
+  "keywords": [
+    "showmitra",
+    "movies",
+    "events",
+    "booking"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@vercel/analytics": "^2.0.1"
+  }
+}
