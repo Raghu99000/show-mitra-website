@@ -100,7 +100,7 @@ function validateDetails(){
  if(!/^[6-9]\d{9}$/.test(mobile))return "Enter a valid 10-digit Indian mobile number.";
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return "Enter a valid Gmail or email address.";
  if(gst&&!/^[0-9A-Z]{15}$/.test(gst))return "Enter a valid 15-character GSTIN or leave it blank.";
- if(!document.querySelector('input[name="orgType"]:checked'))return "Please select Movie or Event.";
+ if(!document.querySelector('input[name="orgType"]:checked'))return "Please select Event Organizer, Theatre Partner or Both.";
  return "";
 }
 $("sendOtp").onclick=async()=>{
