@@ -77,7 +77,7 @@ let verifiedEmail="",verifiedProfile=null;
 function message(id,text,kind="error"){$(id).textContent=text;$(id).className=kind;}
 $("showRegistration").onclick=()=>{$("loginGate").classList.add("hidden");$("login").classList.remove("hidden");};
 $("backToLogin").onclick=()=>{$("login").classList.add("hidden");$("loginGate").classList.remove("hidden");};
-$("sendLoginOtp").onclick=async()=>{
+$("loginEmail").addEventListener("input",()=>message("loginMessage","","error"));\n$("sendLoginOtp").onclick=async()=>{
  const email=$("loginEmail").value.trim();
  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){message("loginMessage","Enter a valid registered email address.");return;}
  $("sendLoginOtp").disabled=true;message("loginMessage","Sending login OTP…","muted");
@@ -134,7 +134,7 @@ $("createAccount").onclick=async()=>{
  message("authMessage","Organizer account created successfully.","success");
  await loadDashboard();
 };
-$("logout").onclick=async()=>{await db.auth.signOut();$("dashboard").style.display="none";$("login").style.display="block";$("logout").style.display="none";};
+function showLogin(){ $("dashboard").style.display="none"; $("loginGate").classList.remove("hidden"); $("login").classList.add("hidden"); $("logout").style.display="none"; message("loginMessage","","error"); $("loginOtpPanel").classList.add("hidden"); }\n$("logout").onclick=async()=>{const {error}=await db.auth.signOut();if(error){message("loginMessage","Could not log out: "+error.message);return;}showLogin();};
 function cell(tr,value){const td=document.createElement("td");td.textContent=value??"—";tr.appendChild(td);}
 async function loadDashboard(){
  const {data:{user},error:userError}=await db.auth.getUser();if(userError||!user)return;
@@ -220,6 +220,6 @@ $("eventSubmissionForm").addEventListener("submit",async ev=>{
  message.textContent="Event submitted. It is pending admin approval and will appear on ShowMitra after approval.";
  await loadMyEventSubmissions();
 });
-db.auth.getSession().then(({data:{session}})=>{if(session)loadDashboard();});
+db.auth.getSession().then(({data:{session}})=>{if(session)loadDashboard();else showLogin();});\ndb.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_IN"&&session)setTimeout(()=>loadDashboard(),0);else if(event==="SIGNED_OUT")showLogin();});
 </script><script src="/vercel-analytics.js"></script>
 </body></html>
