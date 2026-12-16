@@ -10,12 +10,11 @@
 <h2>Organizer Login</h2>
 <p class="muted">Sign in with your registered email address. We will send a one-time verification code.</p>
 <label for="loginEmail">Gmail / Email address</label><input id="loginEmail" type="email" placeholder="you@example.com" autocomplete="email">
-<button id="sendLoginOtp">Send Login OTP</button>
-<div id="loginOtpPanel" class="hidden">
-<label for="loginOtp">Enter login OTP</label><input id="loginOtp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Enter email OTP">
-<button id="verifyLoginOtp" class="secondary">Verify OTP &amp; Login</button>
-</div>
+<label for="loginPassword">Password</label><input id="loginPassword" type="password" placeholder="Enter your password" autocomplete="current-password">
+<button id="passwordLogin">Login</button>
+<button id="forgotPassword" class="secondary">Forgot password?</button>
 <p id="loginMessage" class="error" aria-live="polite"></p>
+<div id="resetPasswordPanel" class="hidden"><h3>Set a new password</h3><label for="newPassword">New password</label><input id="newPassword" type="password" autocomplete="new-password"><label for="confirmNewPassword">Confirm new password</label><input id="confirmNewPassword" type="password" autocomplete="new-password"><button id="saveNewPassword">Update Password</button></div>
 <button id="showRegistration" class="secondary">Create Organizer Account</button>
 </section>
 <section id="login" class="card login hidden">
@@ -24,6 +23,8 @@
 <p class="muted">Register with your details. We will send a one-time verification code to your email address.</p>
 <label for="orgName">Organizer name *</label><input id="orgName" type="text" placeholder="Your name / company name" autocomplete="name">
 <div class="row"><div><label for="orgMobile">Mobile number *</label><input id="orgMobile" type="tel" inputmode="tel" placeholder="10-digit mobile number" autocomplete="tel"></div><div><label for="orgEmail">Gmail / Email address *</label><input id="orgEmail" type="email" placeholder="you@example.com" autocomplete="email"></div></div>
+<label for="orgPassword">Create password *</label><input id="orgPassword" type="password" minlength="8" autocomplete="new-password" placeholder="At least 8 characters">
+<label for="orgConfirmPassword">Confirm password *</label><input id="orgConfirmPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Re-enter password">
 <label for="orgGst">GST number (optional)</label><input id="orgGst" type="text" placeholder="Enter GSTIN if available" maxlength="15" style="text-transform:uppercase">
 <label>Partner type *</label><div class="choice"><label><input type="radio" name="orgType" value="event" checked> Event Organizer</label><label><input type="radio" name="orgType" value="theatre"> Theatre Partner</label><label><input type="radio" name="orgType" value="both"> Both</label></div>
 <button id="sendOtp">Send OTP to Email</button>
@@ -77,28 +78,42 @@ let verifiedEmail="",verifiedProfile=null;
 function message(id,text,kind="error"){$(id).textContent=text;$(id).className=kind;}
 $("showRegistration").onclick=()=>{$("loginGate").classList.add("hidden");$("login").classList.remove("hidden");};
 $("backToLogin").onclick=()=>{$("login").classList.add("hidden");$("loginGate").classList.remove("hidden");};
-$("loginEmail").addEventListener("input",()=>message("loginMessage","","error"));\n$("sendLoginOtp").onclick=async()=>{
- const email=$("loginEmail").value.trim();
- if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){message("loginMessage","Enter a valid registered email address.");return;}
- $("sendLoginOtp").disabled=true;message("loginMessage","Sending login OTP…","muted");
- const {error}=await db.auth.signInWithOtp({email,options:{shouldCreateUser:false}});
- $("sendLoginOtp").disabled=false;
- if(error){message("loginMessage","Could not send login OTP: "+error.message);return;}
- $("loginOtpPanel").classList.remove("hidden");message("loginMessage","Login OTP sent. Check your inbox and spam folder.","success");
-};
-$("verifyLoginOtp").onclick=async()=>{
- const email=$("loginEmail").value.trim(),token=$("loginOtp").value.trim();
- if(!/^\\d{6,8}$/.test(token)){message("loginMessage","Enter the OTP sent to your email.");return;}
- const {error}=await db.auth.verifyOtp({email,token,type:"email"});
- if(error){message("loginMessage","Login verification failed: "+error.message);return;}
+$("loginEmail").addEventListener("input",()=>message("loginMessage","","error"));
+$("passwordLogin").onclick=async()=>{
+ const email=$("loginEmail").value.trim(),password=$("loginPassword").value;
+ if(!email||!password){message("loginMessage","Enter your registered email and password.");return;}
+ $("passwordLogin").disabled=true;message("loginMessage","Signing in…","muted");
+ const {error}=await db.auth.signInWithPassword({email,password});
+ $("passwordLogin").disabled=false;
+ if(error){message("loginMessage","Login failed: "+error.message);return;}
  await loadDashboard();
+};
+$("forgotPassword").onclick=async()=>{
+ const email=$("loginEmail").value.trim();
+ if(!email){message("loginMessage","Enter your registered email address first.");return;}
+ $("forgotPassword").disabled=true;message("loginMessage","Sending password reset link…","muted");
+ const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+window.location.pathname});
+ $("forgotPassword").disabled=false;
+ if(error){message("loginMessage","Could not send reset link: "+error.message);return;}
+ message("loginMessage","Password reset link sent. Check your email inbox and spam folder.","success");
+};
+$("saveNewPassword").onclick=async()=>{
+ const password=$("newPassword").value,confirm=$("confirmNewPassword").value;
+ if(password.length<8){message("loginMessage","New password must be at least 8 characters.");return;}
+ if(password!==confirm){message("loginMessage","The new passwords do not match.");return;}
+ const {error}=await db.auth.updateUser({password});
+ if(error){message("loginMessage","Could not update password: "+error.message);return;}
+ $("resetPasswordPanel").classList.add("hidden");message("loginMessage","Password updated. You can now log in with your new password.","success");
+ await db.auth.signOut();showLogin();
 };
 function selectedType(){return document.querySelector('input[name="orgType"]:checked')?.value||"event";}
 function validateDetails(){
- const name=$("orgName").value.trim(),mobile=$("orgMobile").value.trim(),email=$("orgEmail").value.trim(),gst=$("orgGst").value.trim().toUpperCase();
+ const name=$("orgName").value.trim(),mobile=$("orgMobile").value.trim(),email=$("orgEmail").value.trim(),gst=$("orgGst").value.trim().toUpperCase(),password=$("orgPassword").value,confirmPassword=$("orgConfirmPassword").value;
  if(name.length<2)return "Please enter your organizer name.";
  if(!/^[6-9]\d{9}$/.test(mobile))return "Enter a valid 10-digit Indian mobile number.";
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return "Enter a valid Gmail or email address.";
+ if(password.length<8)return "Create a password with at least 8 characters.";
+ if(password!==confirmPassword)return "Passwords do not match.";
  if(gst&&!/^[0-9A-Z]{15}$/.test(gst))return "Enter a valid 15-character GSTIN or leave it blank.";
  if(!document.querySelector('input[name="orgType"]:checked'))return "Please select Event Organizer, Theatre Partner or Both.";
  return "";
@@ -129,12 +144,13 @@ $("createAccount").onclick=async()=>{
  if(!verifiedProfile||!verifiedEmail){message("authMessage","Please verify your email OTP first.");return;}
  if(validateDetails()){message("authMessage",validateDetails());$("createAccount").disabled=true;return;}
  $("createAccount").disabled=true;message("authMessage","Creating your organizer account…","muted");
- const {data,error}=await db.auth.updateUser({data:{full_name:verifiedProfile.name,phone:verifiedProfile.mobile,gst_number:verifiedProfile.gst||null,organizer_type:verifiedProfile.type,account_role:"organizer"}});
+ const {data,error}=await db.auth.updateUser({password:$("orgPassword").value,data:{full_name:verifiedProfile.name,phone:verifiedProfile.mobile,gst_number:verifiedProfile.gst||null,organizer_type:verifiedProfile.type,account_role:"organizer"}});
  if(error){message("authMessage","Email is verified, but account details could not be saved: "+error.message);$("createAccount").disabled=false;return;}
  message("authMessage","Organizer account created successfully.","success");
  await loadDashboard();
 };
-function showLogin(){ $("dashboard").style.display="none"; $("loginGate").classList.remove("hidden"); $("login").classList.add("hidden"); $("logout").style.display="none"; message("loginMessage","","error"); $("loginOtpPanel").classList.add("hidden"); }\n$("logout").onclick=async()=>{const {error}=await db.auth.signOut();if(error){message("loginMessage","Could not log out: "+error.message);return;}showLogin();};
+function showLogin(){ $("dashboard").style.display="none"; $("loginGate").classList.remove("hidden"); $("login").classList.add("hidden"); $("logout").style.display="none"; message("loginMessage","","error"); $("loginOtpPanel")?.classList.add("hidden"); }
+$("logout").onclick=async()=>{const {error}=await db.auth.signOut();if(error){message("loginMessage","Could not log out: "+error.message);return;}showLogin();};
 function cell(tr,value){const td=document.createElement("td");td.textContent=value??"—";tr.appendChild(td);}
 async function loadDashboard(){
  const {data:{user},error:userError}=await db.auth.getUser();if(userError||!user)return;
@@ -220,6 +236,7 @@ $("eventSubmissionForm").addEventListener("submit",async ev=>{
  message.textContent="Event submitted. It is pending admin approval and will appear on ShowMitra after approval.";
  await loadMyEventSubmissions();
 });
-db.auth.getSession().then(({data:{session}})=>{if(session)loadDashboard();else showLogin();});\ndb.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_IN"&&session)setTimeout(()=>loadDashboard(),0);else if(event==="SIGNED_OUT")showLogin();});
+db.auth.getSession().then(({data:{session}})=>{if(session)loadDashboard();else showLogin();});
+db.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){$("loginGate").classList.remove("hidden");$("login").classList.add("hidden");$("dashboard").style.display="none";$("resetPasswordPanel").classList.remove("hidden");$("logout").style.display="none";}else if(event==="SIGNED_IN"&&session)setTimeout(()=>loadDashboard(),0);else if(event==="SIGNED_OUT")showLogin();});
 </script><script src="/vercel-analytics.js"></script>
 </body></html>
