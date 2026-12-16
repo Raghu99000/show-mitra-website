@@ -50,7 +50,7 @@
 <div><label for="submitEventStarts">Start date & time *</label><input id="submitEventStarts" type="datetime-local" required></div>
 <div><label for="submitEventEnds">End date & time</label><input id="submitEventEnds" type="datetime-local"></div>
 <div><label for="submitEventPrice">Starting ticket price (₹) *</label><input id="submitEventPrice" type="number" min="0" step="0.01" value="0" required></div>
-<div><label for="submitEventPoster">Poster image URL</label><input id="submitEventPoster" type="url" placeholder="https://..."></div>
+<div><label for="submitEventPoster">Event poster (from your device)</label><input id="submitEventPoster" type="file" accept="image/*"><p class="muted">Choose an image from your computer, phone gallery or photos. JPG, PNG or WebP; maximum 5 MB.</p><img id="posterPreview" class="hidden" alt="Selected event poster preview" style="width:100%;max-width:220px;max-height:260px;object-fit:contain;border-radius:8px;margin-top:8px"></div>
 <div><label for="submitEventBooking">Official booking URL (optional)</label><input id="submitEventBooking" type="url" placeholder="https://..."></div>
 </div>
 <label for="submitEventAddress">Full venue address</label><textarea id="submitEventAddress" placeholder="Street, area, city, PIN code"></textarea>
@@ -202,6 +202,12 @@ async function loadMyEventSubmissions(){
   root.appendChild(card);
  });
 }
+$("submitEventPoster").addEventListener("change",()=>{
+ const file=$("submitEventPoster").files?.[0],preview=$("posterPreview");
+ if(!file){preview.classList.add("hidden");preview.removeAttribute("src");return;}
+ if(!file.type.startsWith("image/")||file.size>5*1024*1024){$("submitEventPoster").value="";preview.classList.add("hidden");message("submitEventMessage","Choose an image file smaller than 5 MB.");return;}
+ preview.src=URL.createObjectURL(file);preview.classList.remove("hidden");
+});
 $("eventSubmissionForm").addEventListener("submit",async ev=>{
  ev.preventDefault();
  const message=$("submitEventMessage"),button=$("submitEventButton");
@@ -214,6 +220,17 @@ $("eventSubmissionForm").addEventListener("submit",async ev=>{
  if(ends&&(!Number.isFinite(ends.getTime())||ends<=starts)){message.textContent="End date and time must be after the start date and time.";return;}
  button.disabled=true;message.textContent="Submitting event for admin review…";
  const meta=user.user_metadata||{};
+ let posterUrl=null;
+ const posterFile=$("submitEventPoster").files?.[0];
+ if(posterFile){
+  if(!posterFile.type.startsWith("image/")||posterFile.size>5*1024*1024){button.disabled=false;message.textContent="Choose an image file smaller than 5 MB.";return;}
+  const extension=(posterFile.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
+  const objectPath=user.id+"/"+crypto.randomUUID()+"."+extension;
+  const {error:uploadError}=await db.storage.from("event-posters").upload(objectPath,posterFile,{contentType:posterFile.type,upsert:false});
+  if(uploadError){button.disabled=false;message.textContent="Poster upload failed: "+uploadError.message+". Please ensure the event-posters storage bucket and policies are configured.";return;}
+  const {data:publicData}=db.storage.from("event-posters").getPublicUrl(objectPath);
+  posterUrl=publicData.publicUrl;
+ }
  const row={
   organizer_user_id:user.id,
   organizer_name:meta.full_name||"Organizer",
@@ -228,13 +245,13 @@ $("eventSubmissionForm").addEventListener("submit",async ev=>{
   starts_at:starts.toISOString(),
   ends_at:ends?ends.toISOString():null,
   price_from:Number($("submitEventPrice").value||0),
-  poster_url:$("submitEventPoster").value.trim()||null,
+  poster_url:posterUrl,
   booking_url:$("submitEventBooking").value.trim()||null
  };
  const {error}=await db.from("event_submissions").insert(row);
  button.disabled=false;
  if(error){message.textContent="Could not submit event: "+error.message;return;}
- $("eventSubmissionForm").reset();$("submitEventPrice").value="0";
+ $("eventSubmissionForm").reset();$("submitEventPrice").value="0";$("posterPreview").classList.add("hidden");$("posterPreview").removeAttribute("src");
  message.textContent="Event submitted. It is pending admin approval and will appear on ShowMitra after approval.";
  await loadMyEventSubmissions();
 });
