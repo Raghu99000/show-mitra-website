@@ -130,6 +130,7 @@ async function loadDashboard(){
  const {data:{user},error:userError}=await db.auth.getUser();if(userError||!user)return;
  $("login").style.display="none";$("dashboard").style.display="block";$("logout").style.display="block";
  const m=user.user_metadata||{};$("profileSummary").textContent=(m.full_name||"Organizer")+" · "+(user.email||"")+" · "+(m.phone||"")+" · Category: "+(m.organizer_type||"Not selected")+(m.gst_number?" · GST: "+m.gst_number:"");
+ await loadMyEventSubmissions();
  const {data:events,error:eventError}=await db.from("events").select("id,title,starts_at,venue_name,status").eq("organizer_user_id",user.id).order("starts_at",{ascending:true});
  if(eventError){$("dataMessage").textContent="Could not load events: "+eventError.message;return;}
  const ids=(events||[]).map(e=>e.id);$("eventCount").textContent=ids.length;$("events").innerHTML="";
