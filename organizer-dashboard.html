@@ -35,7 +35,28 @@
 <button id="createAccount" disabled>Create Organizer Account</button>
 <p id="authMessage" class="error" aria-live="polite"></p>
 </section>
-<section id="dashboard"><div class="card"><h2>Organizer Dashboard</h2><p id="profileSummary" class="muted"></p><p class="muted">Open your event entry scanner to verify customer QR tickets at the venue.</p><a href="organizer-scanner.html" style="display:block;text-align:center;background:#e92950;color:white;text-decoration:none;padding:14px;border-radius:9px;font-weight:700">Open QR Ticket Scanner</a></div><div class="card"><h2>My Events</h2><p class="muted">Only events linked to your signed-in organizer account are shown.</p><div class="stats"><div class="card stat">My events<strong id="eventCount">0</strong></div><div class="card stat">Tickets booked<strong id="ticketCount">0</strong></div><div class="card stat">Booking value<strong id="salesValue">₹0</strong></div></div><p id="dataMessage" class="muted"></p></div>
+<section id="dashboard"><div class="card"><h2>Organizer Dashboard</h2><p id="profileSummary" class="muted"></p><p class="muted">Open your event entry scanner to verify customer QR tickets at the venue.</p><a href="organizer-scanner.html" style="display:block;text-align:center;background:#e92950;color:white;text-decoration:none;padding:14px;border-radius:9px;font-weight:700">Open QR Ticket Scanner</a></div><div class="card">
+<h2>Upload / Submit a New Event</h2>
+<p class="muted">Fill in the event details below. Your event will remain pending until ShowMitra admin approves it. Only approved events appear on the public website.</p>
+<form id="eventSubmissionForm">
+<div class="row">
+<div><label for="submitEventTitle">Event name *</label><input id="submitEventTitle" required maxlength="180" placeholder="Event name"></div>
+<div><label for="submitEventCategory">Category *</label><select id="submitEventCategory" required><option value="Concert">Concert</option><option value="Music Festival">Music Festival</option><option value="Comedy">Comedy</option><option value="DJ Night">DJ Night</option><option value="Sports">Sports</option><option value="Workshop">Workshop</option><option value="Arts & Exhibition">Arts & Exhibition</option><option value="Festival">Festival</option><option value="Comic Con">Comic Con</option><option value="Other">Other</option></select></div>
+<div><label for="submitEventCity">City *</label><input id="submitEventCity" required placeholder="e.g. Bengaluru"></div>
+<div><label for="submitEventVenue">Venue name *</label><input id="submitEventVenue" required placeholder="Venue / auditorium / ground"></div>
+<div><label for="submitEventStarts">Start date & time *</label><input id="submitEventStarts" type="datetime-local" required></div>
+<div><label for="submitEventEnds">End date & time</label><input id="submitEventEnds" type="datetime-local"></div>
+<div><label for="submitEventPrice">Starting ticket price (₹) *</label><input id="submitEventPrice" type="number" min="0" step="0.01" value="0" required></div>
+<div><label for="submitEventPoster">Poster image URL</label><input id="submitEventPoster" type="url" placeholder="https://..."></div>
+<div><label for="submitEventBooking">Official booking URL (optional)</label><input id="submitEventBooking" type="url" placeholder="https://..."></div>
+</div>
+<label for="submitEventAddress">Full venue address</label><textarea id="submitEventAddress" placeholder="Street, area, city, PIN code"></textarea>
+<label for="submitEventDescription">Full event description *</label><textarea id="submitEventDescription" required placeholder="Describe the event, performers, programme, age restrictions, entry rules and other important details"></textarea>
+<button id="submitEventButton" type="submit">Submit Event for Admin Approval</button>
+<p id="submitEventMessage" class="error" aria-live="polite"></p>
+</form></div>
+<div class="card"><h2>My Event Submissions</h2><p class="muted">Track whether each event is pending, approved or rejected.</p><div id="myEventSubmissions" class="muted">Loading submissions…</div></div>
+<div class="card"><h2>My Events</h2><p class="muted">Only events linked to your signed-in organizer account are shown.</p><div class="stats"><div class="card stat">My events<strong id="eventCount">0</strong></div><div class="card stat">Tickets booked<strong id="ticketCount">0</strong></div><div class="card stat">Booking value<strong id="salesValue">₹0</strong></div></div><p id="dataMessage" class="muted"></p></div>
 <div class="card"><h2>My Events</h2><div class="tablewrap"><table><thead><tr><th>Event</th><th>Date</th><th>Venue</th><th>Status</th></tr></thead><tbody id="events"></tbody></table></div></div>
 <div class="card"><h2>Customer Bookings</h2><div class="tablewrap"><table><thead><tr><th>Customer</th><th>Event</th><th>Tickets</th><th>Amount</th><th>Payment</th><th>Ticket code</th><th>Booked</th></tr></thead><tbody id="bookings"></tbody></table></div></div>
 </section></main>
@@ -120,6 +141,59 @@ async function loadDashboard(){
  (rows||[]).forEach(b=>{tickets+=Number(b.ticket_quantity||0);if(b.payment_status==="approved")sales+=Number(b.ticket_amount||0);const tr=document.createElement("tr");cell(tr,(b.customer_name||"Customer")+" · "+(b.customer_mobile||""));cell(tr,map[b.event_id]||"Event");cell(tr,b.ticket_quantity);cell(tr,"₹"+Number(b.ticket_amount||0).toFixed(2));cell(tr,b.payment_status);cell(tr,b.ticket_code||"—");cell(tr,b.created_at?new Date(b.created_at).toLocaleString("en-IN"):"—");$("bookings").appendChild(tr);});
  $("ticketCount").textContent=tickets;$("salesValue").textContent="₹"+sales.toFixed(2);$("dataMessage").textContent="Showing "+events.length+" event(s) and "+(rows||[]).length+" booking(s). Revenue counts approved payments only.";
 }
+async function loadMyEventSubmissions(){
+ const root=$("myEventSubmissions");
+ const {data:{user},error:userError}=await db.auth.getUser();
+ if(userError||!user){root.textContent="Please sign in to view your submissions.";return;}
+ const {data,error}=await db.from("event_submissions").select("id,title,city,starts_at,review_status,admin_notes,created_at").eq("organizer_user_id",user.id).order("created_at",{ascending:false});
+ if(error){root.textContent="Could not load submissions: "+error.message;return;}
+ if(!data||!data.length){root.textContent="You have not submitted any events yet.";return;}
+ root.replaceChildren();
+ data.forEach(item=>{
+  const card=document.createElement("div");card.style.cssText="padding:13px 0;border-bottom:1px solid #30303a";
+  const title=document.createElement("strong");title.textContent=item.title;card.appendChild(title);
+  const detail=document.createElement("p");detail.className="muted";detail.textContent=(item.city||"")+(item.starts_at?" · "+new Date(item.starts_at).toLocaleString("en-IN"):"");card.appendChild(detail);
+  const status=document.createElement("p");status.className=item.review_status==="approved"?"success":"muted";status.textContent="Status: "+String(item.review_status||"pending").toUpperCase();card.appendChild(status);
+  if(item.admin_notes){const note=document.createElement("p");note.className="muted";note.textContent="Admin note: "+item.admin_notes;card.appendChild(note);}
+  root.appendChild(card);
+ });
+}
+$("eventSubmissionForm").addEventListener("submit",async ev=>{
+ ev.preventDefault();
+ const message=$("submitEventMessage"),button=$("submitEventButton");
+ const {data:{user},error:userError}=await db.auth.getUser();
+ if(userError||!user){message.textContent="Your session has expired. Please log in again.";return;}
+ const starts=new Date($("submitEventStarts").value);
+ const endsValue=$("submitEventEnds").value;
+ const ends=endsValue?new Date(endsValue):null;
+ if(Number.isNaN(starts.getTime())){message.textContent="Enter a valid event start date and time.";return;}
+ if(ends&&(!Number.isFinite(ends.getTime())||ends<=starts)){message.textContent="End date and time must be after the start date and time.";return;}
+ button.disabled=true;message.textContent="Submitting event for admin review…";
+ const meta=user.user_metadata||{};
+ const row={
+  organizer_user_id:user.id,
+  organizer_name:meta.full_name||"Organizer",
+  organizer_phone:meta.phone||"",
+  organizer_email:user.email||"",
+  title:$("submitEventTitle").value.trim(),
+  description:$("submitEventDescription").value.trim(),
+  category:$("submitEventCategory").value,
+  city:$("submitEventCity").value.trim(),
+  venue_name:$("submitEventVenue").value.trim(),
+  address:$("submitEventAddress").value.trim()||null,
+  starts_at:starts.toISOString(),
+  ends_at:ends?ends.toISOString():null,
+  price_from:Number($("submitEventPrice").value||0),
+  poster_url:$("submitEventPoster").value.trim()||null,
+  booking_url:$("submitEventBooking").value.trim()||null
+ };
+ const {error}=await db.from("event_submissions").insert(row);
+ button.disabled=false;
+ if(error){message.textContent="Could not submit event: "+error.message;return;}
+ $("eventSubmissionForm").reset();$("submitEventPrice").value="0";
+ message.textContent="Event submitted. It is pending admin approval and will appear on ShowMitra after approval.";
+ await loadMyEventSubmissions();
+});
 db.auth.getSession().then(({data:{session}})=>{if(session)loadDashboard();});
 </script><script src="/vercel-analytics.js"></script>
 </body></html>
