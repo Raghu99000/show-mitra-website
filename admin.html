@@ -1065,10 +1065,21 @@ document.getElementById("eventForm").addEventListener("submit",async e=>{
 });
 
 async function deleteEvent(e){
-  if(!confirm("Delete the event '"+e.title+"'? This cannot be undone."))return;
-  const {error}=await db.from("events").delete().eq("id",e.id);
-  if(error){document.getElementById("eventListMessage").textContent="Could not delete event: "+error.message;return;}
-  document.getElementById("eventListMessage").textContent="Event deleted.";
+  if(!confirm("Remove '"+e.title+"' from the active events list? If customer bookings exist, the event will be cancelled and booking history retained."))return;
+  const message=document.getElementById("eventListMessage");
+  message.textContent="Checking customer bookings…";
+  const {count,error:bookingCheckError}=await db.from("event_bookings")
+    .select("id",{count:"exact",head:true}).eq("event_id",e.id);
+  if(bookingCheckError){message.textContent="Could not check event bookings: "+bookingCheckError.message;return;}
+  if(count>0){
+    const {error}=await db.from("events").update({status:"cancelled"}).eq("id",e.id);
+    if(error){message.textContent="Could not cancel event: "+error.message;return;}
+    message.textContent="Event cancelled and hidden from active listings. "+count+" customer booking record(s) were preserved.";
+  }else{
+    const {error}=await db.from("events").delete().eq("id",e.id);
+    if(error){message.textContent="Could not delete event: "+error.message;return;}
+    message.textContent="Event deleted. No customer bookings were linked to it.";
+  }
   await loadEvents();
 }
 
