@@ -936,7 +936,7 @@ async function loadEvents(){
     return;
   }
   allEvents=data||[];
-  message.textContent="Total events: "+allEvents.length;
+  message.textContent="Total events: "+allEvents.filter(e=>!["cancelled","archived"].includes(String(e.status||"").toLowerCase())).length+" active event(s). Cancelled/archived events and their booking history are retained separately.";
   renderEvents();
 }
 
@@ -952,7 +952,7 @@ function renderEvents(){
   const query=(document.getElementById("eventSearch").value||"").toLowerCase().trim();
   const tbody=document.getElementById("eventTable");
   tbody.innerHTML="";
-  const rows=allEvents.filter(e=>[e.title,e.category,e.city,e.venue_name,e.status].filter(Boolean).join(" ").toLowerCase().includes(query));
+  const rows=allEvents.filter(e=>!["cancelled","archived"].includes(String(e.status||"").toLowerCase())&&[e.title,e.category,e.city,e.venue_name,e.status].filter(Boolean).join(" ").toLowerCase().includes(query));
   if(!rows.length){
     const tr=document.createElement("tr"),td=document.createElement("td");
     td.colSpan=8;td.textContent="No events found.";tr.appendChild(td);tbody.appendChild(tr);return;
@@ -967,7 +967,7 @@ function renderEvents(){
     });
     const actions=document.createElement("td");
     const edit=document.createElement("button");edit.textContent="Edit";edit.className="secondary";edit.onclick=()=>editEvent(e);
-    const remove=document.createElement("button");remove.textContent="Delete";remove.className="reject";remove.onclick=()=>deleteEvent(e);
+    const remove=document.createElement("button");remove.textContent="Archive / Remove";remove.className="reject";remove.onclick=()=>deleteEvent(e);
     actions.append(edit,remove);tr.appendChild(actions);tbody.appendChild(tr);
   });
 }
@@ -1072,6 +1072,7 @@ async function deleteEvent(e){
     .select("id",{count:"exact",head:true}).eq("event_id",e.id);
   if(bookingCheckError){message.textContent="Could not check event bookings: "+bookingCheckError.message;return;}
   if(count>0){
+    if(String(e.status||"").toLowerCase()==="cancelled"){message.textContent="This event is already cancelled. Customer booking history is preserved; removing it from the active admin list.";await loadEvents();return;}
     const {error}=await db.from("events").update({status:"cancelled"}).eq("id",e.id);
     if(error){message.textContent="Could not cancel event: "+error.message;return;}
     message.textContent="Event cancelled and hidden from active listings. "+count+" customer booking record(s) were preserved.";
