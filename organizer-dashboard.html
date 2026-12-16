@@ -6,8 +6,21 @@
 </style></head><body>
 <header><h1>SHOWMITRA · ORGANIZER</h1><button id="logout" class="secondary" style="width:auto;display:none">Logout</button></header>
 <main>
-<section id="login" class="card login">
-<h2>Organizer Registration</h2>
+<section id="loginGate" class="card login">
+<h2>Organizer Login</h2>
+<p class="muted">Sign in with your registered email address. We will send a one-time verification code.</p>
+<label for="loginEmail">Gmail / Email address</label><input id="loginEmail" type="email" placeholder="you@example.com" autocomplete="email">
+<button id="sendLoginOtp">Send Login OTP</button>
+<div id="loginOtpPanel" class="hidden">
+<label for="loginOtp">Enter login OTP</label><input id="loginOtp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Enter email OTP">
+<button id="verifyLoginOtp" class="secondary">Verify OTP &amp; Login</button>
+</div>
+<p id="loginMessage" class="error" aria-live="polite"></p>
+<button id="showRegistration" class="secondary">Create Organizer Account</button>
+</section>
+<section id="login" class="card login hidden">
+<button id="backToLogin" class="secondary">← Back to Organizer Login</button>
+<h2>Create Organizer Account</h2>
 <p class="muted">Register with your details. We will send a one-time verification code to your email address.</p>
 <label for="orgName">Organizer name *</label><input id="orgName" type="text" placeholder="Your name / company name" autocomplete="name">
 <div class="row"><div><label for="orgMobile">Mobile number *</label><input id="orgMobile" type="tel" inputmode="tel" placeholder="10-digit mobile number" autocomplete="tel"></div><div><label for="orgEmail">Gmail / Email address *</label><input id="orgEmail" type="email" placeholder="you@example.com" autocomplete="email"></div></div>
@@ -31,6 +44,24 @@ const db=supabase.createClient("https://pbtageddfdpnxgbhcdiw.supabase.co","sb_pu
 const $=id=>document.getElementById(id);
 let verifiedEmail="",verifiedProfile=null;
 function message(id,text,kind="error"){$(id).textContent=text;$(id).className=kind;}
+$("showRegistration").onclick=()=>{$("loginGate").classList.add("hidden");$("login").classList.remove("hidden");};
+$("backToLogin").onclick=()=>{$("login").classList.add("hidden");$("loginGate").classList.remove("hidden");};
+$("sendLoginOtp").onclick=async()=>{
+ const email=$("loginEmail").value.trim();
+ if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){message("loginMessage","Enter a valid registered email address.");return;}
+ $("sendLoginOtp").disabled=true;message("loginMessage","Sending login OTP…","muted");
+ const {error}=await db.auth.signInWithOtp({email,options:{shouldCreateUser:false}});
+ $("sendLoginOtp").disabled=false;
+ if(error){message("loginMessage","Could not send login OTP: "+error.message);return;}
+ $("loginOtpPanel").classList.remove("hidden");message("loginMessage","Login OTP sent. Check your inbox and spam folder.","success");
+};
+$("verifyLoginOtp").onclick=async()=>{
+ const email=$("loginEmail").value.trim(),token=$("loginOtp").value.trim();
+ if(!/^\\d{6,8}$/.test(token)){message("loginMessage","Enter the OTP sent to your email.");return;}
+ const {error}=await db.auth.verifyOtp({email,token,type:"email"});
+ if(error){message("loginMessage","Login verification failed: "+error.message);return;}
+ await loadDashboard();
+};
 function selectedType(){return document.querySelector('input[name="orgType"]:checked')?.value||"event";}
 function validateDetails(){
  const name=$("orgName").value.trim(),mobile=$("orgMobile").value.trim(),email=$("orgEmail").value.trim(),gst=$("orgGst").value.trim().toUpperCase();
