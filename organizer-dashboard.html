@@ -16,8 +16,27 @@
 <script>
 const db=supabase.createClient("https://pbtageddfdpnxgbhcdiw.supabase.co","sb_publishable_dBZQucklR1U4aR7oLVR-Jw__UPxqbJL");
 const $=id=>document.getElementById(id);
-$("signIn").onclick=async()=>{const {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error){$("authMessage").textContent=error.message;return;}await loadDashboard();};
-$("signUp").onclick=async()=>{const {data,error}=await db.auth.signUp({email:$("email").value.trim(),password:$("password").value});$("authMessage").textContent=error?error.message:(data.session?"Account created. Loading dashboard.":"Check your email to confirm your account, then log in here.");if(data.session)await loadDashboard();};
+$("signIn").onclick=async()=>{
+ const email=$("email").value.trim(),password=$("password").value;
+ $("authMessage").textContent="";
+ if(!email){$("authMessage").textContent="Please enter your organizer email address.";return;}
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){$("authMessage").textContent="Please enter a valid email address.";return;}
+ if(!password){$("authMessage").textContent="Please enter your password.";return;}
+ const {error}=await db.auth.signInWithPassword({email,password});
+ if(error){$("authMessage").textContent=error.message;return;}
+ await loadDashboard();
+};
+$("signUp").onclick=async()=>{
+ const email=$("email").value.trim(),password=$("password").value;
+ $("authMessage").textContent="";
+ if(!email){$("authMessage").textContent="Please enter your organizer email address before creating an account.";return;}
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){$("authMessage").textContent="Please enter a valid email address.";return;}
+ if(!password||password.length<6){$("authMessage").textContent="Please enter a password with at least 6 characters.";return;}
+ const {data,error}=await db.auth.signUp({email,password});
+ if(error){$("authMessage").textContent=error.message;return;}
+ $("authMessage").textContent=data.session?"Account created. Loading dashboard.":"Account created. Check your email to confirm your address, then log in here.";
+ if(data.session)await loadDashboard();
+};
 $("logout").onclick=async()=>{await db.auth.signOut();$("dashboard").style.display="none";$("login").style.display="block";$("logout").style.display="none";};
 function cell(tr,value){const td=document.createElement("td");td.textContent=value??"—";tr.appendChild(td);}
 async function loadDashboard(){
