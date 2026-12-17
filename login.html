@@ -193,8 +193,8 @@ async function submit(){
    result=await supabaseClient.auth.signUp({email,password,options:{data:{full_name:name}}});
    if(result.error)throw result.error;
    if(result.data.user&&!result.data.session){
-    authMode="otp";otpSent=true;el("otp").value="";render();
-    message("Verification code sent to your email. Enter the 6-digit code to finish creating your account.");
+    const verifyUrl="signup-verify.html?email="+encodeURIComponent(email)+"&next="+encodeURIComponent(nextPage);
+    location.href=verifyUrl;
     return;
    }
   }else{
