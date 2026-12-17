@@ -218,7 +218,7 @@ async function verifyOtp(){
  }catch(error){message(error.message||"OTP verification failed.",true);}
 }
 el("loginTab").onclick=()=>{accountMode="login";otpSent=false;render();message("");};
-el("registerTab").onclick=()=>{accountMode="register";authMode="password";otpSent=false;el("password").value="";el("confirmPassword").value="";render();message("Enter your name, Gmail, and create a password. We will send a verification code after signup.");};
+el("registerTab").onclick=()=>{location.href="signup.html?next="+encodeURIComponent(nextPage);};
 el("passwordMethod").onclick=()=>{authMode="password";otpSent=false;render();message("");};
 el("otpMethod").onclick=()=>{authMode="otp";otpSent=false;render();message("");};
 el("passwordToggle").onclick=()=>{const field=el("password");const showing=field.type==="password";field.type=showing?"text":"password";el("passwordToggle").textContent=showing?"⊗":"◉";el("passwordToggle").setAttribute("aria-label",showing?"Hide password":"Show password");};
