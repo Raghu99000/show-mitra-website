@@ -163,7 +163,8 @@ function render(){
  el("submitButton").classList.toggle("hidden",authMode==="otp"&&otpSent);
  el("verifyButton").classList.toggle("hidden",authMode!=="otp"||!otpSent);
  el("resendButton").classList.toggle("hidden",authMode!=="otp"||!otpSent);
- el("submitButton").textContent=authMode==="otp"?"Send Email OTP":(accountMode==="register"?"Create Account":"Login");
+ el("submitButton").textContent=accountMode==="register"?"Send OTP to Gmail":(authMode==="otp"?"Send Email OTP":"Login");
+ el("verifyButton").textContent=accountMode==="register"?"Verify OTP & Sign Up":"Verify OTP";
  el("password").autocomplete=accountMode==="register"?"new-password":"current-password";
 }
 function message(text,isError=false){el("status").textContent=text;el("status").style.color=isError?"#ff8da7":"#b9e7ca"}
