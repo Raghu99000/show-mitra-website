@@ -1,5 +1,208 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ShowMitra Organizer Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#09090d;color:#f5f5f7;font:15px Arial,sans-serif}header{padding:20px 5%;background:#15151c;border-bottom:1px solid #292932;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}h1{font-size:22px;margin:0;color:#ff365f}main{max-width:1150px;margin:28px auto;padding:0 16px}.card{background:#15151c;border:1px solid #292932;border-radius:14px;padding:20px;margin-bottom:18px}.login{max-width:560px;margin:40px auto}input,select,button{width:100%;padding:13px;border-radius:8px;border:1px solid #393944;background:#0e0e14;color:white;margin:7px 0;font-size:15px}label{display:block;margin:12px 0 5px;color:#ddd}button{background:#e92950;border:0;font-weight:700;cursor:pointer}button.secondary{background:#292932}button:disabled{opacity:.45;cursor:not-allowed}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}.stat strong{display:block;font-size:25px;margin-top:8px}table{width:100%;border-collapse:collapse;min-width:700px}th,td{text-align:left;padding:12px;border-bottom:1px solid #30303a;vertical-align:top}th{color:#ff8da3}.tablewrap{overflow:auto}.muted{color:#aaa;font-size:13px}#dashboard{display:none}.error{color:#ff8da3;white-space:pre-wrap}.success{color:#8be0a4;white-space:pre-wrap}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.hidden{display:none!important}.choice{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin:10px 0}.choice label{display:flex;gap:8px;align-items:center;margin:0}.choice input{width:auto;margin:0}@media(max-width:600px){.row{grid-template-columns:1fr}.login{margin:20px auto}}
+</style></head><body>
+<header><h1>SHOWMITRA · ORGANIZER</h1><button id="logout" class="secondary" style="width:auto;display:none">Logout</button></header>
+<main>
+<section id="loginGate" class="card login">
+<h2>Organizer Login</h2>
+<p class="muted">Sign in with your registered email address. We will send a one-time verification code.</p>
+<label for="loginEmail">Gmail / Email address</label><input id="loginEmail" type="email" placeholder="you@example.com" autocomplete="email">
+<label for="loginPassword">Password</label><input id="loginPassword" type="password" placeholder="Enter your password" autocomplete="current-password">
+<button id="passwordLogin">Login</button>
+<button id="forgotPassword" class="secondary">Forgot password?</button>
+<p id="loginMessage" class="error" aria-live="polite"></p>
+<div id="resetPasswordPanel" class="hidden"><h3>Set a new password</h3><label for="newPassword">New password</label><input id="newPassword" type="password" autocomplete="new-password"><label for="confirmNewPassword">Confirm new password</label><input id="confirmNewPassword" type="password" autocomplete="new-password"><button id="saveNewPassword">Update Password</button></div>
+<button id="showRegistration" class="secondary">Create Organizer Account</button>
+</section>
+<section id="login" class="card login hidden">
+<button id="backToLogin" class="secondary">← Back to Organizer Login</button>
+<h2>Create Organizer Account</h2>
+<p class="muted">Register with your details. We will send a one-time verification code to your email address.</p>
+<label for="orgName">Organizer name *</label><input id="orgName" type="text" placeholder="Your name / company name" autocomplete="name">
+<div class="row"><div><label for="orgMobile">Mobile number *</label><input id="orgMobile" type="tel" inputmode="tel" placeholder="10-digit mobile number" autocomplete="tel"></div><div><label for="orgEmail">Gmail / Email address *</label><input id="orgEmail" type="email" placeholder="you@example.com" autocomplete="email"></div></div>
+<label for="orgPassword">Create password *</label><input id="orgPassword" type="password" minlength="8" autocomplete="new-password" placeholder="At least 8 characters">
+<label for="orgConfirmPassword">Confirm password *</label><input id="orgConfirmPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Re-enter password">
+<label for="orgGst">GST number (optional)</label><input id="orgGst" type="text" placeholder="Enter GSTIN if available" maxlength="15" style="text-transform:uppercase">
+<label>Partner type *</label><div class="choice"><label><input type="radio" name="orgType" value="event" checked> Event Organizer</label><label><input type="radio" name="orgType" value="theatre"> Theatre Partner</label><label><input type="radio" name="orgType" value="both"> Both</label></div>
+<button id="sendOtp">Send OTP to Email</button>
+<div id="otpPanel" class="hidden">
+<label for="otpCode">Enter email verification OTP *</label><input id="otpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Enter OTP from your email">
+<button id="verifyOtp" class="secondary">Verify OTP</button>
+<p id="verifyMessage" class="muted">Enter the code sent to your email, then tap Verify OTP.</p>
+</div>
+<button id="createAccount" disabled>Create Organizer Account</button>
+<p id="authMessage" class="error" aria-live="polite"></p>
+</section>
+<section id="dashboard"><div class="card"><h2>Organizer Dashboard</h2><p id="profileSummary" class="muted"></p><p class="muted">Open your event entry scanner to verify customer QR tickets at the venue.</p><a href="organizer-scanner.html" style="display:block;text-align:center;background:#e92950;color:white;text-decoration:none;padding:14px;border-radius:9px;font-weight:700">Open QR Ticket Scanner</a></div><div class="card">
+<h2>Upload / Submit a New Event</h2>
+<p class="muted">Fill in the event details below. Your event will remain pending until ShowMitra admin approves it. Only approved events appear on the public website.</p>
+<form id="eventSubmissionForm">
+<div class="row">
+<div><label for="submitEventTitle">Event name *</label><input id="submitEventTitle" required maxlength="180" placeholder="Event name"></div>
+<div><label for="submitEventCategory">Category *</label><select id="submitEventCategory" required><option value="Concert">Concert</option><option value="Music Festival">Music Festival</option><option value="Comedy">Comedy</option><option value="DJ Night">DJ Night</option><option value="Sports">Sports</option><option value="Workshop">Workshop</option><option value="Arts & Exhibition">Arts & Exhibition</option><option value="Festival">Festival</option><option value="Comic Con">Comic Con</option><option value="Other">Other</option></select></div>
+<div><label for="submitEventCity">City *</label><input id="submitEventCity" required placeholder="e.g. Bengaluru"></div>
+<div><label for="submitEventVenue">Venue name *</label><input id="submitEventVenue" required placeholder="Venue / auditorium / ground"></div>
+<div><label for="submitEventStarts">Start date & time *</label><input id="submitEventStarts" type="datetime-local" required></div>
+<div><label for="submitEventEnds">End date & time</label><input id="submitEventEnds" type="datetime-local"></div>
+<div><label for="submitEventPrice">Starting ticket price (₹) *</label><input id="submitEventPrice" type="number" min="0" step="0.01" value="0" required></div>
+<div><label for="submitEventPosterFile">Upload event poster (JPG, PNG or WEBP · max 5 MB)</label><input id="submitEventPosterFile" type="file" accept="image/jpeg,image/png,image/webp"><p class="muted">Choose a poster from your phone or computer, or use the optional image URL.</p><div id="submitPosterPreview"></div></div>
+<div><label for="submitEventPoster">Poster image URL (optional)</label><input id="submitEventPoster" type="url" placeholder="https://..."></div>
+<div><label for="submitEventBooking">Official booking URL (optional)</label><input id="submitEventBooking" type="url" placeholder="https://..."></div>
+</div>
+<label for="submitEventAddress">Full venue address</label><textarea id="submitEventAddress" placeholder="Street, area, city, PIN code"></textarea>
+<label for="submitEventDescription">Full event description *</label><textarea id="submitEventDescription" required placeholder="Describe the event, performers, programme, age restrictions, entry rules and other important details"></textarea>
+<button id="submitEventButton" type="submit">Submit Event for Admin Approval</button>
+<p id="submitEventMessage" class="error" aria-live="polite"></p>
+</form></div>
+<div class="card" id="theatrePartnerSection">
+<h2>Register / Claim a Theatre</h2>
+<p class="muted">Submit your theatre details for admin verification. If the theatre is already listed, enter its existing Theatre ID; otherwise leave it blank and provide the new theatre details.</p>
+<form id="theatrePartnerForm">
+<label for="partnerTheatreId">Existing Theatre ID (optional)</label><input id="partnerTheatreId" placeholder="Paste existing theatre UUID if already listed">
+<label for="partnerTheatreName">Theatre name *</label><input id="partnerTheatreName" required placeholder="Cinema / theatre name">
+<label for="partnerTheatreAddress">Full theatre address *</label><textarea id="partnerTheatreAddress" required placeholder="Full address"></textarea>
+<div class="row"><div><label for="partnerTheatreCity">City *</label><input id="partnerTheatreCity" required></div><div><label for="partnerTheatreState">State *</label><input id="partnerTheatreState" required></div></div>
+<button id="submitTheatreRequest" type="submit">Submit Theatre for Admin Approval</button>
+<p id="theatreRequestMessage" class="error" aria-live="polite"></p></form>
+<h3>My Theatre Requests</h3><div id="myTheatreRequests" class="muted">Loading requests…</div></div><div class="card"><h2>My Event Submissions</h2><p class="muted">Track whether each event is pending, approved or rejected.</p><div id="myEventSubmissions" class="muted">Loading submissions…</div></div>
+<div class="card"><h2>My Events</h2><p class="muted">Only events linked to your signed-in organizer account are shown.</p><div class="stats"><div class="card stat">My events<strong id="eventCount">0</strong></div><div class="card stat">Tickets booked<strong id="ticketCount">0</strong></div><div class="card stat">Booking value<strong id="salesValue">₹0</strong></div></div><p id="dataMessage" class="muted"></p></div>
+<div class="card"><h2>My Events</h2><div class="tablewrap"><table><thead><tr><th>Event</th><th>Date</th><th>Venue</th><th>Status</th></tr></thead><tbody id="events"></tbody></table></div></div>
+<div class="card"><h2>Customer Bookings</h2><div class="tablewrap"><table><thead><tr><th>Customer</th><th>Event</th><th>Tickets</th><th>Amount</th><th>Payment</th><th>Ticket code</th><th>Booked</th></tr></thead><tbody id="bookings"></tbody></table></div></div>
+</section></main>
+<script>
+const db=supabase.createClient("https://pbtageddfdpnxgbhcdiw.supabase.co","sb_publishable_dBZQucklR1U4aR7oLVR-Jw__UPxqbJL");
+const $=id=>document.getElementById(id);
+let verifiedEmail="",verifiedProfile=null;
+function message(id,text,kind="error"){$(id).textContent=text;$(id).className=kind;}
+$("showRegistration").onclick=()=>{$("loginGate").classList.add("hidden");$("login").classList.remove("hidden");};
+$("backToLogin").onclick=()=>{$("login").classList.add("hidden");$("loginGate").classList.remove("hidden");};
+$("loginEmail").addEventListener("input",()=>message("loginMessage","","error"));
+$("passwordLogin").onclick=async()=>{
+ const email=$("loginEmail").value.trim(),password=$("loginPassword").value;
+ if(!email||!password){message("loginMessage","Enter your registered email and password.");return;}
+ $("passwordLogin").disabled=true;message("loginMessage","Signing in…","muted");
+ const {error}=await db.auth.signInWithPassword({email,password});
+ $("passwordLogin").disabled=false;
+ if(error){message("loginMessage","Login failed: "+error.message);return;}
+ window.location.href="organizer-home.html";
+};
+$("forgotPassword").onclick=async()=>{
+ const email=$("loginEmail").value.trim();
+ if(!email){message("loginMessage","Enter your registered email address first.");return;}
+ $("forgotPassword").disabled=true;message("loginMessage","Sending password reset link…","muted");
+ const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+window.location.pathname});
+ $("forgotPassword").disabled=false;
+ if(error){message("loginMessage","Could not send reset link: "+error.message);return;}
+ message("loginMessage","Password reset link sent. Check your email inbox and spam folder.","success");
+};
+$("saveNewPassword").onclick=async()=>{
+ const password=$("newPassword").value,confirm=$("confirmNewPassword").value;
+ if(password.length<8){message("loginMessage","New password must be at least 8 characters.");return;}
+ if(password!==confirm){message("loginMessage","The new passwords do not match.");return;}
+ const {error}=await db.auth.updateUser({password});
+ if(error){message("loginMessage","Could not update password: "+error.message);return;}
+ $("resetPasswordPanel").classList.add("hidden");message("loginMessage","Password updated. You can now log in with your new password.","success");
+ await db.auth.signOut();showLogin();
+};
+function selectedType(){return document.querySelector('input[name="orgType"]:checked')?.value||"event";}
+function validateDetails(){
+ const name=$("orgName").value.trim(),mobile=$("orgMobile").value.trim(),email=$("orgEmail").value.trim(),gst=$("orgGst").value.trim().toUpperCase(),password=$("orgPassword").value,confirmPassword=$("orgConfirmPassword").value;
+ if(name.length<2)return "Please enter your organizer name.";
+ if(!/^[6-9]\d{9}$/.test(mobile))return "Enter a valid 10-digit Indian mobile number.";
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return "Enter a valid Gmail or email address.";
+ if(password.length<8)return "Create a password with at least 8 characters.";
+ if(password!==confirmPassword)return "Passwords do not match.";
+ if(gst&&!/^[0-9A-Z]{15}$/.test(gst))return "Enter a valid 15-character GSTIN or leave it blank.";
+ if(!document.querySelector('input[name="orgType"]:checked'))return "Please select Event Organizer, Theatre Partner or Both.";
+ return "";
+}
+$("sendOtp").onclick=async()=>{
+ const problem=validateDetails();if(problem){message("authMessage",problem);return;}
+ const email=$("orgEmail").value.trim();
+ $("sendOtp").disabled=true;message("authMessage","Sending verification code…","muted");
+ const {error}=await db.auth.signInWithOtp({email,options:{shouldCreateUser:true,data:{full_name:$("orgName").value.trim(),phone:$("orgMobile").value.trim(),gst_number:$("orgGst").value.trim().toUpperCase()||null,organizer_type:selectedType()}}});
+ $("sendOtp").disabled=false;
+ if(error){message("authMessage","Could not send email OTP: "+error.message);return;}
+ verifiedEmail=email;$("otpPanel").classList.remove("hidden");$("createAccount").disabled=true;
+ message("authMessage","OTP sent to "+email+". Check your inbox and spam folder.","success");
+};
+$("verifyOtp").onclick=async()=>{
+ const token=$("otpCode").value.trim(),email=$("orgEmail").value.trim();
+ if(!verifiedEmail||email!==verifiedEmail){message("verifyMessage","Please send a new OTP to this email address.");return;}
+ if(!/^\d{6,8}$/.test(token)){message("verifyMessage","Enter the verification code from your email.");return;}
+ $("verifyOtp").disabled=true;message("verifyMessage","Verifying code…","muted");
+ const {data,error}=await db.auth.verifyOtp({email,token,type:"email"});
+ $("verifyOtp").disabled=false;
+ if(error){message("verifyMessage","OTP verification failed: "+error.message);return;}
+ verifiedProfile={name:$("orgName").value.trim(),mobile:$("orgMobile").value.trim(),gst:$("orgGst").value.trim().toUpperCase(),type:selectedType()};
+ $("createAccount").disabled=false;
+ message("verifyMessage","Email verified successfully. Now create your organizer account.","success");
+};
+$("createAccount").onclick=async()=>{
+ if(!verifiedProfile||!verifiedEmail){message("authMessage","Please verify your email OTP first.");return;}
+ if(validateDetails()){message("authMessage",validateDetails());$("createAccount").disabled=true;return;}
+ $("createAccount").disabled=true;message("authMessage","Creating your organizer account…","muted");
+ const {data,error}=await db.auth.updateUser({password:$("orgPassword").value,data:{full_name:verifiedProfile.name,phone:verifiedProfile.mobile,gst_number:verifiedProfile.gst||null,organizer_type:verifiedProfile.type,account_role:"organizer"}});
+ if(error){message("authMessage","Email is verified, but account details could not be saved: "+error.message);$("createAccount").disabled=false;return;}
+ message("authMessage","Organizer account created successfully. Opening your dashboard…","success");
+ window.location.href="organizer-home.html";
+};
+function showLogin(){ $("dashboard").style.display="none"; $("loginGate").classList.remove("hidden"); $("login").classList.add("hidden"); $("logout").style.display="none"; message("loginMessage","","error"); $("loginOtpPanel")?.classList.add("hidden"); }
+$("logout").onclick=async()=>{const {error}=await db.auth.signOut();if(error){message("loginMessage","Could not log out: "+error.message);return;}showLogin();};
+function cell(tr,value){const td=document.createElement("td");td.textContent=value??"—";tr.appendChild(td);}
+async function loadDashboard(){
+ const {data:{user},error:userError}=await db.auth.getUser();if(userError||!user)return;
+ $("login").style.display="none";$("dashboard").style.display="block";$("logout").style.display="block";
+ const m=user.user_metadata||{};const partnerType=m.organizer_type||"event";$("profileSummary").textContent=(m.full_name||"Partner")+" · "+(user.email||"")+" · "+(m.phone||"")+" · Partner type: "+partnerType+(m.gst_number?" · GST: "+m.gst_number:"");
+ $("eventSubmissionForm").closest(".card").style.display=(partnerType==="event"||partnerType==="both")?"block":"none";$("myEventSubmissions").closest(".card").style.display=(partnerType==="event"||partnerType==="both")?"block":"none";$("theatrePartnerSection").style.display=(partnerType==="theatre"||partnerType==="both")?"block":"none";
+ await loadMyEventSubmissions();await loadMyTheatreRequests();
+ const {data:events,error:eventError}=await db.from("events").select("id,title,starts_at,venue_name,status").eq("organizer_user_id",user.id).order("starts_at",{ascending:true});
+ if(eventError){$("dataMessage").textContent="Could not load events: "+eventError.message;return;}
+ const ids=(events||[]).map(e=>e.id);$("eventCount").textContent=ids.length;$("events").innerHTML="";
+ (events||[]).forEach(e=>{const tr=document.createElement("tr");cell(tr,e.title);cell(tr,e.starts_at?new Date(e.starts_at).toLocaleString("en-IN"):"—");cell(tr,e.venue_name);cell(tr,e.status);$("events").appendChild(tr);});
+ if(!ids.length){$("ticketCount").textContent="0";$("salesValue").textContent="₹0";$("bookings").innerHTML="";$("dataMessage").textContent="Your organizer account is ready. No events are linked to this account yet. Submit an event using this same verified email address.";return;}
+ const {data:rows,error}=await db.from("event_bookings").select("id,event_id,customer_name,customer_mobile,ticket_quantity,ticket_amount,payment_status,ticket_code,created_at").in("event_id",ids).order("created_at",{ascending:false}).limit(1000);
+ if(error){$("dataMessage").textContent="Events loaded, but bookings could not be read: "+error.message;return;}
+ const map=Object.fromEntries(events.map(e=>[e.id,e.title]));let tickets=0,sales=0;$("bookings").innerHTML="";
+ (rows||[]).forEach(b=>{tickets+=Number(b.ticket_quantity||0);if(b.payment_status==="approved")sales+=Number(b.ticket_amount||0);const tr=document.createElement("tr");cell(tr,(b.customer_name||"Customer")+" · "+(b.customer_mobile||""));cell(tr,map[b.event_id]||"Event");cell(tr,b.ticket_quantity);cell(tr,"₹"+Number(b.ticket_amount||0).toFixed(2));cell(tr,b.payment_status);cell(tr,b.ticket_code||"—");cell(tr,b.created_at?new Date(b.created_at).toLocaleString("en-IN"):"—");$("bookings").appendChild(tr);});
+ $("ticketCount").textContent=tickets;$("salesValue").textContent="₹"+sales.toFixed(2);$("dataMessage").textContent="Showing "+events.length+" event(s) and "+(rows||[]).length+" booking(s). Revenue counts approved payments only.";
+}
+async function loadMyTheatreRequests(){
+ const root=$("myTheatreRequests");const {data:{user}}=await db.auth.getUser();if(!user){root.textContent="Please sign in.";return;}
+ const {data,error}=await db.from("theatre_owner_requests").select("id,requested_theatre_name,requested_theatre_city,theatre_id,status,created_at").eq("user_id",user.id).order("created_at",{ascending:false});
+ if(error){root.textContent="Could not load theatre requests: "+error.message;return;}if(!data||!data.length){root.textContent="No theatre requests submitted yet.";return;}
+ root.replaceChildren();data.forEach(r=>{const p=document.createElement("p");p.className="muted";p.textContent=(r.requested_theatre_name||("Existing theatre "+(r.theatre_id||"")))+" · "+(r.requested_theatre_city||"")+" · Status: "+String(r.status||"pending").toUpperCase();root.appendChild(p);});
+}
+$("theatrePartnerForm").addEventListener("submit",async ev=>{
+ ev.preventDefault();const button=$("submitTheatreRequest"),msg=$("theatreRequestMessage");const {data:{user},error:userError}=await db.auth.getUser();if(userError||!user){msg.textContent="Your session expired. Please log in again.";return;}
+ const theatreId=$("partnerTheatreId").value.trim()||null;if(theatreId&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(theatreId)){msg.textContent="Enter a valid existing Theatre ID or leave it blank.";return;}
+ button.disabled=true;msg.textContent="Submitting theatre request…";const meta=user.user_metadata||{};
+ const row={user_id:user.id,full_name:meta.full_name||"Partner",email:user.email||"",phone:meta.phone||"",theatre_id:theatreId,requested_theatre_name:$("partnerTheatreName").value.trim(),requested_theatre_address:$("partnerTheatreAddress").value.trim(),requested_theatre_city:$("partnerTheatreCity").value.trim(),requested_theatre_state:$("partnerTheatreState").value.trim(),status:"pending"};
+ const {error}=await db.from("theatre_owner_requests").insert(row);button.disabled=false;if(error){msg.textContent="Could not submit theatre request: "+error.message;return;}
+ $("theatrePartnerForm").reset();msg.textContent="Theatre request submitted. It will be reviewed by ShowMitra admin.";await loadMyTheatreRequests();
+});
+async function loadMyEventSubmissions(){
+ const root=$("myEventSubmissions");
+ const {data:{user},error:userError}=await db.auth.getUser();
+ if(userError||!user){root.textContent="Please sign in to view your submissions.";return;}
+ const {data,error}=await db.from("event_submissions").select("id,title,city,starts_at,review_status,admin_notes,created_at").eq("organizer_user_id",user.id).order("created_at",{ascending:false});
+ if(error){root.textContent="Could not load submissions: "+error.message;return;}
+ if(!data||!data.length){root.textContent="You have not submitted any events yet.";return;}
+ root.replaceChildren();
+ data.forEach(item=>{
+  const card=document.createElement("div");card.style.cssText="padding:13px 0;border-bottom:1px solid #30303a";
+  const title=document.createElement("strong");title.textContent=item.title;card.appendChild(title);
+  const detail=document.createElement("p");detail.className="muted";detail.textContent=(item.city||"")+(item.starts_at?" · "+new Date(item.starts_at).toLocaleString("en-IN"):"");card.appendChild(detail);
+  const status=document.createElement("p");status.className=item.review_status==="approved"?"success":"muted";status.textContent="Status: "+String(item.review_status||"pending").toUpperCase();card.appendChild(status);
+  if(item.admin_notes){const note=document.createElement("p");note.className="muted";note.textContent="Admin note: "+item.admin_notes;card.appendChild(note);}
+  root.appendChild(card);
+ });
+}
 $("submitEventPosterFile").addEventListener("change",()=>{const file=$("submitEventPosterFile").files[0],root=$("submitPosterPreview");root.innerHTML="";if(!file)return;const img=document.createElement("img");img.alt="Selected event poster preview";img.style.cssText="display:block;max-width:180px;max-height:220px;object-fit:contain;margin-top:10px;border-radius:8px";img.src=URL.createObjectURL(file);root.appendChild(img);});
-eventSubmissionForm").addEventListener("submit",async ev=>{
+$("eventSubmissionForm").addEventListener("submit",async ev=>{
  ev.preventDefault();
  const message=$("submitEventMessage"),button=$("submitEventButton");
  const {data:{user},error:userError}=await db.auth.getUser();
@@ -11,18 +214,18 @@ eventSubmissionForm").addEventListener("submit",async ev=>{
  if(ends&&(!Number.isFinite(ends.getTime())||ends<=starts)){message.textContent="End date and time must be after the start date and time.";return;}
  button.disabled=true;message.textContent="Submitting event for admin review…";
  const meta=user.user_metadata||{};
-  const posterFile=$("submitEventPosterFile").files[0]||null;
-  if(posterFile&&(!["image/jpeg","image/png","image/webp"].includes(posterFile.type)||posterFile.size>5*1024*1024)){button.disabled=false;message.textContent="Poster must be a JPG, PNG or WEBP image no larger than 5 MB.";return;}
-  let uploadedPosterUrl=$("submitEventPoster").value.trim()||null;
-  if(posterFile){
-   message.textContent="Uploading event poster…";
-   const safeName=posterFile.name.replace(/[^a-zA-Z0-9._-]/g,"-").slice(-80);
-   const filePath=user.id+"/"+Date.now()+"-"+safeName;
-   const {error:posterUploadError}=await db.storage.from("event-posters").upload(filePath,posterFile,{upsert:false,contentType:posterFile.type});
-   if(posterUploadError){button.disabled=false;message.textContent="Poster upload failed: "+posterUploadError.message+". Please check the event-posters storage bucket setup.";return;}
-   uploadedPosterUrl=db.storage.from("event-posters").getPublicUrl(filePath).data.publicUrl;
-  }
-  const row={
+ const posterFile=$("submitEventPosterFile").files[0]||null;
+ if(posterFile&&(!["image/jpeg","image/png","image/webp"].includes(posterFile.type)||posterFile.size>5*1024*1024)){button.disabled=false;message.textContent="Poster must be a JPG, PNG or WEBP image no larger than 5 MB.";return;}
+ let uploadedPosterUrl=$("submitEventPoster").value.trim()||null;
+ if(posterFile){
+  message.textContent="Uploading event poster…";
+  const safeName=posterFile.name.replace(/[^a-zA-Z0-9._-]/g,"-").slice(-80);
+  const filePath=user.id+"/"+Date.now()+"-"+safeName;
+  const {error:posterUploadError}=await db.storage.from("event-posters").upload(filePath,posterFile,{upsert:false,contentType:posterFile.type});
+  if(posterUploadError){button.disabled=false;message.textContent="Poster upload failed: "+posterUploadError.message+". Please check the event-posters storage bucket setup.";return;}
+  uploadedPosterUrl=db.storage.from("event-posters").getPublicUrl(filePath).data.publicUrl;
+ }
+ const row={
   organizer_user_id:user.id,
   organizer_name:meta.full_name||"Organizer",
   organizer_phone:meta.phone||"",
