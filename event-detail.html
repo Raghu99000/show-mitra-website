@@ -9,7 +9,7 @@
 <!-- Google Tag Manager (noscript) -->
 <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-MJ6G6QX4" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <!-- End Google Tag Manager (noscript) -->
-<header><a class="sm-wordmark" href="/index.html" aria-label="ShowMitra home"><img src="/assets/showmitra-wordmark.svg" alt="ShowMitra"></a></header><main class="wrap"><a class="back" href="events.html">← Back to events</a><div id="status" class="status" style="margin-top:20px">Loading event details…</div><div id="eventPage" class="layout" hidden><article class="panel"><div class="poster" id="poster"></div><div class="content"><span class="tag" id="category"></span><h1 id="title"></h1><div class="details"><div class="detail"><small>DATE & TIME</small><strong id="date"></strong></div><div class="detail"><small>VENUE</small><strong id="venue"></strong></div><div class="detail"><small>CITY</small><strong id="city"></strong></div><div class="detail"><small>ADDRESS</small><strong id="address"></strong></div></div><h2>About this event</h2><p class="description" id="description"></p></div></article><aside class="panel side"><span class="tag">TICKET INFORMATION</span><div class="price" id="price"></div><p class="muted" id="bookingInfo"></p><a id="bookButton" class="book" href="#" hidden>Book Tickets</a><a id="externalButton" class="book" href="#" target="_blank" rel="noopener noreferrer" hidden>Official Tickets / Details</a><a class="book" style="background:#292d39" href="events.html">Browse more events</a></aside></div></main>
+<header><a class="sm-wordmark" href="/index.html" aria-label="ShowMitra home"><img src="/assets/showmitra-wordmark.svg" alt="ShowMitra"></a></header><main class="wrap"><a class="back" href="events.html">← Back to events</a><div id="status" class="status" style="margin-top:20px">Loading event details…</div><div id="eventPage" class="layout" hidden><article class="panel"><div class="poster" id="poster"></div><div class="content"><span class="tag" id="category"></span><h1 id="title"></h1><div class="details"><div class="detail"><small>DATE & TIME</small><strong id="date"></strong></div><div class="detail"><small>VENUE</small><strong id="venue"></strong></div><div class="detail"><small>CITY</small><strong id="city"></strong></div><div class="detail"><small>ADDRESS</small><strong id="address"></strong></div></div><h2>About this event</h2><p class="description" id="description"></p></div></article><aside class="panel side"><span class="tag">TICKET INFORMATION</span><div class="price" id="price"></div><p class="muted" id="bookingInfo"></p><div id="ticketPackages" style="display:grid;gap:12px;margin-top:16px"></div><a id="bookButton" class="book" href="#" hidden>Book Tickets</a><a id="externalButton" class="book" href="#" target="_blank" rel="noopener noreferrer" hidden>Official Tickets / Details</a><a class="book" style="background:#292d39" href="events.html">Browse more events</a></aside></div></main>
 <script>
 const db=window.supabase.createClient('https://pbtageddfdpnxgbhcdiw.supabase.co','sb_publishable_dBZQucklR1U4aR7oLVR-Jw__UPxqbJL');
 const id=new URLSearchParams(location.search).get('event');
@@ -22,6 +22,47 @@ function eventExpiryMs(e){
  const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));
  return Date.UTC(Number(p.year),Number(p.month)-1,Number(p.day)+1)-330*60*1000;
 }
-async function load(){const status=document.getElementById('status');try{if(!id)throw new Error('This event link is incomplete.');const {data,error}=await db.from('events').select('id,title,description,category,city,venue_name,address,starts_at,ends_at,price_from,poster_url,booking_url,status,event_payment_enabled,organizer_upi_id,organizer_qr_url').eq('id',id).single();if(error)throw error;if(!data||data.status!=='published')throw new Error('This event is not currently available.');const expiry=eventExpiryMs(data);if(!Number.isFinite(expiry)||expiry<Date.now())throw new Error('This event has ended and is no longer available.');document.title=data.title+' | ShowMitra';document.getElementById('category').textContent=data.category||'Event';document.getElementById('title').textContent=data.title||'Event';document.getElementById('date').textContent=data.starts_at?new Date(data.starts_at).toLocaleString('en-IN',{dateStyle:'full',timeStyle:'short'}):'Date to be confirmed';document.getElementById('venue').textContent=data.venue_name||'To be announced';document.getElementById('city').textContent=data.city||'To be announced';document.getElementById('address').textContent=data.address||'Address to be announced';document.getElementById('description').textContent=data.description||'More event information will be announced by the organiser.';document.getElementById('price').textContent=Number(data.price_from)>0?'From '+money(data.price_from):'Price to be announced';const poster=document.getElementById('poster');if(data.poster_url){const img=document.createElement('img');img.src=data.poster_url;img.alt=data.title+' poster';img.onerror=()=>{poster.innerHTML='<div class="poster-fallback"></div>';poster.firstChild.textContent=data.title};poster.appendChild(img)}else{const fallback=document.createElement('div');fallback.className='poster-fallback';fallback.textContent=data.title;poster.appendChild(fallback)}const direct=!!(data.event_payment_enabled&&data.organizer_upi_id&&data.organizer_qr_url&&Number(data.price_from)>0&&new Date(data.starts_at)>new Date());if(direct){const b=document.getElementById('bookButton');b.href='event-checkout.html?event='+encodeURIComponent(data.id);b.hidden=false;document.getElementById('bookingInfo').textContent='Pay the organiser directly by UPI. Your booking remains pending until payment verification.'}else if(data.booking_url){const b=document.getElementById('externalButton');b.href=data.booking_url;b.hidden=false;document.getElementById('bookingInfo').textContent='Tickets and booking details are provided by the event organiser.'}else document.getElementById('bookingInfo').textContent='Booking is not open on ShowMitra for this event yet. Please check back for updates.';status.hidden=true;document.getElementById('eventPage').hidden=false}catch(err){status.textContent=err.message+' Browse other events on ShowMitra.'}}load();
+async function load(){
+ const status=document.getElementById('status');
+ try{
+  if(!id)throw new Error('This event link is incomplete.');
+  const {data,error}=await db.from('events').select('id,title,description,category,city,venue_name,address,starts_at,ends_at,price_from,poster_url,booking_url,status').eq('id',id).single();
+  if(error)throw error;
+  if(!data||data.status!=='published')throw new Error('This event is not currently available.');
+  const expiry=eventExpiryMs(data);
+  if(!Number.isFinite(expiry)||expiry<Date.now())throw new Error('This event has ended and is no longer available.');
+  document.title=data.title+' | ShowMitra';
+  document.getElementById('category').textContent=data.category||'Event';
+  document.getElementById('title').textContent=data.title||'Event';
+  document.getElementById('date').textContent=data.starts_at?new Date(data.starts_at).toLocaleString('en-IN',{dateStyle:'full',timeStyle:'short'}):'Date to be confirmed';
+  document.getElementById('venue').textContent=data.venue_name||'To be announced';
+  document.getElementById('city').textContent=data.city||'To be announced';
+  document.getElementById('address').textContent=data.address||'Address to be announced';
+  document.getElementById('description').textContent=data.description||'More event information will be announced by the organiser.';
+  document.getElementById('price').textContent=Number(data.price_from)>0?'From '+money(data.price_from):'Price to be announced';
+  const poster=document.getElementById('poster');
+  if(data.poster_url){const img=document.createElement('img');img.src=data.poster_url;img.alt=data.title+' poster';img.onerror=()=>{poster.innerHTML='<div class="poster-fallback"></div>';poster.firstChild.textContent=data.title};poster.appendChild(img)}
+  else{const fallback=document.createElement('div');fallback.className='poster-fallback';fallback.textContent=data.title;poster.appendChild(fallback)}
+  const {data:tickets,error:ticketError}=await db.from('event_ticket_types').select('id,ticket_name,price,payment_url').eq('event_id',id).eq('is_active',true).order('sort_order');
+  const ticketRoot=document.getElementById('ticketPackages');
+  if(!ticketError&&tickets&&tickets.length){
+    document.getElementById('bookingInfo').textContent='Choose a fixed ticket package. Payment is made through the organiser’s Razorpay checkout.';
+    ticketRoot.innerHTML='';
+    tickets.forEach(ticket=>{
+      const card=document.createElement('div');
+      card.style.cssText='background:#10131b;border:1px solid #343a49;border-radius:12px;padding:14px';
+      const name=document.createElement('strong');name.textContent=ticket.ticket_name;
+      const price=document.createElement('div');price.textContent=money(ticket.price);price.style.cssText='font-size:22px;font-weight:900;color:#ff7895;margin:8px 0';
+      const link=document.createElement('a');link.className='book';link.href=ticket.payment_url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Pay organiser';
+      card.append(name,price,link);ticketRoot.appendChild(card);
+    });
+  }else{
+    document.getElementById('bookingInfo').textContent=data.booking_url?'Tickets and booking details are provided by the event organiser.':'Ticket packages are not available yet. Please check back soon.';
+    if(data.booking_url){const b=document.getElementById('externalButton');b.href=data.booking_url;b.hidden=false;}
+  }
+  status.hidden=true;document.getElementById('eventPage').hidden=false;
+ }catch(err){status.textContent=err.message+' Browse other events on ShowMitra.'}
+}
+;
 </script><script src="/vercel-analytics.js"></script>
 </body></html>
