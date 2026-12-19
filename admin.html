@@ -339,6 +339,12 @@ th{color:#ff6684;background:#17243a}
       </div>
       <label>Venue Address</label><textarea id="eventAddress" placeholder="Full venue address"></textarea>
       <label>Event Description</label><textarea id="eventDescription" placeholder="Tell customers about the event"></textarea>
+      <h3>Fixed Ticket Packages & Organiser Payment Links</h3>
+      <p class="small">Enter one package per line: Ticket name | Price in ₹ | Organiser Razorpay Payment Link. Example: Stag | 3999 | https://rzp.io/i/xxxx. Create a separate fixed-amount Payment Link in the organiser's Razorpay account for each package.</p>
+      <textarea id="eventTicketTypes" rows="7" placeholder="Kids (5–12 years) | 1999 | https://rzp.io/i/...
+Single Lady Entry | 2999 | https://rzp.io/i/...
+Stag Entry | 3999 | https://rzp.io/i/..."></textarea>
+      <p class="small">Each link must collect the matching package amount and pay the organiser. This first version uses one fixed-price payment per checkout; multi-quantity checkout and automatic payment confirmation require an approved API/webhook integration.</p>
       <h3>Organiser Direct UPI Payment</h3>
       <p class="small">Upload the QR code that belongs to this event. Customers will pay the organiser directly. Payment must be verified before confirming tickets.</p>
       <div class="form-grid">
@@ -766,6 +772,7 @@ function openEvents(){
 
 function resetEventForm(){
   document.getElementById("eventForm").reset();
+  document.getElementById("eventTicketTypes").value="";
   document.getElementById("eventId").value="";
   document.getElementById("eventSubmissionEditId").value="";
   document.getElementById("eventCity").value="Bengaluru";
@@ -992,6 +999,10 @@ function editEvent(e){
   document.getElementById("eventBooking").value=e.booking_url||"";
   document.getElementById("eventAddress").value=e.address||"";
   document.getElementById("eventDescription").value=e.description||"";
+  document.getElementById("eventTicketTypes").value="Loading ticket packages...";
+  db.from("event_ticket_types").select("ticket_name,price,payment_url").eq("event_id",e.id).eq("is_active",true).order("sort_order").then(({data,error})=>{
+    document.getElementById("eventTicketTypes").value=error?"Could not load ticket packages.":(data||[]).map(t=>t.ticket_name+" | "+t.price+" | "+t.payment_url).join("\n");
+  });
   document.getElementById("eventOrganizerUpi").value=e.organizer_upi_id||"";
   document.getElementById("eventOrganizerName").value=e.organizer_upi_name||"";
   document.getElementById("eventPaymentEnabled").value=String(!!e.event_payment_enabled);
@@ -1065,7 +1076,24 @@ document.getElementById("eventForm").addEventListener("submit",async e=>{
     const {error:updateError}=await db.from("events").update({organizer_qr_url:publicUrl.publicUrl}).eq("id",savedEventId);
     if(updateError){message.textContent="QR uploaded, but event QR link could not be saved: "+updateError.message;return;}
   }
-  message.textContent="Event saved successfully.";
+  
+  const ticketLines=document.getElementById("eventTicketTypes").value.split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
+  const ticketRows=[];
+  for(let index=0;index<ticketLines.length;index++){
+    const parts=ticketLines[index].split("|").map(x=>x.trim());
+    const price=Number(parts[1]);
+    if(parts.length!==3||!parts[0]||!Number.isFinite(price)||price<=0||!/^https:\\/\\/(rzp\\.io|razorpay\\.com)\\//i.test(parts[2])){
+      message.textContent="Ticket line "+(index+1)+" is invalid. Use: Name | Price | https://rzp.io/...";return;
+    }
+    ticketRows.push({event_id:savedEventId,ticket_name:parts[0],price,payment_url:parts[2],sort_order:index,is_active:true});
+  }
+  const {error:deleteTicketsError}=await db.from("event_ticket_types").delete().eq("event_id",savedEventId);
+  if(deleteTicketsError){message.textContent="Event saved, but old ticket packages could not be replaced: "+deleteTicketsError.message;return;}
+  if(ticketRows.length){
+    const {error:ticketSaveError}=await db.from("event_ticket_types").insert(ticketRows);
+    if(ticketSaveError){message.textContent="Event saved, but ticket packages could not be saved: "+ticketSaveError.message;return;}
+  }
+  message.textContent="Event and "+ticketRows.length+" ticket package(s) saved successfully.";
   resetEventForm();
   await loadEvents();
 });
