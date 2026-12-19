@@ -1077,7 +1077,7 @@ document.getElementById("eventForm").addEventListener("submit",async e=>{
     if(updateError){message.textContent="QR uploaded, but event QR link could not be saved: "+updateError.message;return;}
   }
   
-  const ticketLines=document.getElementById("eventTicketTypes").value.split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
+  const ticketLines=document.getElementById("eventTicketTypes").value.split(String.fromCharCode(10)).map(x=>x.trim()).filter(Boolean);
   const ticketRows=[];
   for(let index=0;index<ticketLines.length;index++){
     const parts=ticketLines[index].split("|").map(x=>x.trim());
