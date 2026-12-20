@@ -1082,7 +1082,7 @@ document.getElementById("eventForm").addEventListener("submit",async e=>{
   for(let index=0;index<ticketLines.length;index++){
     const parts=ticketLines[index].split("|").map(x=>x.trim());
     const price=Number(parts[1]);
-    if(parts.length!==3||!parts[0]||!Number.isFinite(price)||price<=0||!/^https:\\/\\/(rzp\\.io|razorpay\\.com)\\//i.test(parts[2])){
+    if(parts.length!==3||!parts[0]||!Number.isFinite(price)||price<=0||!/^https:\/\/(rzp\.io|razorpay\.com)\//i.test(parts[2])){
       message.textContent="Ticket line "+(index+1)+" is invalid. Use: Name | Price | https://rzp.io/...";return;
     }
     ticketRows.push({event_id:savedEventId,ticket_name:parts[0],price,payment_url:parts[2],sort_order:index,is_active:true});
