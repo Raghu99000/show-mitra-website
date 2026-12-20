@@ -181,7 +181,8 @@ $("ticketForm").addEventListener("submit",async ev=>{
  ev.preventDefault();const button=$("saveTicket"),eventId=$("ticketEventSelect").value,editId=$("ticketEditId").value;
  if(!eventId){$("ticketManagerMessage").textContent="Select an approved event first.";return;}
  const price=Number($("ticketPrice").value),quantity=Number($("ticketQuantity").value),name=$("ticketName").value.trim(),paymentUrl=$("ticketPaymentUrl").value.trim();
- if(!name||!Number.isFinite(price)||price<=0||!Number.isInteger(quantity)||quantity<1){$("ticketManagerMessage").textContent="Enter a ticket name, a price above zero and a whole-number quantity.";return;}\n  if(!/^https:\/\/(rzp\\.io|razorpay\\.com)\//i.test(paymentUrl)){$("ticketManagerMessage").textContent="Enter a valid public Razorpay Payment Link beginning with https://rzp.io/ or https://razorpay.com/.";return;}
+ if(!name||!Number.isFinite(price)||price<=0||!Number.isInteger(quantity)||quantity<1){$("ticketManagerMessage").textContent="Enter a ticket name, a price above zero and a whole-number quantity.";return;}
+  if(!/^https:\/\/(rzp\\.io|razorpay\\.com)\//i.test(paymentUrl)){$("ticketManagerMessage").textContent="Enter a valid public Razorpay Payment Link beginning with https://rzp.io/ or https://razorpay.com/.";return;}
  button.disabled=true;$("ticketManagerMessage").textContent="Saving ticket type…";const values={ticket_name:name,price,quantity_total:quantity,payment_url:paymentUrl};
  const result=editId?await db.from("event_ticket_types").update(values).eq("id",editId).eq("event_id",eventId):await db.from("event_ticket_types").insert({...values,event_id:eventId,sort_order:Date.now()});
  button.disabled=false;if(result.error){$("ticketManagerMessage").textContent="Could not save ticket type: "+result.error.message;return;}
