@@ -49,7 +49,7 @@
 <div><label for="submitEventVenue">Venue name *</label><input id="submitEventVenue" required placeholder="Venue / auditorium / ground"></div>
 <div><label for="submitEventStarts">Start date & time *</label><input id="submitEventStarts" type="datetime-local" required></div>
 <div><label for="submitEventEnds">End date & time</label><input id="submitEventEnds" type="datetime-local"></div>
-<div><label for="submitEventPrice">Starting ticket price (₹) *</label><input id="submitEventPrice" type="number" min="0" step="0.01" value="0" required></div>
+<div style="grid-column:1/-1"><label>Ticket categories & prices (₹) *</label><p class="muted">Add each ticket type and its price. Example: General, VIP, Platinum.</p><div id="submissionTicketCategories"></div><button id="addSubmissionTicket" class="secondary" type="button" style="max-width:220px">+ Add Ticket Category</button></div>
 <div><label for="submitEventPoster">Event poster (from your device)</label><input id="submitEventPoster" type="file" accept="image/*"><p class="muted">Choose an image from your computer, phone gallery or photos. JPG, PNG or WebP; maximum 5 MB.</p><img id="posterPreview" class="hidden" alt="Selected event poster preview" style="width:100%;max-width:220px;max-height:260px;object-fit:contain;border-radius:8px;margin-top:8px"></div>
 <div><label for="submitEventBooking">Official booking URL (optional)</label><input id="submitEventBooking" type="url" placeholder="https://..."></div>
 </div>
@@ -236,6 +236,15 @@ async function loadMyEventSubmissions(){
   root.appendChild(card);
  });
 }
+function addSubmissionTicketRow(name="",price=""){
+ const root=$("submissionTicketCategories"),row=document.createElement("div");row.className="submission-ticket-row";row.style.cssText="display:grid;grid-template-columns:minmax(140px,1fr) minmax(120px,1fr) auto;gap:10px;align-items:end;margin:10px 0;padding:12px;border:1px solid #393944;border-radius:9px";
+ const nameWrap=document.createElement("div"),nameLabel=document.createElement("label"),nameInput=document.createElement("input");nameLabel.textContent="Category name";nameInput.type="text";nameInput.className="submission-ticket-name";nameInput.placeholder="e.g. General / VIP";nameInput.maxLength=100;nameInput.required=true;nameInput.value=name;nameWrap.append(nameLabel,nameInput);
+ const priceWrap=document.createElement("div"),priceLabel=document.createElement("label"),priceInput=document.createElement("input");priceLabel.textContent="Price (₹)";priceInput.type="number";priceInput.className="submission-ticket-price";priceInput.min="1";priceInput.step="0.01";priceInput.placeholder="499";priceInput.required=true;priceInput.value=price;priceWrap.append(priceLabel,priceInput);
+ const remove=document.createElement("button");remove.type="button";remove.className="secondary";remove.textContent="Remove";remove.style.cssText="width:auto;margin-bottom:7px";remove.addEventListener("click",()=>{row.remove();if(!$("submissionTicketCategories").children.length)addSubmissionTicketRow();});
+ row.append(nameWrap,priceWrap,remove);root.appendChild(row);
+}
+$("addSubmissionTicket").addEventListener("click",()=>addSubmissionTicketRow());
+addSubmissionTicketRow();
 $("submitEventPoster").addEventListener("change",()=>{
  const file=$("submitEventPoster").files?.[0],preview=$("posterPreview");
  if(!file){preview.classList.add("hidden");preview.removeAttribute("src");return;}
@@ -252,6 +261,8 @@ $("eventSubmissionForm").addEventListener("submit",async ev=>{
  const ends=endsValue?new Date(endsValue):null;
  if(Number.isNaN(starts.getTime())){message.textContent="Enter a valid event start date and time.";return;}
  if(ends&&(!Number.isFinite(ends.getTime())||ends<=starts)){message.textContent="End date and time must be after the start date and time.";return;}
+ const ticketCategories=Array.from(document.querySelectorAll(".submission-ticket-row")).map(row=>({ticket_name:row.querySelector(".submission-ticket-name").value.trim(),price:Number(row.querySelector(".submission-ticket-price").value)}));
+ if(!ticketCategories.length||ticketCategories.some(t=>!t.ticket_name||!Number.isFinite(t.price)||t.price<=0)){message.textContent="Add at least one ticket category with a name and price above zero.";return;}
  button.disabled=true;message.textContent="Submitting event for admin review…";
  const meta=user.user_metadata||{};
  let posterUrl=null;
@@ -278,14 +289,15 @@ $("eventSubmissionForm").addEventListener("submit",async ev=>{
   address:$("submitEventAddress").value.trim()||null,
   starts_at:starts.toISOString(),
   ends_at:ends?ends.toISOString():null,
-  price_from:Number($("submitEventPrice").value||0),
+  price_from:Math.min(...Array.from(document.querySelectorAll(".submission-ticket-price")).map(input=>Number(input.value))),
+  ticket_categories:Array.from(document.querySelectorAll(".submission-ticket-row")).map(row=>({ticket_name:row.querySelector(".submission-ticket-name").value.trim(),price:Number(row.querySelector(".submission-ticket-price").value)})),
   poster_url:posterUrl,
   booking_url:$("submitEventBooking").value.trim()||null
  };
  const {error}=await db.from("event_submissions").insert(row);
  button.disabled=false;
  if(error){message.textContent="Could not submit event: "+error.message;return;}
- $("eventSubmissionForm").reset();$("submitEventPrice").value="0";$("posterPreview").classList.add("hidden");$("posterPreview").removeAttribute("src");
+ $("eventSubmissionForm").reset();$("submissionTicketCategories").replaceChildren();addSubmissionTicketRow();$("posterPreview").classList.add("hidden");$("posterPreview").removeAttribute("src");
  message.textContent="Event submitted. It is pending admin approval and will appear on ShowMitra after approval.";
  await loadMyEventSubmissions();
 });
