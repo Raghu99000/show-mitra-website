@@ -858,6 +858,41 @@ async function approveEventRequest(r){
     const result=await db.from("events").insert(record);publishError=result.error;
   }
   if(publishError){document.getElementById("eventRequestMessage").textContent="Could not publish event: "+publishError.message;return;}
+
+  // Copy the organiser's submitted ticket categories into the public ticket table
+  // only when the event has no ticket rows yet. This preserves any later edits.
+  const {data:publishedEvent,error:eventLookupError}=await db.from("events")
+    .select("id").eq("title",r.title).eq("starts_at",r.starts_at).single();
+  if(eventLookupError||!publishedEvent){
+    document.getElementById("eventRequestMessage").textContent="Event published, but its ticket setup could not be linked: "+(eventLookupError?.message||"Event not found");
+    return;
+  }
+  const {data:existingTickets,error:ticketLookupError}=await db.from("event_ticket_types")
+    .select("id").eq("event_id",publishedEvent.id).limit(1);
+  if(ticketLookupError){
+    document.getElementById("eventRequestMessage").textContent="Event published, but ticket categories could not be checked: "+ticketLookupError.message;
+    return;
+  }
+  const submittedCategories=Array.isArray(r.ticket_categories)?r.ticket_categories:[];
+  if(!existingTickets?.length&&submittedCategories.length){
+    const ticketRows=submittedCategories.map((ticket,index)=>({
+      event_id:publishedEvent.id,
+      ticket_name:String(ticket.ticket_name||"").trim(),
+      price:Number(ticket.price),
+      payment_url:null,
+      quantity_total:0,
+      quantity_sold:0,
+      sort_order:index,
+      is_active:true
+    })).filter(ticket=>ticket.ticket_name&&Number.isFinite(ticket.price)&&ticket.price>0);
+    if(ticketRows.length){
+      const {error:ticketInsertError}=await db.from("event_ticket_types").insert(ticketRows);
+      if(ticketInsertError){
+        document.getElementById("eventRequestMessage").textContent="Event published, but ticket categories could not be created: "+ticketInsertError.message;
+        return;
+      }
+    }
+  }
   const {error}=await db.from("event_submissions").update({review_status:"approved"}).eq("id",r.id);
   if(error){document.getElementById("eventRequestMessage").textContent="Event published, but request status update failed: "+error.message;return;}
   document.getElementById("eventRequestMessage").textContent="Approved and published: "+r.title;
