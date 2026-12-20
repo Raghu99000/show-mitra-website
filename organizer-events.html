@@ -13,7 +13,7 @@
 <section class="intro"><h1>List Your Event on <span style="color:#ff315c">ShowMitra</span></h1><p>Are you an event organiser? Submit your concert, festival, workshop, comedy show or other event. Our team will review it before it appears publicly.</p></section>
 <section id="authPanel" class="panel">
 <h2>Organiser account</h2><p class="hint">Create an account or sign in to submit and track your events.</p>
-<div class="grid"><div><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="email" required></div><div><label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="current-password" minlength="6" required></div></div>
+<div class="grid"><div><label for="authOrganizerName">Organizer Name / Company Name *</label><input id="authOrganizerName" type="text" autocomplete="organization" placeholder="Enter your name or company name"></div><div><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="email" required></div><div><label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="current-password" minlength="6" required></div></div>
 <div class="actions"><button id="signIn">Sign In</button><button id="signUp" class="secondary">Create Organiser Account</button></div><div id="authMessage" class="message" hidden></div>
 </section>
 <section id="submitPanel" class="panel hidden">
@@ -53,7 +53,11 @@ async function refreshSession(){
  $("authPanel").classList.toggle("hidden",!!session);
  $("submitPanel").classList.toggle("hidden",!session);
  $("myEventsPanel").classList.toggle("hidden",!session);
- if(session) await loadMine();
+ if(session){
+  const savedName=session.user.user_metadata?.organizer_name||session.user.user_metadata?.full_name||"";
+  if(savedName && !$("organizerName").value) $("organizerName").value=savedName;
+  await loadMine();
+ }
 }
 $("signIn").addEventListener("click",async()=>{
  const email=$("authEmail").value.trim(),password=$("authPassword").value;
@@ -61,9 +65,11 @@ $("signIn").addEventListener("click",async()=>{
  if(error)show("authMessage",error.message);else await refreshSession();
 });
 $("signUp").addEventListener("click",async()=>{
+ const organizerName=$("authOrganizerName").value.trim();
  const email=$("authEmail").value.trim(),password=$("authPassword").value;
+ if(!organizerName){show("authMessage","Please enter your Organizer Name / Company Name.");return;}
  if(!email||password.length<6){show("authMessage","Enter a valid email and a password with at least 6 characters.");return;}
- const {data,error}=await supabase.auth.signUp({email,password});
+ const {data,error}=await supabase.auth.signUp({email,password,options:{data:{organizer_name:organizerName,full_name:organizerName}}});
  if(error)show("authMessage",error.message);
  else if(data.session)await refreshSession();
  else show("authMessage","Account created. Check your email to confirm your address, then return here and sign in.");
