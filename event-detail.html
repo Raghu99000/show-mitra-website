@@ -53,8 +53,14 @@ async function load(){
       card.style.cssText='background:#10131b;border:1px solid #343a49;border-radius:12px;padding:14px';
       const name=document.createElement('strong');name.textContent=ticket.ticket_name;
       const price=document.createElement('div');price.textContent=money(ticket.price);price.style.cssText='font-size:22px;font-weight:900;color:#ff7895;margin:8px 0';
-      const link=document.createElement('a');link.className='book';link.href=ticket.payment_url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Pay organiser';
-      card.append(name,price,link);ticketRoot.appendChild(card);
+      card.append(name,price);
+      if(ticket.payment_url&&/^https:\/\/(rzp\.io|razorpay\.com)\//i.test(ticket.payment_url)){
+        const link=document.createElement('a');link.className='book';link.href=ticket.payment_url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Pay organiser';
+        card.appendChild(link);
+      }else{
+        const pending=document.createElement('p');pending.className='muted';pending.textContent='Online booking link will be added by the organiser soon.';card.appendChild(pending);
+      }
+      ticketRoot.appendChild(card);
     });
   }else{
     document.getElementById('bookingInfo').textContent=data.booking_url?'Tickets and booking details are provided by the event organiser.':'Ticket packages are not available yet. Please check back soon.';
