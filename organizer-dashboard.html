@@ -25,7 +25,6 @@
 <div class="row"><div><label for="orgMobile">Mobile number *</label><input id="orgMobile" type="tel" inputmode="tel" placeholder="10-digit mobile number" autocomplete="tel"></div><div><label for="orgEmail">Gmail / Email address *</label><input id="orgEmail" type="email" placeholder="you@example.com" autocomplete="email"></div></div>
 <label for="orgPassword">Create password *</label><input id="orgPassword" type="password" minlength="8" autocomplete="new-password" placeholder="At least 8 characters">
 <label for="orgConfirmPassword">Confirm password *</label><input id="orgConfirmPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Re-enter password">
-<label for="orgGst">GST number (optional)</label><input id="orgGst" type="text" placeholder="Enter GSTIN if available" maxlength="15" style="text-transform:uppercase">
 <label>Partner type *</label><div class="choice"><label><input type="radio" name="orgType" value="event" checked> Event Organizer</label><label><input type="radio" name="orgType" value="theatre"> Theatre Partner</label><label><input type="radio" name="orgType" value="both"> Both</label></div>
 <button id="sendOtp">Send OTP to Email</button>
 <div id="otpPanel" class="hidden">
@@ -109,13 +108,12 @@ $("saveNewPassword").onclick=async()=>{
 };
 function selectedType(){return document.querySelector('input[name="orgType"]:checked')?.value||"event";}
 function validateDetails(){
- const name=$("orgName").value.trim(),mobile=$("orgMobile").value.trim(),email=$("orgEmail").value.trim(),gst=$("orgGst").value.trim().toUpperCase(),password=$("orgPassword").value,confirmPassword=$("orgConfirmPassword").value;
+ const name=$("orgName").value.trim(),mobile=$("orgMobile").value.trim(),email=$("orgEmail").value.trim(),password=$("orgPassword").value,confirmPassword=$("orgConfirmPassword").value;
  if(name.length<2)return "Please enter your organizer name.";
  if(!/^[6-9]\d{9}$/.test(mobile))return "Enter a valid 10-digit Indian mobile number.";
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return "Enter a valid Gmail or email address.";
  if(password.length<8)return "Create a password with at least 8 characters.";
  if(password!==confirmPassword)return "Passwords do not match.";
- if(gst&&!/^[0-9A-Z]{15}$/.test(gst))return "Enter a valid 15-character GSTIN or leave it blank.";
  if(!document.querySelector('input[name="orgType"]:checked'))return "Please select Event Organizer, Theatre Partner or Both.";
  return "";
 }
@@ -123,7 +121,7 @@ $("sendOtp").onclick=async()=>{
  const problem=validateDetails();if(problem){message("authMessage",problem);return;}
  const email=$("orgEmail").value.trim();
  $("sendOtp").disabled=true;message("authMessage","Sending verification code…","muted");
- const {error}=await db.auth.signInWithOtp({email,options:{shouldCreateUser:true,data:{full_name:$("orgName").value.trim(),phone:$("orgMobile").value.trim(),gst_number:$("orgGst").value.trim().toUpperCase()||null,organizer_type:selectedType()}}});
+ const {error}=await db.auth.signInWithOtp({email,options:{shouldCreateUser:true,data:{full_name:$("orgName").value.trim(),phone:$("orgMobile").value.trim(),organizer_type:selectedType()}}});
  $("sendOtp").disabled=false;
  if(error){message("authMessage","Could not send email OTP: "+error.message);return;}
  verifiedEmail=email;$("otpPanel").classList.remove("hidden");$("createAccount").disabled=true;
@@ -137,7 +135,7 @@ $("verifyOtp").onclick=async()=>{
  const {data,error}=await db.auth.verifyOtp({email,token,type:"email"});
  $("verifyOtp").disabled=false;
  if(error){message("verifyMessage","OTP verification failed: "+error.message);return;}
- verifiedProfile={name:$("orgName").value.trim(),mobile:$("orgMobile").value.trim(),gst:$("orgGst").value.trim().toUpperCase(),type:selectedType()};
+ verifiedProfile={name:$("orgName").value.trim(),mobile:$("orgMobile").value.trim(),type:selectedType()};
  $("createAccount").disabled=false;
  message("verifyMessage","Email verified successfully. Now create your organizer account.","success");
 };
@@ -145,7 +143,7 @@ $("createAccount").onclick=async()=>{
  if(!verifiedProfile||!verifiedEmail){message("authMessage","Please verify your email OTP first.");return;}
  if(validateDetails()){message("authMessage",validateDetails());$("createAccount").disabled=true;return;}
  $("createAccount").disabled=true;message("authMessage","Creating your organizer account…","muted");
- const {data,error}=await db.auth.updateUser({password:$("orgPassword").value,data:{full_name:verifiedProfile.name,phone:verifiedProfile.mobile,gst_number:verifiedProfile.gst||null,organizer_type:verifiedProfile.type,account_role:"organizer"}});
+ const {data,error}=await db.auth.updateUser({password:$("orgPassword").value,data:{full_name:verifiedProfile.name,phone:verifiedProfile.mobile,organizer_type:verifiedProfile.type,account_role:"organizer"}});
  if(error){message("authMessage","Email is verified, but account details could not be saved: "+error.message);$("createAccount").disabled=false;return;}
  message("authMessage","Organizer account created successfully. Opening your dashboard…","success");
  window.location.href="organizer-home.html";
@@ -156,7 +154,7 @@ function cell(tr,value){const td=document.createElement("td");td.textContent=val
 async function loadDashboard(){
  const {data:{user},error:userError}=await db.auth.getUser();if(userError||!user)return;
  $("login").style.display="none";$("dashboard").style.display="block";$("logout").style.display="block";
- const m=user.user_metadata||{};const partnerType=m.organizer_type||"event";$("profileSummary").textContent=(m.full_name||"Partner")+" · "+(user.email||"")+" · "+(m.phone||"")+" · Partner type: "+partnerType+(m.gst_number?" · GST: "+m.gst_number:"");
+ const m=user.user_metadata||{};const partnerType=m.organizer_type||"event";$("profileSummary").textContent=(m.full_name||"Partner")+" · "+(user.email||"")+" · "+(m.phone||"")+" · Partner type: "+partnerType;
  $("eventSubmissionForm").closest(".card").style.display=(partnerType==="event"||partnerType==="both")?"block":"none";$("myEventSubmissions").closest(".card").style.display=(partnerType==="event"||partnerType==="both")?"block":"none";$("theatrePartnerSection").style.display=(partnerType==="theatre"||partnerType==="both")?"block":"none";
  await loadMyEventSubmissions();await loadMyTheatreRequests();
  const {data:events,error:eventError}=await db.from("events").select("id,title,starts_at,venue_name,status").eq("organizer_user_id",user.id).order("starts_at",{ascending:true});
