@@ -13,6 +13,12 @@ ALTER TABLE public.events
 ALTER TABLE public.events
   ALTER COLUMN platform_fee_per_ticket SET DEFAULT 25;
 
+-- Apply the agreed fee to existing events that still have the previous zero default.
+UPDATE public.events
+SET platform_fee_per_ticket = 25,
+    platform_fee_gst_rate = 18
+WHERE platform_fee_per_ticket = 0;
+
 ALTER TABLE public.event_bookings
   ADD COLUMN IF NOT EXISTS platform_fee_gst_amount numeric(10,2) NOT NULL DEFAULT 0;
 
