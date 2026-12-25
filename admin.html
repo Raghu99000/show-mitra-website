@@ -105,7 +105,7 @@ th{color:#ff6684;background:#17243a}
 
     <div class="card">
       <h3>Organizer Referral Rewards</h3>
-      <p>Track referred organizers, event-wise ticket progress and ₹5,000 rewards.</p>
+      <p>Track event-wise ticket milestones and separate reward payouts.</p>
       <button onclick="openReferralRewards()">Manage Referral Rewards</button>
     </div>
   </div>
@@ -412,7 +412,7 @@ Stag Entry | 3999 | https://rzp.io/i/..."></textarea>
     <div id="referralAdminMessage" class="small">Loading referral data...</div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Referral code</th><th>Referring organizer</th><th>Referred organizer</th><th>Event</th><th>Approved tickets</th><th>Reward</th><th>Status</th><th>Admin actions</th></tr></thead>
+        <thead><tr><th>Referral code</th><th>Referring organizer</th><th>Referred organizer</th><th>Event</th><th>Approved tickets</th><th>Milestone / batch</th><th>Reward</th><th>Status</th><th>Admin actions</th></tr></thead>
         <tbody id="referralAdminTable"></tbody>
       </table>
     </div>
@@ -434,7 +434,7 @@ Stag Entry | 3999 | https://rzp.io/i/..."></textarea>
     </div>
     <p class="small">*Illustration assumes ₹20 platform fee and 18% GST on that fee. Gateway charges are per transaction (estimated ₹2–₹3 as discussed), so they are not deducted here without the actual transaction count and gateway settlement data. This is a management estimate, not a tax calculation or accounting ledger.</p>
     <h3 style="margin-top:28px">Referral Withdrawal Requests</h3>
-    <p class="small">Review requests from referrers whose ₹5,000 reward has already been approved. Record the UTR/payment reference when marking a request paid.</p>
+    <p class="small">Review separate withdrawal requests for each admin-approved milestone or additional-ticket batch. Record the UTR/payment reference when marking a request paid.</p>
     <button type="button" class="secondary" onclick="loadReferralWithdrawalsAdmin()">Refresh Withdrawal Requests</button>
     <div id="referralWithdrawalAdminMessage" class="small">Load withdrawal requests.</div>
     <div class="table-wrap"><table><thead><tr><th>Referrer</th><th>Event</th><th>Amount</th><th>Requested</th><th>Status</th><th>Admin action</th></tr></thead><tbody id="referralWithdrawalAdminTable"></tbody></table></div>
@@ -1786,7 +1786,7 @@ function renderReferralEarningsLedger(){
   const tbody=document.getElementById("referralEarningsLedgerTable");
   if(!tbody)return;
   tbody.innerHTML="";
-  const events=referralAdminRows.filter(r=>r.event_id);
+  const events=[...new Map(referralAdminRows.filter(r=>r.event_id).map(r=>[r.event_id,r])).values()];
   const tickets=events.reduce((sum,r)=>sum+Math.max(0,Number(r.ticket_count)||0),0);
   const platformFee=20;
   const gstRate=0.18;
@@ -1794,7 +1794,7 @@ function renderReferralEarningsLedger(){
   const gross=tickets*feeWithGst;
   const gst=tickets*platformFee*gstRate;
   const revenue=tickets*platformFee;
-  const rewards=events.reduce((sum,r)=>sum+((["pending_review","approved","paid"].includes(r.status))?Math.max(0,Number(r.reward_amount)||0):0),0);
+  const rewards=referralAdminRows.reduce((sum,r)=>sum+((["pending_review","approved","paid"].includes(r.status))?Math.max(0,Number(r.reward_amount)||0):0),0);
   document.getElementById("refLedgerTickets").textContent=tickets.toLocaleString("en-IN");
   document.getElementById("refLedgerGross").textContent="₹"+gross.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
   document.getElementById("refLedgerGst").textContent="₹"+gst.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -1821,7 +1821,7 @@ function renderReferralRewards(){
   );
   if(!rows.length){
     const tr=document.createElement("tr"),td=document.createElement("td");
-    td.colSpan=8;td.textContent="No referral records match this filter.";
+    td.colSpan=9;td.textContent="No referral records match this filter.";
     tr.appendChild(td);tbody.appendChild(tr);return;
   }
   renderReferralEarningsLedger();
@@ -1832,8 +1832,9 @@ function renderReferralRewards(){
       (r.referrer_name||"Organizer")+(r.referrer_email?" / "+r.referrer_email:""),
       (r.referred_name||"Organizer")+(r.referred_email?" / "+r.referred_email:""),
       r.event_title||"No event submitted yet",
-      r.event_id?String(r.ticket_count||0)+" / 500":"—",
-      r.event_id?"₹"+Number(r.reward_amount||5000).toLocaleString("en-IN"):"—",
+      r.event_id?String(r.ticket_count||0):"—",
+      r.milestone_key||"—",
+      r.event_id?"₹"+Number(r.reward_amount||0).toLocaleString("en-IN"):"—",
       r.status==="in_progress"?"In progress":String(r.status||"—").replaceAll("_"," ")
     ];
     values.forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.appendChild(td);});
@@ -1851,7 +1852,7 @@ function renderReferralRewards(){
       cancel.onclick=()=>updateReferralReward(r,"cancelled");
       actions.append(paid,cancel);
     }else{
-      actions.textContent=r.status==="paid"?"Payment completed":r.status==="cancelled"?"Reward cancelled":r.event_id?"Awaiting 500 approved tickets":"Awaiting event";
+      actions.textContent=r.status==="paid"?"Payment completed":r.status==="cancelled"?"Reward cancelled":r.event_id?"Awaiting qualifying ticket milestone":"Awaiting event";
     }
     tr.appendChild(actions);tbody.appendChild(tr);
   });
