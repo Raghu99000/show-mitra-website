@@ -416,6 +416,23 @@ Stag Entry | 3999 | https://rzp.io/i/..."></textarea>
         <tbody id="referralAdminTable"></tbody>
       </table>
     </div>
+    <h3 style="margin-top:30px">ShowMitra Referral Earnings Ledger</h3>
+    <p class="small">Estimated booking economics for referred events. GST is separated from platform-fee revenue. Gateway charges are shown separately and must be reconciled against actual gateway statements.</p>
+    <div class="form-grid">
+      <div class="card"><div class="small">Approved paid tickets</div><h2 id="refLedgerTickets">0</h2></div>
+      <div class="card"><div class="small">Platform fee collected (₹20 × tickets)</div><h2 id="refLedgerGross">₹0.00</h2></div>
+      <div class="card"><div class="small">Illustrative GST portion (18%)</div><h2 id="refLedgerGst">₹0.00</h2></div>
+      <div class="card"><div class="small">Platform fee before gateway / other costs</div><h2 id="refLedgerNet">₹0.00</h2></div>
+      <div class="card"><div class="small">Approved / pending referral rewards</div><h2 id="refLedgerRewards">₹0.00</h2></div>
+    </div>
+    <div class="small" id="refLedgerNote">Ledger totals will appear after referral data loads.</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Event</th><th>Approved tickets</th><th>Platform fee incl. GST</th><th>GST portion*</th><th>Platform revenue before costs</th><th>Reward liability</th><th>Reward status</th></tr></thead>
+        <tbody id="referralEarningsLedgerTable"></tbody>
+      </table>
+    </div>
+    <p class="small">*Illustration assumes ₹20 platform fee and 18% GST on that fee. Gateway charges are per transaction (estimated ₹2–₹3 as discussed), so they are not deducted here without the actual transaction count and gateway settlement data. This is a management estimate, not a tax calculation or accounting ledger.</p>
     <h3 style="margin-top:28px">Referral Withdrawal Requests</h3>
     <p class="small">Review requests from referrers whose ₹5,000 reward has already been approved. Record the UTR/payment reference when marking a request paid.</p>
     <button type="button" class="secondary" onclick="loadReferralWithdrawalsAdmin()">Refresh Withdrawal Requests</button>
@@ -1765,6 +1782,33 @@ async function loadReferralRewards(){
     message.textContent="Could not load referral data: "+error.message;
   }
 }
+function renderReferralEarningsLedger(){
+  const tbody=document.getElementById("referralEarningsLedgerTable");
+  if(!tbody)return;
+  tbody.innerHTML="";
+  const events=referralAdminRows.filter(r=>r.event_id);
+  const tickets=events.reduce((sum,r)=>sum+Math.max(0,Number(r.ticket_count)||0),0);
+  const platformFee=20;
+  const gstRate=0.18;
+  const feeWithGst=platformFee*(1+gstRate);
+  const gross=tickets*feeWithGst;
+  const gst=tickets*platformFee*gstRate;
+  const revenue=tickets*platformFee;
+  const rewards=events.reduce((sum,r)=>sum+((["pending_review","approved","paid"].includes(r.status))?Math.max(0,Number(r.reward_amount)||0):0),0);
+  document.getElementById("refLedgerTickets").textContent=tickets.toLocaleString("en-IN");
+  document.getElementById("refLedgerGross").textContent="₹"+gross.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+  document.getElementById("refLedgerGst").textContent="₹"+gst.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+  document.getElementById("refLedgerNet").textContent="₹"+revenue.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+  document.getElementById("refLedgerRewards").textContent="₹"+rewards.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+  document.getElementById("refLedgerNote").textContent="Based on "+events.length+" referred event(s) with approved paid tickets. Gateway charges and non-referral bookings are not included.";
+  if(!events.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=7;td.textContent="No referred events with ticket activity yet.";tr.appendChild(td);tbody.appendChild(tr);return;}
+  events.forEach(r=>{
+    const count=Math.max(0,Number(r.ticket_count)||0),fee=count*feeWithGst,tax=count*platformFee*gstRate,base=count*platformFee;
+    const reward=["pending_review","approved","paid"].includes(r.status)?Math.max(0,Number(r.reward_amount)||0):0;
+    const values=[r.event_title||"Event",count.toLocaleString("en-IN"),"₹"+fee.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2}),"₹"+tax.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2}),"₹"+base.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2}),"₹"+reward.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2}),String(r.status||"in_progress").replaceAll("_"," ")];
+    const tr=document.createElement("tr");values.forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td);});tbody.appendChild(tr);
+  });
+}
 function renderReferralRewards(){
   const tbody=document.getElementById("referralAdminTable");
   if(!tbody)return;
@@ -1780,6 +1824,7 @@ function renderReferralRewards(){
     td.colSpan=8;td.textContent="No referral records match this filter.";
     tr.appendChild(td);tbody.appendChild(tr);return;
   }
+  renderReferralEarningsLedger();
   rows.forEach(r=>{
     const tr=document.createElement("tr");
     const values=[
