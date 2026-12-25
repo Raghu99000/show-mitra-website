@@ -36,7 +36,11 @@
 <button id="createAccount" disabled>Create Organizer Account</button>
 <p id="authMessage" class="error" aria-live="polite"></p>
 </section>
-<section id="dashboard"><div class="card"><h2>Organizer Dashboard</h2><p id="profileSummary" class="muted"></p><p class="muted">Open your event entry scanner to verify customer QR tickets at the venue.</p><a href="organizer-scanner.html" style="display:block;text-align:center;background:#e92950;color:white;text-decoration:none;padding:14px;border-radius:9px;font-weight:700">Open QR Ticket Scanner</a></div><div class="card" id="organizerReferralCard"><h2>Refer an Organizer · Earn ₹5,000</h2><p class="muted">Share your unique referral link. Earn ₹5,000 when one event from a referred organizer reaches 500 approved, paid tickets. Ticket sales from different events are never combined.</p><div class="row"><div><label>Your referral code</label><input id="myReferralCode" readonly value="Loading…"></div><div><label>Your referral link</label><input id="myReferralLink" readonly value="Loading…"></div></div><button type="button" id="copyReferralLink">Copy referral link</button><p id="referralMessage" class="muted"></p><h3>Referred organizers & event progress</h3><div class="tablewrap"><table><thead><tr><th>Organizer</th><th>Event</th><th>Paid tickets</th><th>Reward status</th></tr></thead><tbody id="referralProgressRows"><tr><td colspan="4">Loading…</td></tr></tbody></table></div></div>
+<section id="dashboard"><div class="card"><h2>Organizer Dashboard</h2><p id="profileSummary" class="muted"></p><p class="muted">Open your event entry scanner to verify customer QR tickets at the venue.</p><a href="organizer-scanner.html" style="display:block;text-align:center;background:#e92950;color:white;text-decoration:none;padding:14px;border-radius:9px;font-weight:700">Open QR Ticket Scanner</a></div><div class="card" id="organizerReferralCard"><h2>Refer an Organizer · Earn ₹5,000</h2><p class="muted">Share your unique referral link. Earn ₹5,000 when one event from a referred organizer reaches 500 approved, paid tickets. Ticket sales from different events are never combined.</p><div class="row"><div><label>Your referral code</label><input id="myReferralCode" readonly value="Loading…"></div><div><label>Your referral link</label><input id="myReferralLink" readonly value="Loading…"></div></div><button type="button" id="copyReferralLink">Copy referral link</button><p id="referralMessage" class="muted"></p><h3>Referred organizers & event progress</h3><div class="tablewrap"><table><thead><tr><th>Organizer</th><th>Event</th><th>Paid tickets</th><th>Reward status</th></tr></thead><tbody id="referralProgressRows"><tr><td colspan="4">Loading…</td></tr></tbody></table></div>
+<h3 style="margin-top:22px">My Referral Rewards & Withdrawals</h3>
+<p class="muted">A withdrawal request is available only after ShowMitra admin approves your ₹5,000 reward.</p>
+<div class="tablewrap"><table><thead><tr><th>Event</th><th>Reward</th><th>Reward status</th><th>Withdrawal status</th><th>Action</th></tr></thead><tbody id="referralWithdrawalRows"><tr><td colspan="5">Loading…</td></tr></tbody></table></div>
+<p id="withdrawalMessage" class="muted" aria-live="polite"></p></div>
 <div class="card">
 <h2>Upload / Submit a New Event</h2>
 <p class="muted">Fill in the event details below. Your event will remain pending until ShowMitra admin approves it. Only approved events appear on the public website.</p>
@@ -156,12 +160,31 @@ function cell(tr,value){const td=document.createElement("td");td.textContent=val
 async function loadReferralDashboard(){
  const body=$("referralProgressRows");if(!body)return;
  const {data,error}=await db.rpc("get_my_organizer_referral_dashboard");
- if(error){body.innerHTML='<tr><td colspan="4">Referral feature needs database migration 013. Ask admin to run it in Supabase SQL Editor.</td></tr>';return;}
+ if(error){body.innerHTML='<tr><td colspan="4">Referral feature is temporarily unavailable. Please contact ShowMitra support.</td></tr>';return;}
  $("myReferralCode").value=data.referral_code||"Unavailable";
  $("myReferralLink").value=window.location.origin+"/organizer-dashboard.html?ref="+encodeURIComponent(data.referral_code||"");
  body.replaceChildren();const rows=data.progress||[];
- if(!rows.length){body.innerHTML='<tr><td colspan="4">No referred organizers yet. Share your link to get started.</td></tr>';return;}
- rows.forEach(x=>{const tr=document.createElement("tr");cell(tr,x.organizer_name||"Organizer");cell(tr,x.event_title||"No event listed");cell(tr,(x.ticket_count||0)+" / 500");cell(tr,x.reward_status==="paid"?"Paid ₹5,000":x.reward_status==="approved"?"Approved ₹5,000":x.reward_status==="pending_review"?"Pending admin verification":x.reward_status==="cancelled"?"No longer qualified":"In progress");body.appendChild(tr);});
+ if(!rows.length){body.innerHTML='<tr><td colspan="4">Your referral link is ready. Referral progress will appear here only after a referred organizer has at least one event approved by ShowMitra Admin.</td></tr>';}
+ else rows.forEach(x=>{const tr=document.createElement("tr");cell(tr,x.organizer_name||"Organizer");cell(tr,x.event_title||"Approved event");cell(tr,(x.ticket_count||0)+" / 500");cell(tr,x.reward_status==="paid"?"Paid ₹5,000":x.reward_status==="approved"?"Reward approved":x.reward_status==="pending_review"?"Pending admin verification":x.reward_status==="cancelled"?"Cancelled":"In progress");body.appendChild(tr);});
+ await loadReferralWithdrawals();
+}
+async function loadReferralWithdrawals(){
+ const body=$("referralWithdrawalRows");if(!body)return;
+ const {data,error}=await db.rpc("get_my_organizer_referral_withdrawals");
+ body.replaceChildren();
+ if(error){body.innerHTML='<tr><td colspan="5">Could not load withdrawals: '+String(error.message||"Please try again.")+'</td></tr>';return;}
+ const rows=Array.isArray(data)?data:[];
+ if(!rows.length){body.innerHTML='<tr><td colspan="5">No approved ₹5,000 rewards available yet.</td></tr>';return;}
+ rows.forEach(r=>{
+  const tr=document.createElement("tr");cell(tr,r.event_title||"Qualifying event");cell(tr,"₹"+Number(r.reward_amount||5000).toLocaleString("en-IN"));cell(tr,r.reward_status);cell(tr,r.withdrawal_status||"Available");
+  const td=document.createElement("td");
+  if(r.reward_status==="approved"&&!r.withdrawal_id){
+   const btn=document.createElement("button");btn.type="button";btn.textContent="Request Withdrawal";btn.style.width="auto";
+   btn.onclick=async()=>{if(!confirm("Request withdrawal of ₹5,000 for "+(r.event_title||"this event")+"? ShowMitra admin will review and process it manually."))return;btn.disabled=true;$("withdrawalMessage").textContent="Submitting withdrawal request…";const result=await db.rpc("request_organizer_referral_withdrawal",{p_reward_id:r.reward_id});if(result.error){$("withdrawalMessage").textContent="Could not submit request: "+result.error.message;btn.disabled=false;return;}$("withdrawalMessage").textContent="Withdrawal request submitted. Admin will review it.";await loadReferralWithdrawals();};
+   td.appendChild(btn);
+  }else td.textContent=r.withdrawal_status==="paid"?"Paid":r.withdrawal_status||"Not available";
+  tr.appendChild(td);body.appendChild(tr);
+ });
 }
 $("copyReferralLink")?.addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("myReferralLink").value);$("referralMessage").textContent="Referral link copied. Share it with a new organizer.";}catch(e){$("myReferralLink").select();$("referralMessage").textContent="Select and copy the link above.";}});
 const referralParam=new URLSearchParams(location.search).get("ref");if(referralParam&&$("referralCode"))$("referralCode").value=referralParam.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,12);
