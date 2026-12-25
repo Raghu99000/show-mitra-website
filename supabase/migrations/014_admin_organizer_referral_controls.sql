@@ -63,7 +63,7 @@ begin
   if not exists(select 1 from public.user_roles where user_id=auth.uid() and role='admin') then
     raise exception 'Admin access required.';
   end if;
-  if p_status not in ('approved','paid','cancelled') then
+  if p_status is null or p_status not in ('approved','paid','cancelled') then
     raise exception 'Invalid reward status.';
   end if;
 
