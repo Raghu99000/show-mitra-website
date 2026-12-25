@@ -23,16 +23,16 @@ button:disabled{opacity:.5;cursor:not-allowed}.secondary{background:#29293a;bord
 <body>
 <header><a class="logo" href="index.html">SHOW<span>MITRA</span></a><div><a class="btn secondary" href="organizer-home.html">Organizer Dashboard</a> <button id="logout" class="secondary" style="width:auto">Logout</button></div></header>
 <main>
-<section class="card"><h1>My Referral Rewards</h1><p class="muted">Invite event organizers, track each event separately and request approved rewards from this page.</p><p id="account" class="small muted">Checking your organizer account…</p></section>
+<section class="card"><h1>My Referral Rewards</h1><p class="muted">Invite event organizers, track approved ticket milestones for every referred event and request rewards after admin approval.</p><p id="account" class="small muted">Checking your organizer account…</p></section>
 <section class="card"><h2>Your referral link</h2><div class="grid"><div><label class="small muted" for="code">Referral code</label><input id="code" readonly value="Loading…"></div><div><label class="small muted" for="link">Personal referral link</label><input id="link" readonly value="Loading…"></div></div><button id="copy" style="margin-top:10px">Copy referral link</button><p id="copyMessage" class="small muted" aria-live="polite"></p></section>
 <section class="card"><h2>Reward milestones</h2><div class="reward-grid">
-<div class="reward-box"><strong>₹400</strong><span class="small">50 approved tickets</span></div>
-<div class="reward-box"><strong>+₹400</strong><span class="small">100 approved tickets</span></div>
-<div class="reward-box"><strong>+₹800</strong><span class="small">200 approved tickets</span></div>
-<div class="reward-box"><strong>+₹1,600</strong><span class="small">500 approved tickets</span></div>
-<div class="reward-box"><strong>+₹800</strong><span class="small">1,000 approved tickets</span></div>
-<div class="reward-box"><strong>+₹9</strong><span class="small">Every approved ticket above 1,000</span></div>
-</div><p class="small muted">Milestones are separate reward records. Each referred event is tracked independently. Earn ₹9 for every approved ticket above 1,000. There is no maximum reward cap. Rewards require ShowMitra admin review; withdrawal becomes available after approval. Rewards require ShowMitra admin review; withdrawal becomes available after approval.</p></section>
+<div class="reward-box"><strong>₹400</strong><span class="small">50 tickets · ₹400 total</span></div>
+<div class="reward-box"><strong>+₹400</strong><span class="small">100 tickets · ₹800 total</span></div>
+<div class="reward-box"><strong>+₹800</strong><span class="small">200 tickets · ₹1,600 total</span></div>
+<div class="reward-box"><strong>+₹1,600</strong><span class="small">500 tickets · ₹3,200 total</span></div>
+<div class="reward-box"><strong>+₹800</strong><span class="small">1,000 tickets · ₹4,000 total</span></div>
+<div class="reward-box"><strong>+₹9</strong><span class="small">Per additional ticket above 1,000, up to ₹5,000 total</span></div>
+</div><p class="small muted">Each referred event is counted separately. The amounts shown with a plus sign are additional milestone rewards; the total is cumulative for that event. Only approved paid tickets count. The maximum total reward is ₹5,000 per event. Example: 1,050 tickets = ₹4,450; 1,100 = ₹4,900; 1,112 or more = ₹5,000. Rewards first require admin approval. You can request withdrawal after approval; payment is recorded after processing.</p></section>
 <section class="card"><h2>Referred organizers & event progress</h2><div class="tablewrap"><table><thead><tr><th>Organizer</th><th>Event</th><th>Approved tickets</th><th>Reward earned</th><th>Status</th></tr></thead><tbody id="progress"><tr><td colspan="5">Loading referral progress…</td></tr></tbody></table></div></section>
 <section class="card"><h2>My rewards & withdrawals</h2><div class="tablewrap"><table><thead><tr><th>Event / milestone</th><th>Reward</th><th>Reward status</th><th>Withdrawal</th><th>Action</th></tr></thead><tbody id="withdrawals"><tr><td colspan="5">Loading rewards…</td></tr></tbody></table></div><p id="withdrawalMessage" class="small muted" aria-live="polite"></p></section>
 </main>
