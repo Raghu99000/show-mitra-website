@@ -80,6 +80,7 @@
 <script>
 const db=supabase.createClient("https://pbtageddfdpnxgbhcdiw.supabase.co","sb_publishable_dBZQucklR1U4aR7oLVR-Jw__UPxqbJL");
 const $=id=>document.getElementById(id);
+function postLoginDestination(){const next=new URLSearchParams(window.location.search).get("next");return next==="referral-dashboard"?"referral-dashboard.html":"organizer-home.html";}
 let verifiedEmail="",verifiedProfile=null;
 function message(id,text,kind="error"){$(id).textContent=text;$(id).className=kind;}
 $("showRegistration").onclick=()=>{$("loginGate").classList.add("hidden");$("login").classList.remove("hidden");};
@@ -92,7 +93,7 @@ $("passwordLogin").onclick=async()=>{
  const {error}=await db.auth.signInWithPassword({email,password});
  $("passwordLogin").disabled=false;
  if(error){message("loginMessage","Login failed: "+error.message);return;}
- window.location.href="organizer-home.html";
+ window.location.href=postLoginDestination();
 };
 $("forgotPassword").onclick=async()=>{
  const email=$("loginEmail").value.trim();
@@ -152,7 +153,7 @@ $("createAccount").onclick=async()=>{
  const {data,error}=await db.auth.updateUser({password:$("orgPassword").value,data:{full_name:verifiedProfile.name,phone:verifiedProfile.mobile,organizer_type:verifiedProfile.type,account_role:"organizer"}});
  if(error){message("authMessage","Email is verified, but account details could not be saved: "+error.message);$("createAccount").disabled=false;return;}
  message("authMessage","Organizer account created successfully. Opening your dashboard…","success");
- window.location.href="organizer-home.html";
+ window.location.href=postLoginDestination();
 };
 function showLogin(){ $("dashboard").style.display="none"; $("loginGate").classList.remove("hidden"); $("login").classList.add("hidden"); $("logout").style.display="none"; message("loginMessage","","error"); $("loginOtpPanel")?.classList.add("hidden"); }
 $("logout").onclick=async()=>{const {error}=await db.auth.signOut();if(error){message("loginMessage","Could not log out: "+error.message);return;}showLogin();};
