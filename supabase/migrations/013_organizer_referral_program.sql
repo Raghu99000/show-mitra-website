@@ -84,9 +84,9 @@ declare v_event uuid; v_owner uuid; v_ref public.organizer_referrals%rowtype; v_
 begin
  v_event:=coalesce(new.event_id,old.event_id);
  select organizer_user_id into v_owner from public.events where id=v_event;
- if v_owner is null then return coalesce(new,old); end if;
+ if v_owner is null then return null; end if;
  select * into v_ref from public.organizer_referrals where referred_user_id=v_owner;
- if not found then return coalesce(new,old); end if;
+ if not found then return null; end if;
  select coalesce(sum(ticket_quantity),0)::integer into v_count from public.event_bookings
  where event_id=v_event and payment_status='approved';
  if v_count>=500 then
@@ -97,8 +97,8 @@ begin
   update public.organizer_referral_rewards set status='cancelled',admin_note='Approved paid ticket count fell below 500.'
   where referral_id=v_ref.id and event_id=v_event and status='pending_review';
  end if;
- return coalesce(new,old);
-end $$;
+ return null;
+end $;
 drop trigger if exists evaluate_organizer_referral_event on public.event_bookings;
 create trigger evaluate_organizer_referral_event after insert or update of payment_status,ticket_quantity,event_id on public.event_bookings
 for each row execute function public.evaluate_organizer_referral_event();
