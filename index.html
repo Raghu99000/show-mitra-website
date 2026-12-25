@@ -606,6 +606,34 @@ nav{justify-content:center}
   .mobile-referral-cta small{display:block;margin-top:3px;color:#d2c2ca;font-size:11px}
   .mobile-referral-arrow{margin-left:auto;font-size:26px;color:#ff8da8}
 }
+
+/* SHOWMITRA CINEMATIC HOMEPAGE VFX */
+#smVfxCanvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;opacity:.52}
+#welcomeScreen,#mainWebsite,footer{position:relative;z-index:2}
+.hero{position:relative;isolation:isolate;overflow:hidden}
+.hero:before{content:"";position:absolute;z-index:-1;inset:-35% -12%;pointer-events:none;background:radial-gradient(ellipse at 18% 42%,rgba(248,68,100,.17),transparent 34%),radial-gradient(ellipse at 78% 28%,rgba(112,70,255,.16),transparent 32%);animation:smAurora 11s ease-in-out infinite alternate}
+.hero h1{text-shadow:0 0 28px rgba(248,68,100,.16);animation:smTitleGlow 4.5s ease-in-out infinite alternate}
+.hero h1 span{background:linear-gradient(100deg,#ff2864,#ff91ad,#b18cff,#ff2864);background-size:240% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:smGradientFlow 8s linear infinite}
+.visual{position:relative;overflow:hidden;box-shadow:0 18px 65px rgba(248,68,100,.10),inset 0 0 55px rgba(116,82,255,.10)}
+.visual:before{content:"";position:absolute;inset:-80%;background:conic-gradient(from 0deg,transparent 0 70%,rgba(255,83,132,.19) 78%,transparent 86%);animation:smOrbit 18s linear infinite}
+.visual:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 25%,rgba(255,255,255,.08) 48%,transparent 70%);transform:translateX(-120%);animation:smShine 6s ease-in-out infinite}
+.movie-launch-banner,.home-slider,.home-discovery .card,.card{transition:transform .35s ease,border-color .35s ease,box-shadow .35s ease}
+.movie-launch-banner:hover{box-shadow:0 22px 70px rgba(248,68,100,.18)}
+.home-discovery .card:hover,.card:hover{box-shadow:0 12px 35px rgba(248,68,100,.13)}
+.home-slide.active{animation:smCinematicEnter .8s cubic-bezier(.2,.75,.25,1) both}
+.home-slide-art{animation:smFloat 5s ease-in-out infinite;box-shadow:0 0 45px rgba(248,68,100,.12)}
+.sm-reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.2,1)}
+.sm-reveal.sm-visible{opacity:1;transform:translateY(0)}
+@keyframes smAurora{0%{transform:translate3d(-2%,0,0) scale(1)}100%{transform:translate3d(2%,2%,0) scale(1.08)}}
+@keyframes smTitleGlow{0%{filter:drop-shadow(0 0 0 rgba(255,40,100,0))}100%{filter:drop-shadow(0 0 16px rgba(255,40,100,.16))}}
+@keyframes smGradientFlow{to{background-position:240% center}}
+@keyframes smOrbit{to{transform:rotate(360deg)}}
+@keyframes smShine{0%,55%{transform:translateX(-120%)}85%,100%{transform:translateX(120%)}}
+@keyframes smCinematicEnter{from{opacity:.35;transform:scale(1.025) translateY(8px);filter:blur(3px)}to{opacity:1;transform:scale(1) translateY(0);filter:blur(0)}}
+@keyframes smFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@media(max-width:600px){#smVfxCanvas{opacity:.3}.hero:before{opacity:.7}.sm-reveal{transform:translateY(12px)}}
+@media(prefers-reduced-motion:reduce){#smVfxCanvas{display:none}*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}.sm-reveal{opacity:1;transform:none}}
+
 </style>
 
 
@@ -1283,6 +1311,45 @@ setInterval(()=>{
   root.innerHTML=cards.length?cards.map(homeEventCard).join(""):'<p class="muted">No published upcoming events yet. <a href="events.html">Explore all events</a>.</p>';
  }
 },60000);
+</script>
+
+
+<script>
+/* Lightweight cinematic particles and scroll reveals; no external library. */
+(function(){
+ if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+ const canvas=document.createElement("canvas");canvas.id="smVfxCanvas";canvas.setAttribute("aria-hidden","true");
+ document.body.prepend(canvas);
+ const ctx=canvas.getContext("2d");if(!ctx)return;
+ let w=0,h=0,dpr=Math.min(window.devicePixelRatio||1,1.5),particles=[],raf=0;
+ function resize(){
+  w=window.innerWidth;h=window.innerHeight;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+  canvas.style.width=w+"px";canvas.style.height=h+"px";ctx.setTransform(dpr,0,0,dpr,0,0);
+  const count=Math.min(58,Math.max(18,Math.floor(w/24)));
+  particles=Array.from({length:count},()=>({x:Math.random()*w,y:Math.random()*h,r:.5+Math.random()*1.5,vx:(Math.random()-.5)*.22,vy:-.12-Math.random()*.24,a:.18+Math.random()*.42,phase:Math.random()*6.28}));
+ }
+ function draw(){
+  ctx.clearRect(0,0,w,h);
+  particles.forEach(p=>{
+   p.x+=p.vx;p.y+=p.vy;p.phase+=.012;
+   if(p.y<-5){p.y=h+5;p.x=Math.random()*w}if(p.x<-5)p.x=w+5;if(p.x>w+5)p.x=-5;
+   const alpha=p.a*(.65+.35*Math.sin(p.phase));
+   ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+   ctx.fillStyle="rgba(255,105,145,"+alpha+")";ctx.shadowBlur=9;ctx.shadowColor="rgba(255,65,120,.5)";ctx.fill();
+  });
+  ctx.shadowBlur=0;raf=requestAnimationFrame(draw);
+ }
+ resize();draw();window.addEventListener("resize",resize,{passive:true});
+ document.addEventListener("visibilitychange",()=>{if(document.hidden){cancelAnimationFrame(raf)}else{cancelAnimationFrame(raf);draw()}});
+ const revealTargets=document.querySelectorAll(".hero,.movie-launch-banner,.home-slider-wrap,main>section");
+ revealTargets.forEach(el=>el.classList.add("sm-reveal"));
+ if("IntersectionObserver" in window){
+  const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{
+   if(entry.isIntersecting){entry.target.classList.add("sm-visible");observer.unobserve(entry.target)}
+  }),{threshold:.08});
+  revealTargets.forEach(el=>observer.observe(el));
+ }else revealTargets.forEach(el=>el.classList.add("sm-visible"));
+})();
 </script>
 
 <script src="/vercel-analytics.js"></script>
