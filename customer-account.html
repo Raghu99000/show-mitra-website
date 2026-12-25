@@ -70,7 +70,7 @@ input{width:100%;padding:13px;margin:8px 0 14px;border-radius:8px;border:1px sol
 <p id="referralAccountMessage" class="muted" aria-live="polite">Loading your referral details…</p>
 <a class="button secondary" href="refer-and-earn.html">View reward rules</a>
 <h3 style="margin-top:26px">My Referred Events</h3>
-<p class="muted">Track each organizer and event separately. Ticket counts include approved payments only. Reward amounts reflect qualifying milestone records for each event. New rewards are capped at ₹5,000 per event and are not withdrawable until approved by ShowMitra Admin.</p>
+<p class="muted">Track each organizer and event separately. Ticket counts include approved payments only. Reward amounts reflect qualifying milestone records for each event. After 1,000 approved tickets, every additional ticket adds ₹8 with no maximum reward cap. Rewards are not withdrawable until approved by ShowMitra Admin.</p>
 <div id="referredEventsSummary" class="muted" aria-live="polite">Loading referred event progress…</div>
 <div style="overflow-x:auto">
 <table style="width:100%;border-collapse:collapse;min-width:620px">
@@ -227,7 +227,7 @@ async function loadCustomerReferralDetails(){
  if(!code){codeEl.textContent="Unavailable";linkEl.value="";messageEl.textContent="Your referral code is not available yet. Please refresh this page.";return;}
  codeEl.textContent=code;
  linkEl.value=window.location.origin+"/organizer-dashboard.html?ref="+encodeURIComponent(code);
- messageEl.textContent="Share this link with an event organizer. Each referred event has a separate reward counter and a maximum reward of ₹5,000.";
+ messageEl.textContent="Share this link with an event organizer. Each referred event has a separate reward counter. After 1,000 approved tickets, each additional ticket adds ₹8 with no maximum cap.";
  const progress=Array.isArray(data?.progress)?data.progress:[];
  rowsEl.replaceChildren();
  if(!progress.length){
