@@ -1804,8 +1804,8 @@ function renderReferralEarningsLedger(){
   if(!events.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=7;td.textContent="No referred events with ticket activity yet.";tr.appendChild(td);tbody.appendChild(tr);return;}
   events.forEach(r=>{
     const count=Math.max(0,Number(r.ticket_count)||0),fee=count*feeWithGst,tax=count*platformFee*gstRate,base=count*platformFee;
-    const reward=["pending_review","approved","paid"].includes(r.status)?Math.max(0,Number(r.reward_amount)||0):0;
-    const values=[r.event_title||"Event",count.toLocaleString("en-IN"),"₹"+fee.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2}),"₹"+tax.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2}),"₹"+base.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2}),"₹"+reward.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2}),String(r.status||"in_progress").replaceAll("_"," ")];
+    const reward=referralAdminRows.filter(x=>x.event_id===r.event_id&&["pending_review","approved","paid"].includes(x.status)).reduce((sum,x)=>sum+Math.max(0,Number(x.reward_amount)||0),0);
+    const values=[r.event_title||"Event",count.toLocaleString("en-IN"),"₹"+fee.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2}),"₹"+tax.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2}),"₹"+base.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2}),"₹"+reward.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2}),referralAdminRows.filter(x=>x.event_id===r.event_id).length+" separate reward record(s)"];
     const tr=document.createElement("tr");values.forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td);});tbody.appendChild(tr);
   });
 }
@@ -1858,7 +1858,7 @@ function renderReferralRewards(){
   });
 }
 async function updateReferralReward(row,nextStatus){
-  const labels={approved:"approve this ₹5,000 reward",paid:"mark this reward as paid",cancelled:"cancel this reward"};
+  const labels={approved:"approve this ₹"+Number(row.reward_amount||0).toLocaleString("en-IN")+" milestone reward",paid:"mark this ₹"+Number(row.reward_amount||0).toLocaleString("en-IN")+" reward as paid",cancelled:"cancel this reward"};
   if(!confirm("Are you sure you want to "+labels[nextStatus]+" for "+(row.referred_name||"this organizer")+" — "+(row.event_title||"this event")+"?"))return;
   let note="";
   if(nextStatus==="cancelled"){
