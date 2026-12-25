@@ -22,6 +22,7 @@
 <h2>Create Organizer Account</h2>
 <p class="muted">Register with your details. We will send a one-time verification code to your email address.</p>
 <label for="orgName">Organizer name *</label><input id="orgName" type="text" placeholder="Your name / company name" autocomplete="name">
+<label for="referralCode">Referral code (optional)</label><input id="referralCode" type="text" placeholder="Enter referral code if someone invited you">
 <div class="row"><div><label for="orgMobile">Mobile number *</label><input id="orgMobile" type="tel" inputmode="tel" placeholder="10-digit mobile number" autocomplete="tel"></div><div><label for="orgEmail">Gmail / Email address *</label><input id="orgEmail" type="email" placeholder="you@example.com" autocomplete="email"></div></div>
 <label for="orgPassword">Create password *</label><input id="orgPassword" type="password" minlength="8" autocomplete="new-password" placeholder="At least 8 characters">
 <label for="orgConfirmPassword">Confirm password *</label><input id="orgConfirmPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Re-enter password">
@@ -35,7 +36,8 @@
 <button id="createAccount" disabled>Create Organizer Account</button>
 <p id="authMessage" class="error" aria-live="polite"></p>
 </section>
-<section id="dashboard"><div class="card"><h2>Organizer Dashboard</h2><p id="profileSummary" class="muted"></p><p class="muted">Open your event entry scanner to verify customer QR tickets at the venue.</p><a href="organizer-scanner.html" style="display:block;text-align:center;background:#e92950;color:white;text-decoration:none;padding:14px;border-radius:9px;font-weight:700">Open QR Ticket Scanner</a></div><div class="card">
+<section id="dashboard"><div class="card"><h2>Organizer Dashboard</h2><p id="profileSummary" class="muted"></p><p class="muted">Open your event entry scanner to verify customer QR tickets at the venue.</p><a href="organizer-scanner.html" style="display:block;text-align:center;background:#e92950;color:white;text-decoration:none;padding:14px;border-radius:9px;font-weight:700">Open QR Ticket Scanner</a></div><div class="card" id="organizerReferralCard"><h2>Refer an Organizer · Earn ₹5,000</h2><p class="muted">Share your unique referral link. Earn ₹5,000 when one event from a referred organizer reaches 500 approved, paid tickets. Ticket sales from different events are never combined.</p><div class="row"><div><label>Your referral code</label><input id="myReferralCode" readonly value="Loading…"></div><div><label>Your referral link</label><input id="myReferralLink" readonly value="Loading…"></div></div><button type="button" id="copyReferralLink">Copy referral link</button><p id="referralMessage" class="muted"></p><h3>Referred organizers & event progress</h3><div class="tablewrap"><table><thead><tr><th>Organizer</th><th>Event</th><th>Paid tickets</th><th>Reward status</th></tr></thead><tbody id="referralProgressRows"><tr><td colspan="4">Loading…</td></tr></tbody></table></div></div>
+<div class="card">
 <h2>Upload / Submit a New Event</h2>
 <p class="muted">Fill in the event details below. Your event will remain pending until ShowMitra admin approves it. Only approved events appear on the public website.</p>
 <form id="eventSubmissionForm">
@@ -121,7 +123,7 @@ $("sendOtp").onclick=async()=>{
  const problem=validateDetails();if(problem){message("authMessage",problem);return;}
  const email=$("orgEmail").value.trim();
  $("sendOtp").disabled=true;message("authMessage","Sending verification code…","muted");
- const {error}=await db.auth.signInWithOtp({email,options:{shouldCreateUser:true,data:{full_name:$("orgName").value.trim(),phone:$("orgMobile").value.trim(),organizer_type:selectedType()}}});
+ const {error}=await db.auth.signInWithOtp({email,options:{shouldCreateUser:true,data:{full_name:$("orgName").value.trim(),phone:$("orgMobile").value.trim(),organizer_type:selectedType(),referral_code:$("referralCode").value.trim().toUpperCase()}}});
  $("sendOtp").disabled=false;
  if(error){message("authMessage","Could not send email OTP: "+error.message);return;}
  verifiedEmail=email;$("otpPanel").classList.remove("hidden");$("createAccount").disabled=true;
@@ -151,12 +153,25 @@ $("createAccount").onclick=async()=>{
 function showLogin(){ $("dashboard").style.display="none"; $("loginGate").classList.remove("hidden"); $("login").classList.add("hidden"); $("logout").style.display="none"; message("loginMessage","","error"); $("loginOtpPanel")?.classList.add("hidden"); }
 $("logout").onclick=async()=>{const {error}=await db.auth.signOut();if(error){message("loginMessage","Could not log out: "+error.message);return;}showLogin();};
 function cell(tr,value){const td=document.createElement("td");td.textContent=value??"—";tr.appendChild(td);}
+async function loadReferralDashboard(){
+ const body=$("referralProgressRows");if(!body)return;
+ const {data,error}=await db.rpc("get_my_organizer_referral_dashboard");
+ if(error){body.innerHTML='<tr><td colspan="4">Referral feature needs database migration 013. Ask admin to run it in Supabase SQL Editor.</td></tr>';return;}
+ $("myReferralCode").value=data.referral_code||"Unavailable";
+ $("myReferralLink").value=window.location.origin+"/organizer-dashboard.html?ref="+encodeURIComponent(data.referral_code||"");
+ body.replaceChildren();const rows=data.progress||[];
+ if(!rows.length){body.innerHTML='<tr><td colspan="4">No referred organizers yet. Share your link to get started.</td></tr>';return;}
+ rows.forEach(x=>{const tr=document.createElement("tr");cell(tr,x.organizer_name||"Organizer");cell(tr,x.event_title||"No event listed");cell(tr,(x.ticket_count||0)+" / 500");cell(tr,x.reward_status==="paid"?"Paid ₹5,000":x.reward_status==="approved"?"Approved ₹5,000":x.reward_status==="pending_review"?"Pending admin verification":x.reward_status==="cancelled"?"No longer qualified":"In progress");body.appendChild(tr);});
+}
+$("copyReferralLink")?.addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("myReferralLink").value);$("referralMessage").textContent="Referral link copied. Share it with a new organizer.";}catch(e){$("myReferralLink").select();$("referralMessage").textContent="Select and copy the link above.";}});
+const referralParam=new URLSearchParams(location.search).get("ref");if(referralParam&&$("referralCode"))$("referralCode").value=referralParam.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,12);
+
 async function loadDashboard(){
  const {data:{user},error:userError}=await db.auth.getUser();if(userError||!user)return;
  $("login").style.display="none";$("dashboard").style.display="block";$("logout").style.display="block";
  const m=user.user_metadata||{};const partnerType=m.organizer_type||"event";$("profileSummary").textContent=(m.full_name||"Partner")+" · "+(user.email||"")+" · "+(m.phone||"")+" · Partner type: "+partnerType;
  $("eventSubmissionForm").closest(".card").style.display=(partnerType==="event"||partnerType==="both")?"block":"none";$("myEventSubmissions").closest(".card").style.display=(partnerType==="event"||partnerType==="both")?"block":"none";$("theatrePartnerSection").style.display=(partnerType==="theatre"||partnerType==="both")?"block":"none";
- await loadMyEventSubmissions();await loadMyTheatreRequests();
+ await loadMyEventSubmissions();await loadMyTheatreRequests();await loadReferralDashboard();
  const {data:events,error:eventError}=await db.from("events").select("id,title,starts_at,venue_name,status").eq("organizer_user_id",user.id).order("starts_at",{ascending:true});
  if(eventError){$("dataMessage").textContent="Could not load events: "+eventError.message;return;}
  const ids=(events||[]).map(e=>e.id);$("eventCount").textContent=ids.length;$("events").innerHTML="";
