@@ -416,6 +416,11 @@ Stag Entry | 3999 | https://rzp.io/i/..."></textarea>
         <tbody id="referralAdminTable"></tbody>
       </table>
     </div>
+    <h3 style="margin-top:28px">Referral Withdrawal Requests</h3>
+    <p class="small">Review requests from referrers whose ₹5,000 reward has already been approved. Record the UTR/payment reference when marking a request paid.</p>
+    <button type="button" class="secondary" onclick="loadReferralWithdrawalsAdmin()">Refresh Withdrawal Requests</button>
+    <div id="referralWithdrawalAdminMessage" class="small">Load withdrawal requests.</div>
+    <div class="table-wrap"><table><thead><tr><th>Referrer</th><th>Event</th><th>Amount</th><th>Requested</th><th>Status</th><th>Admin action</th></tr></thead><tbody id="referralWithdrawalAdminTable"></tbody></table></div>
   </div>
 
   <div id="bookingPanel" class="panel hidden">
@@ -1826,6 +1831,37 @@ async function updateReferralReward(row,nextStatus){
   }catch(error){
     message.textContent="Could not update reward: "+error.message;
   }
+}
+
+let referralWithdrawalRowsAdmin=[];
+async function loadReferralWithdrawalsAdmin(){
+ const msg=document.getElementById("referralWithdrawalAdminMessage"),tbody=document.getElementById("referralWithdrawalAdminTable");
+ msg.textContent="Loading withdrawal requests…";tbody.innerHTML="";
+ const {data,error}=await db.rpc("admin_list_organizer_referral_withdrawals");
+ if(error){msg.textContent="Could not load withdrawal requests: "+error.message;return;}
+ referralWithdrawalRowsAdmin=Array.isArray(data)?data:[];
+ msg.textContent="Loaded "+referralWithdrawalRowsAdmin.length+" withdrawal request(s).";
+ referralWithdrawalRowsAdmin.forEach(r=>{
+  const tr=document.createElement("tr");
+  [r.referrer_name||"Organizer",r.event_title||"Event","₹"+Number(r.amount||5000).toLocaleString("en-IN"),r.requested_at?new Date(r.requested_at).toLocaleString("en-IN"):"—",r.status].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td);});
+  const td=document.createElement("td");
+  if(r.status==="requested"){
+   const process=document.createElement("button");process.className="approve";process.textContent="Mark Processing";process.onclick=()=>updateReferralWithdrawalAdmin(r,"processing");td.appendChild(process);
+   const reject=document.createElement("button");reject.className="reject";reject.textContent="Reject";reject.onclick=()=>updateReferralWithdrawalAdmin(r,"rejected");td.appendChild(reject);
+  }else if(r.status==="processing"){
+   const paid=document.createElement("button");paid.className="approve";paid.textContent="Mark Paid";paid.onclick=()=>updateReferralWithdrawalAdmin(r,"paid");td.appendChild(paid);
+  }else td.textContent=r.status==="paid"?"Payment completed":r.status;
+  tr.appendChild(td);tbody.appendChild(tr);
+ });
+}
+async function updateReferralWithdrawalAdmin(row,status){
+ if(!confirm("Update withdrawal for "+(row.referrer_name||"this referrer")+" to "+status+"?"))return;
+ const note=status==="paid"?(prompt("Enter payment UTR / reference (required):")||"").trim():status==="rejected"?(prompt("Reason for rejection (required):")||"").trim():"";
+ if((status==="paid"||status==="rejected")&&!note){alert("A payment reference or rejection reason is required.");return;}
+ const msg=document.getElementById("referralWithdrawalAdminMessage");msg.textContent="Updating withdrawal…";
+ const {error}=await db.rpc("admin_update_organizer_referral_withdrawal",{p_withdrawal_id:row.withdrawal_id,p_status:status,p_note:note||null});
+ if(error){msg.textContent="Could not update withdrawal: "+error.message;return;}
+ msg.textContent="Withdrawal updated.";await loadReferralWithdrawalsAdmin();
 }
 
 let bookingManagementRows=[];
