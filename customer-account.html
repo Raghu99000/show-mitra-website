@@ -191,7 +191,27 @@ function sortAllBookings(){
  const list=$("allBookingList");
  [...list.children].sort((a,b)=>new Date(b.dataset.createdAt||0)-new Date(a.dataset.createdAt||0)).forEach(card=>list.appendChild(card));
 }
-async function init(){
+async function loadCustomerReferralDetails(){
+ const codeEl=$("myReferralCode"),linkEl=$("myReferralLink"),messageEl=$("referralAccountMessage");
+ const {data,error}=await db.rpc("get_my_organizer_referral_dashboard");
+ if(error){codeEl.textContent="Unavailable";linkEl.value="";messageEl.textContent="Referral details could not be loaded: "+error.message;return;}
+ const code=data?.referral_code||"";
+ if(!code){codeEl.textContent="Unavailable";linkEl.value="";messageEl.textContent="Your referral code is not available yet. Please refresh this page.";return;}
+ codeEl.textContent=code;
+ linkEl.value=window.location.origin+"/organizer-dashboard.html?ref="+encodeURIComponent(code);
+ messageEl.textContent="Share this link with an event organizer. Their event progress and your rewards are tracked separately for each event.";
+}
+$("copyMyReferralLink").addEventListener("click",async()=>{
+ const value=$("myReferralLink").value;if(!value)return;
+ try{await navigator.clipboard.writeText(value);$("referralAccountMessage").textContent="Referral link copied. Share it with an event organizer.";}
+ catch(e){$("myReferralLink").select();$("referralAccountMessage").textContent="Select and copy the referral link.";}
+});
+$("copyMyReferralCode").addEventListener("click",async()=>{
+ const value=$("myReferralCode").textContent;if(!value||value==="Loading…"||value==="Unavailable")return;
+ try{await navigator.clipboard.writeText(value);$("referralAccountMessage").textContent="Referral code copied. Share it with an event organizer.";}
+ catch(e){$("referralAccountMessage").textContent="Your referral code is "+value;}
+});
+\nasync function init(){
  const {data:{user},error:authError}=await db.auth.getUser();
  if(authError||!user){location.href="login.html?next=customer-account.html";return}
  currentUser=user;
@@ -207,7 +227,7 @@ async function init(){
   .eq("user_id",user.id).eq("booking_type","movie").order("created_at",{ascending:false});
  if(error){say("Movie booking history is not available yet.");console.warn("Booking history query:",error);}
  else{movieRows=rows||[];renderMovieBookings();sortAllBookings();}
- await loadEventBookings();
+ await loadEventBookings();\n await loadCustomerReferralDetails();
 }
 function setBookingType(type){
  activeBookingType=type;
