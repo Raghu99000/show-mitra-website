@@ -1748,6 +1748,7 @@ let referralAdminRows=[];
 function openReferralRewards(){
   enterAdminSection("referralRewardsPanel");
   loadReferralRewards();
+  loadReferralWithdrawalsAdmin();
 }
 async function loadReferralRewards(){
   const message=document.getElementById("referralAdminMessage");
