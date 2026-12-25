@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Referral Rewards | ShowMitra</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{color-scheme:dark;--bg:#09090f;--panel:#151522;--line:#303044;--pink:#ff365f;--muted:#b8b8c7}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#24101b 0,#09090f 55%);color:#fff;font:15px/1.55 Arial,sans-serif}
+header{padding:18px max(20px,calc((100% - 1050px)/2));border-bottom:1px solid #ffffff18;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{font-size:21px;font-weight:900;text-decoration:none;color:#fff}.logo span{color:var(--pink)}
+main{max-width:1050px;margin:28px auto;padding:0 18px}.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:20px;margin-bottom:16px}
+h1{font-size:30px;margin:0 0 6px}h2{font-size:20px;margin:0 0 12px}.muted{color:var(--muted)}.small{font-size:13px}
+input,button{font:inherit;border-radius:9px;padding:12px;border:1px solid #414154;background:#0e0e16;color:#fff;width:100%}
+button,.btn{background:var(--pink);border:0;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block;text-align:center;padding:12px 17px;border-radius:9px;color:white}
+button:disabled{opacity:.5;cursor:not-allowed}.secondary{background:#29293a;border:1px solid #44445a}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:620px}th,td{text-align:left;padding:12px;border-bottom:1px solid #303044;vertical-align:top}th{color:#ff9caf}
+.reward-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}.reward-box{padding:14px;background:#201522;border:1px solid #493047;border-radius:11px}.reward-box strong{display:block;font-size:22px;color:#ff829c}
+.status{padding:4px 8px;border-radius:20px;background:#29293a;font-size:12px}.error{color:#ff9caf}.success{color:#8be0a4}
+@media(max-width:600px){.grid{grid-template-columns:1fr}h1{font-size:25px}}
+</style>
+</head>
+<body>
+<header><a class="logo" href="index.html">SHOW<span>MITRA</span></a><div><a class="btn secondary" href="organizer-home.html">Organizer Dashboard</a> <button id="logout" class="secondary" style="width:auto">Logout</button></div></header>
+<main>
+<section class="card"><h1>My Referral Rewards</h1><p class="muted">Invite event organizers, track each event separately and request approved rewards from this page.</p><p id="account" class="small muted">Checking your organizer account…</p></section>
+<section class="card"><h2>Your referral link</h2><div class="grid"><div><label class="small muted" for="code">Referral code</label><input id="code" readonly value="Loading…"></div><div><label class="small muted" for="link">Personal referral link</label><input id="link" readonly value="Loading…"></div></div><button id="copy" style="margin-top:10px">Copy referral link</button><p id="copyMessage" class="small muted" aria-live="polite"></p></section>
+<section class="card"><h2>Reward milestones</h2><div class="reward-grid">
+<div class="reward-box"><strong>₹400</strong><span class="small">50 approved tickets</span></div>
+<div class="reward-box"><strong>+₹400</strong><span class="small">100 approved tickets</span></div>
+<div class="reward-box"><strong>+₹800</strong><span class="small">200 approved tickets</span></div>
+<div class="reward-box"><strong>+₹1,600</strong><span class="small">500 approved tickets</span></div>
+<div class="reward-box"><strong>+₹800</strong><span class="small">1,000 approved tickets</span></div>
+<div class="reward-box"><strong>+₹9</strong><span class="small">Each ticket above 1,000</span></div>
+</div><p class="small muted">Milestones are separate reward records. Each referred event is tracked independently. Rewards require ShowMitra admin review; withdrawal becomes available after approval.</p></section>
+<section class="card"><h2>Referred organizers & event progress</h2><div class="tablewrap"><table><thead><tr><th>Organizer</th><th>Event</th><th>Approved tickets</th><th>Reward earned</th><th>Status</th></tr></thead><tbody id="progress"><tr><td colspan="5">Loading referral progress…</td></tr></tbody></table></div></section>
+<section class="card"><h2>My rewards & withdrawals</h2><div class="tablewrap"><table><thead><tr><th>Event / milestone</th><th>Reward</th><th>Reward status</th><th>Withdrawal</th><th>Action</th></tr></thead><tbody id="withdrawals"><tr><td colspan="5">Loading rewards…</td></tr></tbody></table></div><p id="withdrawalMessage" class="small muted" aria-live="polite"></p></section>
+</main>
+<script>
+const db=supabase.createClient("https://pbtageddfdpnxgbhcdiw.supabase.co","sb_publishable_dBZQucklR1U4aR7oLVR-Jw__UPxqbJL");
+const $=id=>document.getElementById(id);
+function td(row,value){const cell=document.createElement("td");cell.textContent=value??"—";row.appendChild(cell);}
+function statusLabel(s){return String(s||"in_progress").replaceAll("_"," ");}
+async function init(){
+ const {data:{session},error}=await db.auth.getSession();
+ if(error||!session){window.location.replace("organizer-dashboard.html?next=referral-dashboard");return;}
+ $("account").textContent="Signed in as "+(session.user.email||"Organizer");
+ const {data,error:rpcError}=await db.rpc("get_my_organizer_referral_dashboard");
+ if(rpcError){$("progress").innerHTML='<tr><td colspan="5">Could not load referral progress: '+rpcError.message+'</td></tr>';return;}
+ const code=data?.referral_code||"";
+ $("code").value=code||"Unavailable";
+ $("link").value=window.location.origin+"/organizer-dashboard.html?ref="+encodeURIComponent(code);
+ const rows=data?.progress||[];$("progress").replaceChildren();
+ if(!rows.length){$("progress").innerHTML='<tr><td colspan="5">No referred event progress yet. Share your referral link to get started.</td></tr>';}
+ rows.forEach(item=>{const tr=document.createElement("tr");td(tr,item.organizer_name||"Organizer");td(tr,item.event_title||"Event");td(tr,Number(item.ticket_count||0).toLocaleString("en-IN"));td(tr,"₹"+Number(item.earned_reward||0).toLocaleString("en-IN"));td(tr,statusLabel(item.reward_status));$("progress").appendChild(tr);});
+ await loadWithdrawals();
+}
+async function loadWithdrawals(){
+ const root=$("withdrawals");const {data,error}=await db.rpc("get_my_organizer_referral_withdrawals");root.replaceChildren();
+ if(error){const tr=document.createElement("tr");td(tr,"Could not load rewards: "+error.message);root.appendChild(tr);return;}
+ const rows=Array.isArray(data)?data:[];
+ if(!rows.length){root.innerHTML='<tr><td colspan="5">No milestone rewards recorded yet.</td></tr>';return;}
+ rows.forEach(item=>{
+  const tr=document.createElement("tr");
+  td(tr,(item.event_title||"Event")+" · "+String(item.milestone_key||"reward").replaceAll("_"," "));
+  td(tr,"₹"+Number(item.reward_amount||0).toLocaleString("en-IN"));
+  td(tr,statusLabel(item.reward_status));
+  td(tr,item.withdrawal_status?statusLabel(item.withdrawal_status):"Not requested");
+  const action=document.createElement("td");
+  if(item.reward_status==="approved"&&!item.withdrawal_id){
+   const btn=document.createElement("button");btn.textContent="Request withdrawal";btn.style.width="auto";
+   btn.onclick=async()=>{btn.disabled=true;$("withdrawalMessage").textContent="Submitting your request…";const result=await db.rpc("request_organizer_referral_withdrawal",{p_reward_id:item.reward_id});if(result.error){$("withdrawalMessage").textContent="Request failed: "+result.error.message;btn.disabled=false;return;}$("withdrawalMessage").textContent="Withdrawal request submitted for admin review.";await loadWithdrawals();};
+   action.appendChild(btn);
+  }else action.textContent=item.withdrawal_status==="paid"?"Paid":item.withdrawal_status?"In process":"Available after admin approval";
+  tr.appendChild(action);root.appendChild(tr);
+ });
+}
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("link").value);$("copyMessage").textContent="Referral link copied. Share it with a new organizer.";}catch(e){$("link").select();$("copyMessage").textContent="Select and copy the referral link.";}};
+$("logout").onclick=async()=>{await db.auth.signOut();window.location.replace("organizer-dashboard.html");};
+db.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT")window.location.replace("organizer-dashboard.html");});
+init();
+</script>
+</body></html>
