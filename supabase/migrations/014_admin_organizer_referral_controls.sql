@@ -24,20 +24,20 @@ begin
     'event_id',e.id,
     'event_title',e.title,
     'ticket_count',coalesce(t.cnt,0),
-    'qualifying_ticket_count',w.qualifying_ticket_count,
-    'reward_amount',w.reward_amount,
-    'status',w.status,
+    'qualifying_ticket_count',coalesce(w.qualifying_ticket_count,500),
+    'reward_amount',coalesce(w.reward_amount,5000),
+    'status',coalesce(w.status,'in_progress'),
     'qualified_at',w.qualified_at,
     'reviewed_at',w.reviewed_at,
     'paid_at',w.paid_at,
     'admin_note',w.admin_note
-  ) order by w.qualified_at desc),'[]'::jsonb)
+  ) order by r.created_at desc,e.created_at desc),'[]'::jsonb)
   into v_rows
-  from public.organizer_referral_rewards w
-  join public.organizer_referrals r on r.id=w.referral_id
+  from public.organizer_referrals r
   join auth.users referrer on referrer.id=r.referrer_user_id
   join auth.users referred on referred.id=r.referred_user_id
-  join public.events e on e.id=w.event_id
+  left join public.events e on e.organizer_user_id=r.referred_user_id
+  left join public.organizer_referral_rewards w on w.referral_id=r.id and w.event_id=e.id
   left join lateral(
     select sum(b.ticket_quantity)::integer cnt
     from public.event_bookings b
