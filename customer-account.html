@@ -221,7 +221,9 @@ $("copyMyReferralCode").addEventListener("click",async()=>{
  try{await navigator.clipboard.writeText(value);$("referralAccountMessage").textContent="Referral code copied. Share it with an event organizer.";}
  catch(e){$("referralAccountMessage").textContent="Your referral code is "+value;}
 });
-\nasync function init(){
+
+async function init(){
+ await loadCustomerReferralDetails();
  const {data:{user},error:authError}=await db.auth.getUser();
  if(authError||!user){location.href="login.html?next=customer-account.html";return}
  currentUser=user;
@@ -237,7 +239,7 @@ $("copyMyReferralCode").addEventListener("click",async()=>{
   .eq("user_id",user.id).eq("booking_type","movie").order("created_at",{ascending:false});
  if(error){say("Movie booking history is not available yet.");console.warn("Booking history query:",error);}
  else{movieRows=rows||[];renderMovieBookings();sortAllBookings();}
- await loadEventBookings();\n await loadCustomerReferralDetails();
+ await loadEventBookings();
 }
 function setBookingType(type){
  activeBookingType=type;
