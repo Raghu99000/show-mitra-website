@@ -101,6 +101,12 @@ th{color:#ff6684;background:#17243a}
       <p>View customer bookings.</p>
       <button onclick="openBookingManagement()">Manage Bookings</button>
     </div>
+
+    <div class="card">
+      <h3>Organizer Referral Rewards</h3>
+      <p>Track referred organizers, event-wise ticket progress and ₹5,000 rewards.</p>
+      <button onclick="openReferralRewards()">Manage Referral Rewards</button>
+    </div>
   </div>
 
   <!-- THEATRE LIST -->
@@ -384,6 +390,33 @@ Stag Entry | 3999 | https://rzp.io/i/..."></textarea>
     </div>
   </div>
 
+  <div id="referralRewardsPanel" class="panel hidden">
+    <h2>Organizer Referral Program</h2>
+    <p class="small">A reward is earned only when one event from a referred organizer reaches 500 approved tickets. Ticket sales across different events are never combined. Reward value: ₹5,000 per qualifying event.</p>
+    <div class="actions">
+      <button class="secondary" onclick="loadReferralRewards()">Refresh Referral Data</button>
+      <button class="secondary" onclick="closePanels()">Close</button>
+    </div>
+    <div class="form-grid">
+      <input id="referralAdminSearch" placeholder="Search organizer, event or referral code..." oninput="renderReferralRewards()">
+      <select id="referralAdminFilter" onchange="renderReferralRewards()">
+        <option value="">All statuses</option>
+        <option value="in_progress">In progress</option>
+        <option value="pending_review">Pending review</option>
+        <option value="approved">Approved</option>
+        <option value="paid">Paid</option>
+        <option value="cancelled">Cancelled</option>
+      </select>
+    </div>
+    <div id="referralAdminMessage" class="small">Loading referral data...</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Referral code</th><th>Referring organizer</th><th>Referred organizer</th><th>Event</th><th>Approved tickets</th><th>Reward</th><th>Status</th><th>Admin actions</th></tr></thead>
+        <tbody id="referralAdminTable"></tbody>
+      </table>
+    </div>
+  </div>
+
   <div id="bookingPanel" class="panel hidden">
     <h2>Booking Management</h2><p class="small">All movie and event bookings received by ShowMitra.</p>
     <div class="actions"><button class="secondary" onclick="loadBookingManagement()">Refresh Bookings</button><button class="secondary" onclick="exportBookingManagement()">Export CSV</button><button class="secondary" onclick="closePanels()">Close</button></div>
@@ -474,7 +507,7 @@ async function logout(){
 function comingSoon(){alert("This feature will be developed next.");}
 
 function closePanels(){
-  ["theatrePanel","formPanel","ownerPanel","moviePanel","eventPanel","showtimePanel","bookingPanel"].forEach(id=>{
+  ["theatrePanel","formPanel","ownerPanel","moviePanel","eventPanel","showtimePanel","bookingPanel","referralRewardsPanel"].forEach(id=>{
     document.getElementById(id).classList.add("hidden");
   });
   const home=document.getElementById("dashboardHome");
@@ -1704,6 +1737,95 @@ async function toggleShowtimeStatus(showtime){
   await loadShowtimes();
 }
 
+
+let referralAdminRows=[];
+function openReferralRewards(){
+  enterAdminSection("referralRewardsPanel");
+  loadReferralRewards();
+}
+async function loadReferralRewards(){
+  const message=document.getElementById("referralAdminMessage");
+  const tbody=document.getElementById("referralAdminTable");
+  message.textContent="Loading organizer referral progress...";
+  tbody.innerHTML="";
+  try{
+    const {data,error}=await db.rpc("admin_list_organizer_referral_rewards");
+    if(error)throw error;
+    referralAdminRows=Array.isArray(data)?data:[];
+    message.textContent="Loaded "+referralAdminRows.length+" referred organizer event record(s).";
+    renderReferralRewards();
+  }catch(error){
+    message.textContent="Could not load referral data: "+error.message;
+  }
+}
+function renderReferralRewards(){
+  const tbody=document.getElementById("referralAdminTable");
+  if(!tbody)return;
+  tbody.innerHTML="";
+  const q=(document.getElementById("referralAdminSearch").value||"").toLowerCase().trim();
+  const status=document.getElementById("referralAdminFilter").value;
+  const rows=referralAdminRows.filter(r=>
+    (!status||r.status===status)&&
+    (!q||[r.referral_code,r.referrer_name,r.referrer_email,r.referred_name,r.referred_email,r.event_title,r.status].filter(Boolean).join(" ").toLowerCase().includes(q))
+  );
+  if(!rows.length){
+    const tr=document.createElement("tr"),td=document.createElement("td");
+    td.colSpan=8;td.textContent="No referral records match this filter.";
+    tr.appendChild(td);tbody.appendChild(tr);return;
+  }
+  rows.forEach(r=>{
+    const tr=document.createElement("tr");
+    const values=[
+      r.referral_code||"—",
+      (r.referrer_name||"Organizer")+(r.referrer_email?" / "+r.referrer_email:""),
+      (r.referred_name||"Organizer")+(r.referred_email?" / "+r.referred_email:""),
+      r.event_title||"No event submitted yet",
+      r.event_id?String(r.ticket_count||0)+" / 500":"—",
+      r.event_id?"₹"+Number(r.reward_amount||5000).toLocaleString("en-IN"):"—",
+      r.status==="in_progress"?"In progress":String(r.status||"—").replaceAll("_"," ")
+    ];
+    values.forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.appendChild(td);});
+    const actions=document.createElement("td");
+    if(r.status==="pending_review"&&r.reward_id){
+      const approve=document.createElement("button");approve.className="approve";approve.textContent="Approve";
+      approve.onclick=()=>updateReferralReward(r,"approved");
+      const cancel=document.createElement("button");cancel.className="reject";cancel.textContent="Cancel";
+      cancel.onclick=()=>updateReferralReward(r,"cancelled");
+      actions.append(approve,cancel);
+    }else if(r.status==="approved"&&r.reward_id){
+      const paid=document.createElement("button");paid.className="approve";paid.textContent="Mark Paid";
+      paid.onclick=()=>updateReferralReward(r,"paid");
+      const cancel=document.createElement("button");cancel.className="reject";cancel.textContent="Cancel";
+      cancel.onclick=()=>updateReferralReward(r,"cancelled");
+      actions.append(paid,cancel);
+    }else{
+      actions.textContent=r.status==="paid"?"Payment completed":r.status==="cancelled"?"Reward cancelled":r.event_id?"Awaiting 500 approved tickets":"Awaiting event";
+    }
+    tr.appendChild(actions);tbody.appendChild(tr);
+  });
+}
+async function updateReferralReward(row,nextStatus){
+  const labels={approved:"approve this ₹5,000 reward",paid:"mark this reward as paid",cancelled:"cancel this reward"};
+  if(!confirm("Are you sure you want to "+labels[nextStatus]+" for "+(row.referred_name||"this organizer")+" — "+(row.event_title||"this event")+"?"))return;
+  let note="";
+  if(nextStatus==="cancelled"){
+    note=prompt("Optional admin note explaining the cancellation:")||"";
+  }else if(nextStatus==="paid"){
+    note=prompt("Optional payment reference / UTR note:")||"";
+  }
+  const message=document.getElementById("referralAdminMessage");
+  message.textContent="Updating reward...";
+  try{
+    const {error}=await db.rpc("admin_update_organizer_referral_reward",{
+      p_reward_id:row.reward_id,p_status:nextStatus,p_admin_note:note
+    });
+    if(error)throw error;
+    message.textContent="Reward status updated to "+nextStatus.replaceAll("_"," ")+".";
+    await loadReferralRewards();
+  }catch(error){
+    message.textContent="Could not update reward: "+error.message;
+  }
+}
 
 let bookingManagementRows=[];
 function openBookingManagement(){enterAdminSection("bookingPanel");loadBookingManagement();}
