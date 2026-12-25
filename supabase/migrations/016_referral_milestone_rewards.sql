@@ -18,6 +18,28 @@ alter table public.organizer_referral_withdrawals
   alter column amount drop default;
 -- Keep historical withdrawal amounts intact. New requests use the exact approved reward amount.
 
+-- Freeze each referred event's ticket count at rollout so old sales cannot earn
+-- the new schedule retroactively or duplicate a legacy ₹5,000 reward.
+create table if not exists public.organizer_referral_reward_baselines(
+  referral_id uuid not null references public.organizer_referrals(id) on delete cascade,
+  event_id uuid not null references public.events(id) on delete cascade,
+  baseline_ticket_count integer not null default 0,
+  created_at timestamptz not null default now(),
+  primary key(referral_id,event_id)
+);
+insert into public.organizer_referral_reward_baselines(referral_id,event_id,baseline_ticket_count)
+select r.id,e.id,coalesce(t.cnt,0)
+from public.organizer_referrals r
+join public.events e on e.organizer_user_id=r.referred_user_id
+left join lateral(select sum(b.ticket_quantity)::integer cnt from public.event_bookings b
+  where b.event_id=e.id and b.payment_status='approved') t on true
+on conflict(referral_id,event_id) do nothing;
+-- Old, not-yet-approved ₹5,000 rewards are superseded by the new schedule.
+update public.organizer_referral_rewards
+set status='cancelled',reviewed_at=now(),
+    admin_note='Superseded by the milestone reward schedule introduced in migration 016.'
+where milestone_key='legacy_500' and status='pending_review';
+
 create or replace function public.evaluate_organizer_referral_event()
 returns trigger language plpgsql security definer set search_path=public as $$
 declare
@@ -28,6 +50,7 @@ declare
   v_threshold integer;
   v_amount numeric(10,2);
   v_previous_overflow integer;
+  v_baseline integer:=0;
 begin
   v_event:=coalesce(new.event_id,old.event_id);
   select organizer_user_id into v_owner from public.events where id=v_event;
@@ -36,6 +59,12 @@ begin
   if not found then return null; end if;
   select coalesce(sum(ticket_quantity),0)::integer into v_count
     from public.event_bookings where event_id=v_event and payment_status='approved';
+  insert into public.organizer_referral_reward_baselines(referral_id,event_id,baseline_ticket_count)
+    values(v_ref.id,v_event,0) on conflict(referral_id,event_id) do nothing;
+  select baseline_ticket_count into v_baseline
+    from public.organizer_referral_reward_baselines
+    where referral_id=v_ref.id and event_id=v_event;
+  if v_count<=v_baseline then return null; end if;
 
   -- Each threshold creates its own incremental reward record.
   for v_threshold,v_amount in
@@ -44,7 +73,7 @@ begin
       (500,1600.00::numeric),(1000,800.00::numeric)
     ) as milestones(ticket_threshold,reward_increment)
   loop
-    if v_count>=v_threshold then
+    if v_count>=v_threshold and v_baseline<v_threshold then
       insert into public.organizer_referral_rewards
         (referral_id,event_id,qualifying_ticket_count,milestone_key,reward_amount,status)
       values(v_ref.id,v_event,v_threshold,'milestone_'||v_threshold,v_amount,'pending_review')
@@ -54,7 +83,7 @@ begin
 
   -- Above 1,000 tickets, create a separate ₹9-per-additional-ticket batch.
   if v_count>1000 then
-    select coalesce(max(qualifying_ticket_count),1000) into v_previous_overflow
+    select greatest(coalesce(max(qualifying_ticket_count),1000),v_baseline,1000) into v_previous_overflow
       from public.organizer_referral_rewards
       where referral_id=v_ref.id and event_id=v_event and milestone_key='over_1000';
     if v_count>v_previous_overflow then
