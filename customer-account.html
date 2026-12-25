@@ -69,6 +69,15 @@ input{width:100%;padding:13px;margin:8px 0 14px;border-radius:8px;border:1px sol
 <div class="actions"><button class="button" type="button" id="copyMyReferralLink">Copy referral link</button><button class="button secondary" type="button" id="copyMyReferralCode">Copy referral code</button></div>
 <p id="referralAccountMessage" class="muted" aria-live="polite">Loading your referral details…</p>
 <a class="button secondary" href="refer-and-earn.html">View reward rules</a>
+<h3 style="margin-top:26px">My Referred Events</h3>
+<p class="muted">Track each organizer and event separately. Ticket counts include approved payments only. Estimated rewards are calculated using the current ShowMitra milestone schedule and are not withdrawable until approved by ShowMitra Admin.</p>
+<div id="referredEventsSummary" class="muted" aria-live="polite">Loading referred event progress…</div>
+<div style="overflow-x:auto">
+<table style="width:100%;border-collapse:collapse;min-width:620px">
+<thead><tr><th style="text-align:left;padding:10px;border-bottom:1px solid #343a49">Organizer / Event</th><th style="text-align:left;padding:10px;border-bottom:1px solid #343a49">Approved tickets</th><th style="text-align:left;padding:10px;border-bottom:1px solid #343a49">Estimated reward</th><th style="text-align:left;padding:10px;border-bottom:1px solid #343a49">Reward status</th></tr></thead>
+<tbody id="referredEventsRows"><tr><td colspan="4" class="muted" style="padding:10px">Loading…</td></tr></tbody>
+</table>
+</div>
 </section>
 <h2>My Bookings</h2>
 <p class="muted">All your movie and event tickets in one place.</p>
@@ -201,15 +210,54 @@ function sortAllBookings(){
  const list=$("allBookingList");
  [...list.children].sort((a,b)=>new Date(b.dataset.createdAt||0)-new Date(a.dataset.createdAt||0)).forEach(card=>list.appendChild(card));
 }
+function estimatedReferralReward(ticketCount){
+ const n=Math.max(0,Number(ticketCount)||0);
+ if(n<50)return 0;
+ if(n<100)return 400;
+ if(n<200)return 800;
+ if(n<500)return 1600;
+ if(n<1000)return 3200;
+ return 4000+(n-1000)*9;
+}
+function addReferralCell(row,value){
+ const td=document.createElement("td");td.textContent=value;td.style.cssText="padding:10px;border-bottom:1px solid #343a49;vertical-align:top";row.appendChild(td);
+}
 async function loadCustomerReferralDetails(){
  const codeEl=$("myReferralCode"),linkEl=$("myReferralLink"),messageEl=$("referralAccountMessage");
+ const rowsEl=$("referredEventsRows"),summaryEl=$("referredEventsSummary");
  const {data,error}=await db.rpc("get_my_organizer_referral_dashboard");
- if(error){codeEl.textContent="Unavailable";linkEl.value="";messageEl.textContent="Referral details could not be loaded: "+error.message;return;}
+ if(error){
+  codeEl.textContent="Unavailable";linkEl.value="";
+  messageEl.textContent="Referral details could not be loaded: "+error.message;
+  rowsEl.innerHTML='<tr><td colspan="4" class="muted" style="padding:10px">Referral progress is temporarily unavailable.</td></tr>';
+  summaryEl.textContent="";return;
+ }
  const code=data?.referral_code||"";
  if(!code){codeEl.textContent="Unavailable";linkEl.value="";messageEl.textContent="Your referral code is not available yet. Please refresh this page.";return;}
  codeEl.textContent=code;
  linkEl.value=window.location.origin+"/organizer-dashboard.html?ref="+encodeURIComponent(code);
  messageEl.textContent="Share this link with an event organizer. Their event progress and your rewards are tracked separately for each event.";
+ const progress=Array.isArray(data?.progress)?data.progress:[];
+ rowsEl.replaceChildren();
+ if(!progress.length){
+  const tr=document.createElement("tr");const td=document.createElement("td");td.colSpan=4;td.className="muted";td.style.padding="10px";td.textContent="No referred events yet. When an organizer registers through your link and uploads an event, it will appear here.";tr.appendChild(td);rowsEl.appendChild(tr);
+  summaryEl.textContent="0 referred events · 0 approved tickets · ₹0 estimated reward";
+  return;
+ }
+ let totalTickets=0,totalEstimate=0;
+ progress.forEach(item=>{
+  const tickets=Number(item.ticket_count||0);
+  const estimate=estimatedReferralReward(tickets);
+  totalTickets+=tickets;totalEstimate+=estimate;
+  const tr=document.createElement("tr");
+  addReferralCell(tr,(item.organizer_name||"Organizer")+"\n"+(item.event_title||"Event"));
+  addReferralCell(tr,tickets.toLocaleString("en-IN"));
+  addReferralCell(tr,"₹"+estimate.toLocaleString("en-IN"));
+  const status=item.reward_status==="paid"?"Some rewards paid":item.reward_status==="approved"?"Reward approved":item.reward_status==="pending_review"?"Pending admin review":"In progress";
+  addReferralCell(tr,status);
+  rowsEl.appendChild(tr);
+ });
+ summaryEl.textContent=progress.length+" referred event(s) · "+totalTickets.toLocaleString("en-IN")+" approved ticket(s) · ₹"+totalEstimate.toLocaleString("en-IN")+" estimated reward";
 }
 $("copyMyReferralLink").addEventListener("click",async()=>{
  const value=$("myReferralLink").value;if(!value)return;
@@ -223,10 +271,10 @@ $("copyMyReferralCode").addEventListener("click",async()=>{
 });
 
 async function init(){
- await loadCustomerReferralDetails();
  const {data:{user},error:authError}=await db.auth.getUser();
  if(authError||!user){location.href="login.html?next=customer-account.html";return}
  currentUser=user;
+ await loadCustomerReferralDetails();
  $("email").textContent=user.email||"—";
  const {data:profile,error:profileError}=await db.from("profiles").select("full_name,phone_number,gender,created_at").eq("id",user.id).maybeSingle();
  $("name").textContent=profile?.full_name||user.user_metadata?.full_name||user.user_metadata?.name||"—";
