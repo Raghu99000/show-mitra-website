@@ -904,7 +904,8 @@ async function approveEventRequest(r){
     organizer_user_id:r.organizer_user_id||null,
     city:r.city,venue_name:r.venue_name,address:r.address||null,
     starts_at:r.starts_at,ends_at:r.ends_at||null,price_from:Number(r.price_from||0),
-    poster_url:r.poster_url||null,booking_url:r.booking_url||null,status:"published"
+    poster_url:r.poster_url||null,booking_url:r.booking_url||null,
+    payment_options:Array.isArray(r.payment_options)?r.payment_options:[],status:"published"
   };
   const {data:existing}=await db.from("events").select("id").eq("title",r.title).eq("starts_at",r.starts_at).limit(1);
   let publishError=null;
