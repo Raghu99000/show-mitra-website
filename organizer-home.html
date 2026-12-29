@@ -279,7 +279,8 @@ $("eventSubmissionForm").addEventListener("submit",async ev=>{
  if(ends&&(!Number.isFinite(ends.getTime())||ends<=starts)){message.textContent="End date and time must be after the start date and time.";return;}
  const ticketCategories=Array.from(document.querySelectorAll(".submission-ticket-row")).map(row=>({ticket_name:row.querySelector(".submission-ticket-name").value.trim(),price:Number(row.querySelector(".submission-ticket-price").value)}));
  if(!ticketCategories.length||ticketCategories.some(t=>!t.ticket_name||!Number.isFinite(t.price)||t.price<=0)){message.textContent="Add at least one ticket category with a name and price above zero.";return;}
- const paymentResult=collectSubmissionPaymentOptions();if(paymentResult.error){message.textContent=paymentResult.error;return;}\n button.disabled=true;message.textContent="Submitting event for admin review…";
+ const paymentResult=collectSubmissionPaymentOptions();if(paymentResult.error){message.textContent=paymentResult.error;return;}
+ button.disabled=true;message.textContent="Submitting event for admin review…";
  const meta=user.user_metadata||{};
  let posterUrl=null;
  const posterFile=$("submitEventPoster").files?.[0];
