@@ -1015,11 +1015,12 @@ async function editApprovedEventPayments(r){
   approvedPaymentOptions=Array.isArray(matches[0].payment_options)?matches[0].payment_options.map(o=>({...o})):[];
   document.getElementById("approvedPaymentEventTitle").textContent=r.title;
   renderApprovedPaymentOptions();
-  document.getElementById("approvedPaymentModal").classList.remove("hidden");
+  document.getElementById("approvedPaymentEditor").classList.remove("hidden");
+  document.getElementById("approvedPaymentEditor").scrollIntoView({behavior:"smooth",block:"start"});
   message.textContent="";
 }
 function closeApprovedPaymentModal(){
-  document.getElementById("approvedPaymentModal").classList.add("hidden");
+  document.getElementById("approvedPaymentEditor").classList.add("hidden");
   approvedPaymentEventId=null;
 }
 function addApprovedPaymentOption(){
@@ -2050,20 +2051,18 @@ initialize();
 </script>
 <script src="/vercel-analytics.js"></script>
 
-<div id="approvedPaymentModal" class="payment-modal hidden" role="dialog" aria-modal="true" aria-labelledby="approvedPaymentHeading">
-  <div class="payment-modal-content">
-    <div class="payment-modal-top">
-      <div><h2 id="approvedPaymentHeading">Edit Event Payment Links</h2><p id="approvedPaymentEventTitle" class="small"></p></div>
-      <button type="button" class="secondary" onclick="closeApprovedPaymentModal()">Close</button>
-    </div>
-    <p class="small">Add, edit or remove organiser payment options. Changes are saved to the published event.</p>
-    <div id="approvedPaymentOptions"></div>
-    <button type="button" class="secondary" onclick="addApprovedPaymentOption()">+ Add Payment Option</button>
-    <div id="approvedPaymentMessage" class="small" aria-live="polite"></div>
-    <div class="payment-modal-actions">
-      <button type="button" class="secondary" onclick="closeApprovedPaymentModal()">Cancel</button>
-      <button type="button" id="approvedPaymentSaveButton" class="approve" onclick="saveApprovedPaymentOptions()">Save Changes</button>
-    </div>
+<div id="approvedPaymentEditor" class="panel hidden" style="margin:22px 0;background:#15151c;border:1px solid #393944;border-radius:14px;padding:22px">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+    <div><h2 style="margin:0;color:#ff365f">Manage Event Payment Links</h2><p id="approvedPaymentEventTitle" class="small"></p></div>
+    <button type="button" class="secondary" onclick="closeApprovedPaymentModal()">← Back to Event Requests</button>
+  </div>
+  <p class="small">Edit the payment options for this approved event, just like the organizer dashboard. Add or remove packages and save your changes.</p>
+  <div id="approvedPaymentOptions"></div>
+  <button type="button" class="secondary" onclick="addApprovedPaymentOption()" style="max-width:240px">+ Add Payment Option</button>
+  <div id="approvedPaymentMessage" class="small" aria-live="polite"></div>
+  <div class="actions">
+    <button type="button" id="approvedPaymentSaveButton" class="approve" onclick="saveApprovedPaymentOptions()">Save Changes</button>
+    <button type="button" class="secondary" onclick="closeApprovedPaymentModal()">Cancel</button>
   </div>
 </div>
 </body>
