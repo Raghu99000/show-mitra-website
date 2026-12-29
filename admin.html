@@ -870,7 +870,11 @@ async function loadEventRequests(){
     const edit=document.createElement("button");edit.textContent="Edit";edit.className="secondary";edit.onclick=()=>editEventRequest(r);
     const approve=document.createElement("button");approve.textContent="Approve";approve.className="approve";approve.disabled=r.review_status==="approved";approve.onclick=()=>approveEventRequest(r);
     const reject=document.createElement("button");reject.textContent="Reject";reject.className="reject";reject.disabled=r.review_status==="rejected";reject.onclick=()=>rejectEventRequest(r);
-    actions.append(edit,approve,reject);tr.appendChild(actions);tbody.appendChild(tr);
+    actions.append(edit,approve,reject);
+    if(r.review_status==="approved"){
+      const pay=document.createElement("button");pay.textContent="Edit Payment Links";pay.className="secondary";pay.onclick=()=>editApprovedEventPayments(r);actions.appendChild(pay);
+    }
+    tr.appendChild(actions);tbody.appendChild(tr);
   });
 }
 
@@ -953,6 +957,49 @@ async function approveEventRequest(r){
   const {error}=await db.from("event_submissions").update({review_status:"approved"}).eq("id",r.id);
   if(error){document.getElementById("eventRequestMessage").textContent="Event published, but request status update failed: "+error.message;return;}
   document.getElementById("eventRequestMessage").textContent="Approved and published: "+r.title;
+  await loadEventRequests();await loadEvents();
+}
+
+async function editApprovedEventPayments(r){
+  const message=document.getElementById("eventRequestMessage");
+  const {data:matches,error:lookupError}=await db.from("events").select("id,payment_options").eq("title",r.title).eq("starts_at",r.starts_at).limit(1);
+  if(lookupError||!matches?.length){message.textContent="Could not find the published event: "+(lookupError?.message||"No matching event");return;}
+  const event=matches[0];
+  let options=Array.isArray(event.payment_options)?event.payment_options.map(o=>({...o})):[];
+  while(true){
+    const menu=options.map((o,i)=>(i+1)+". "+(o.label||"Package")+" — ₹"+(o.amount||"")+" ("+(o.gateway||"payu")+")").join("\n");
+    const choice=prompt("Manage payment links for "+r.title+"\n\n"+(menu||"No payment links yet.")+"\n\nEnter A to add, number to edit, R+number to remove, or S to save.", "A");
+    if(choice===null)return;
+    const cmd=choice.trim().toUpperCase();
+    if(cmd==="S")break;
+    if(cmd==="A"||/^\d+$/.test(cmd)){
+      const idx=cmd==="A"?-1:Number(cmd)-1;
+      if(idx>=options.length||idx< -1){alert("Invalid option number.");continue;}
+      const current=idx>=0?options[idx]:{gateway:"payu",label:"",amount:"",url:""};
+      const gateway=(prompt("Gateway: enter payu or razorpay",current.gateway||"payu")||"").trim().toLowerCase();
+      if(!["payu","razorpay"].includes(gateway)){alert("Gateway must be payu or razorpay.");continue;}
+      const label=prompt("Package / ticket name",current.label||"");
+      if(label===null)continue;
+      const amountText=prompt("Amount in ₹",String(current.amount||""));
+      if(amountText===null)continue;
+      const url=prompt("Full payment link",current.url||"");
+      if(url===null)continue;
+      const amount=Number(amountText);
+      let parsed;try{parsed=new URL(url);}catch{alert("Enter a valid HTTPS payment link.");continue;}
+      const validPayu=parsed.protocol==="https:"&&(parsed.hostname==="u.payu.in"||parsed.hostname.endsWith(".payu.in"));
+      const validRazor=parsed.protocol==="https:"&&(parsed.hostname==="rzp.io"||parsed.hostname.endsWith(".rzp.io")||parsed.hostname==="razorpay.com"||parsed.hostname.endsWith(".razorpay.com"));
+      if(!label.trim()||!Number.isFinite(amount)||amount<=0||!(gateway==="payu"?validPayu:validRazor)){alert("Check package name, positive amount and matching gateway link.");continue;}
+      const next={gateway,label:label.trim(),amount,url:parsed.href};
+      if(idx>=0)options[idx]=next;else options.push(next);
+    }else if(/^R\s*\d+$/.test(cmd)){
+      const idx=Number(cmd.replace(/\D/g,""))-1;
+      if(idx<0||idx>=options.length){alert("Invalid option number.");continue;}
+      if(confirm("Remove "+(options[idx].label||"this payment option")+"?"))options.splice(idx,1);
+    }else alert("Enter A, a payment option number, R+number, or S.");
+  }
+  const {error}=await db.from("events").update({payment_options:options}).eq("id",event.id);
+  if(error){message.textContent="Could not save payment links: "+error.message;return;}
+  message.textContent="Payment links updated for "+r.title+".";
   await loadEventRequests();await loadEvents();
 }
 
