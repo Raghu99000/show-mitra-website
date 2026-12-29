@@ -26,7 +26,7 @@ async function load(){
  const status=document.getElementById('status');
  try{
   if(!id)throw new Error('This event link is incomplete.');
-  const {data,error}=await db.from('events').select('id,title,description,category,city,venue_name,address,starts_at,ends_at,price_from,poster_url,booking_url,status').eq('id',id).single();
+  const {data,error}=await db.from('events').select('id,title,description,category,city,venue_name,address,starts_at,ends_at,price_from,poster_url,booking_url,payment_options,status').eq('id',id).single();
   if(error)throw error;
   if(!data||data.status!=='published')throw new Error('This event is not currently available.');
   const expiry=eventExpiryMs(data);
@@ -43,9 +43,27 @@ async function load(){
   const poster=document.getElementById('poster');
   if(data.poster_url){const img=document.createElement('img');img.src=data.poster_url;img.alt=data.title+' poster';img.onerror=()=>{poster.innerHTML='<div class="poster-fallback"></div>';poster.firstChild.textContent=data.title};poster.appendChild(img)}
   else{const fallback=document.createElement('div');fallback.className='poster-fallback';fallback.textContent=data.title;poster.appendChild(fallback)}
-  const {data:tickets,error:ticketError}=await db.from('event_ticket_types').select('id,ticket_name,price,payment_url').eq('event_id',id).eq('is_active',true).order('sort_order');
   const ticketRoot=document.getElementById('ticketPackages');
-  if(!ticketError&&tickets&&tickets.length){
+  const payuOptions=Array.isArray(data.payment_options)?data.payment_options:[];
+  if(payuOptions.length){
+    document.getElementById('bookingInfo').textContent='Choose a payment option. You will be redirected to the event organiser’s PayU checkout; payment is made directly to the organiser.';
+    ticketRoot.innerHTML='';
+    payuOptions.forEach(option=>{
+      const label=String(option.label||'Payment option');
+      const amount=Number(option.amount);
+      let safeUrl=null;
+      try{const parsed=new URL(String(option.url||''));if(parsed.protocol==='https:'&&(parsed.hostname==='u.payu.in'||parsed.hostname.endsWith('.payu.in')))safeUrl=parsed.href;}catch{}
+      if(!safeUrl||!Number.isFinite(amount)||amount<=0)return;
+      const card=document.createElement('div');
+      card.style.cssText='background:#10131b;border:1px solid #343a49;border-radius:12px;padding:14px';
+      const name=document.createElement('strong');name.textContent=label;
+      const price=document.createElement('div');price.textContent=money(amount);price.style.cssText='font-size:22px;font-weight:900;color:#ff7895;margin:8px 0';
+      const link=document.createElement('a');link.className='book';link.href=safeUrl;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Pay with PayU';
+      card.append(name,price,link);ticketRoot.appendChild(card);
+    });
+  }else{
+    const {data:tickets,error:ticketError}=await db.from('event_ticket_types').select('id,ticket_name,price,payment_url').eq('event_id',id).eq('is_active',true).order('sort_order');
+    if(!ticketError&&tickets&&tickets.length){
     document.getElementById('bookingInfo').textContent='Choose a fixed ticket package. Payment is made through the organiser’s Razorpay checkout.';
     ticketRoot.innerHTML='';
     tickets.forEach(ticket=>{
@@ -62,9 +80,10 @@ async function load(){
       }
       ticketRoot.appendChild(card);
     });
-  }else{
-    document.getElementById('bookingInfo').textContent=data.booking_url?'Tickets and booking details are provided by the event organiser.':'Ticket packages are not available yet. Please check back soon.';
-    if(data.booking_url){const b=document.getElementById('externalButton');b.href=data.booking_url;b.hidden=false;}
+    }else{
+      document.getElementById('bookingInfo').textContent=data.booking_url?'Tickets and booking details are provided by the event organiser.':'Ticket packages are not available yet. Please check back soon.';
+      if(data.booking_url){const b=document.getElementById('externalButton');b.href=data.booking_url;b.hidden=false;}
+    }
   }
   status.hidden=true;document.getElementById('eventPage').hidden=false;
  }catch(err){status.textContent=err.message+' Browse other events on ShowMitra.'}
