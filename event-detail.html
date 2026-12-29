@@ -44,21 +44,27 @@ async function load(){
   if(data.poster_url){const img=document.createElement('img');img.src=data.poster_url;img.alt=data.title+' poster';img.onerror=()=>{poster.innerHTML='<div class="poster-fallback"></div>';poster.firstChild.textContent=data.title};poster.appendChild(img)}
   else{const fallback=document.createElement('div');fallback.className='poster-fallback';fallback.textContent=data.title;poster.appendChild(fallback)}
   const ticketRoot=document.getElementById('ticketPackages');
-  const payuOptions=Array.isArray(data.payment_options)?data.payment_options:[];
-  if(payuOptions.length){
-    document.getElementById('bookingInfo').textContent='Choose a payment option. You will be redirected to the event organiser’s PayU checkout; payment is made directly to the organiser.';
+  const paymentOptions=Array.isArray(data.payment_options)?data.payment_options:[];
+  if(paymentOptions.length){
+    document.getElementById('bookingInfo').textContent='Choose a ticket package and payment gateway. Payment goes directly to the event organiser.';
     ticketRoot.innerHTML='';
-    payuOptions.forEach(option=>{
-      const label=String(option.label||'Payment option');
+    paymentOptions.forEach(option=>{
+      const gateway=String(option.gateway||'payu').toLowerCase();
       const amount=Number(option.amount);
       let safeUrl=null;
-      try{const parsed=new URL(String(option.url||''));if(parsed.protocol==='https:'&&(parsed.hostname==='u.payu.in'||parsed.hostname.endsWith('.payu.in')))safeUrl=parsed.href;}catch{}
+      try{
+        const parsed=new URL(String(option.url||''));
+        const validPayu=parsed.protocol==='https:'&&(parsed.hostname==='u.payu.in'||parsed.hostname.endsWith('.payu.in'));
+        const validRazorpay=parsed.protocol==='https:'&&(parsed.hostname==='rzp.io'||parsed.hostname.endsWith('.rzp.io')||parsed.hostname==='razorpay.com'||parsed.hostname.endsWith('.razorpay.com'));
+        if(gateway==='payu'&&validPayu)safeUrl=parsed.href;
+        if(gateway==='razorpay'&&validRazorpay)safeUrl=parsed.href;
+      }catch{}
       if(!safeUrl||!Number.isFinite(amount)||amount<=0)return;
       const card=document.createElement('div');
       card.style.cssText='background:#10131b;border:1px solid #343a49;border-radius:12px;padding:14px';
-      const name=document.createElement('strong');name.textContent=label;
+      const name=document.createElement('strong');name.textContent=String(option.label||'Payment option');
       const price=document.createElement('div');price.textContent=money(amount);price.style.cssText='font-size:22px;font-weight:900;color:#ff7895;margin:8px 0';
-      const link=document.createElement('a');link.className='book';link.href=safeUrl;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Pay with PayU';
+      const link=document.createElement('a');link.className='book';link.href=safeUrl;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Pay with '+(gateway==='razorpay'?'Razorpay':'PayU');
       card.append(name,price,link);ticketRoot.appendChild(card);
     });
   }else{
