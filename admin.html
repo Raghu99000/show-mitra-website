@@ -36,6 +36,16 @@ th{color:#ff6684;background:#17243a}
 .actions{margin:15px 0}
 .request-card{border:1px solid #344158;padding:16px;border-radius:10px;margin:14px 0;background:#17243a}
 .movie-poster{width:55px;height:75px;object-fit:cover;border-radius:5px}
+
+.payment-modal{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:18px;overflow-y:auto}
+.payment-modal.hidden{display:none}
+.payment-modal-content{width:min(760px,100%);max-height:92vh;overflow-y:auto;background:#111c2e;border:1px solid #344158;border-radius:16px;padding:24px;box-shadow:0 20px 70px rgba(0,0,0,.55)}
+.payment-modal-top,.payment-option-heading,.payment-modal-actions{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.payment-option-card{background:#17243a;border:1px solid #344158;border-radius:10px;padding:14px;margin:14px 0}
+.payment-option-heading{margin-bottom:8px}
+.payment-option-card label{display:block;color:#cbd5e1;font-size:13px}
+.payment-modal-actions{justify-content:flex-end;margin-top:18px}
+@media(max-width:600px){.payment-modal-content{padding:16px}.payment-modal-top{align-items:flex-start}.payment-modal-actions button{flex:1}}
 </style>
 <style>.sm-brand,.sm-admin-brand{display:inline-flex;align-items:center;gap:10px}.sm-brand img,.sm-admin-brand img{height:44px;width:auto;max-width:200px;object-fit:contain;background:#fff;border-radius:5px;padding:2px}</style><style id="sm-wordmark-style">.sm-wordmark{display:inline-flex;align-items:center;flex:0 0 auto;line-height:0;margin:8px 14px 8px 0}.sm-wordmark img{display:block;width:190px;height:auto;max-height:44px;object-fit:contain}@media(max-width:700px){.sm-wordmark img{width:155px;max-height:38px}}</style><link rel="icon" type="image/svg+xml" href="/assets/showmitra-wordmark.svg"></head>
 <body>
@@ -960,47 +970,85 @@ async function approveEventRequest(r){
   await loadEventRequests();await loadEvents();
 }
 
+let approvedPaymentEventId=null;
+let approvedPaymentOptions=[];
+function renderApprovedPaymentOptions(){
+  const list=document.getElementById("approvedPaymentOptions");
+  list.innerHTML="";
+  if(!approvedPaymentOptions.length){
+    const empty=document.createElement("p");empty.className="small";empty.textContent="No payment options added yet.";list.appendChild(empty);
+  }
+  approvedPaymentOptions.forEach((option,index)=>{
+    const card=document.createElement("div");card.className="payment-option-card";
+    const heading=document.createElement("div");heading.className="payment-option-heading";
+    const title=document.createElement("strong");title.textContent="Payment Option "+(index+1);
+    const remove=document.createElement("button");remove.type="button";remove.className="reject";remove.textContent="Remove";
+    remove.onclick=()=>{approvedPaymentOptions.splice(index,1);renderApprovedPaymentOptions();};
+    heading.append(title,remove);card.appendChild(heading);
+    const grid=document.createElement("div");grid.className="form-grid";
+    const fields=[
+      ["Gateway","gateway",option.gateway||"payu","select"],
+      ["Package / Ticket Name","label",option.label||"","text"],
+      ["Amount (₹)","amount",String(option.amount??""),"number"],
+      ["Payment Link","url",option.url||"","url"]
+    ];
+    fields.forEach(([label,key,value,type])=>{
+      const wrap=document.createElement("label");wrap.textContent=label;
+      const input=type==="select"?document.createElement("select"):document.createElement("input");
+      if(type==="select"){
+        [["payu","PayU"],["razorpay","Razorpay"]].forEach(([v,t])=>{const opt=document.createElement("option");opt.value=v;opt.textContent=t;input.appendChild(opt);});
+        input.value=value;
+      }else{input.type=type;input.value=value;if(type==="number"){input.min="0.01";input.step="0.01";}}
+      input.addEventListener("input",()=>{option[key]=input.value;});
+      input.addEventListener("change",()=>{option[key]=input.value;});
+      wrap.appendChild(input);grid.appendChild(wrap);
+    });
+    card.appendChild(grid);list.appendChild(card);
+  });
+}
 async function editApprovedEventPayments(r){
   const message=document.getElementById("eventRequestMessage");
+  message.textContent="Loading payment links...";
   const {data:matches,error:lookupError}=await db.from("events").select("id,payment_options").eq("title",r.title).eq("starts_at",r.starts_at).limit(1);
   if(lookupError||!matches?.length){message.textContent="Could not find the published event: "+(lookupError?.message||"No matching event");return;}
-  const event=matches[0];
-  let options=Array.isArray(event.payment_options)?event.payment_options.map(o=>({...o})):[];
-  while(true){
-    const menu=options.map((o,i)=>(i+1)+". "+(o.label||"Package")+" — ₹"+(o.amount||"")+" ("+(o.gateway||"payu")+")").join("\n");
-    const choice=prompt("Manage payment links for "+r.title+"\n\n"+(menu||"No payment links yet.")+"\n\nEnter A to add, number to edit, R+number to remove, or S to save.", "A");
-    if(choice===null)return;
-    const cmd=choice.trim().toUpperCase();
-    if(cmd==="S")break;
-    if(cmd==="A"||/^\d+$/.test(cmd)){
-      const idx=cmd==="A"?-1:Number(cmd)-1;
-      if(idx>=options.length||idx< -1){alert("Invalid option number.");continue;}
-      const current=idx>=0?options[idx]:{gateway:"payu",label:"",amount:"",url:""};
-      const gateway=(prompt("Gateway: enter payu or razorpay",current.gateway||"payu")||"").trim().toLowerCase();
-      if(!["payu","razorpay"].includes(gateway)){alert("Gateway must be payu or razorpay.");continue;}
-      const label=prompt("Package / ticket name",current.label||"");
-      if(label===null)continue;
-      const amountText=prompt("Amount in ₹",String(current.amount||""));
-      if(amountText===null)continue;
-      const url=prompt("Full payment link",current.url||"");
-      if(url===null)continue;
-      const amount=Number(amountText);
-      let parsed;try{parsed=new URL(url);}catch{alert("Enter a valid HTTPS payment link.");continue;}
-      const validPayu=parsed.protocol==="https:"&&(parsed.hostname==="u.payu.in"||parsed.hostname.endsWith(".payu.in"));
-      const validRazor=parsed.protocol==="https:"&&(parsed.hostname==="rzp.io"||parsed.hostname.endsWith(".rzp.io")||parsed.hostname==="razorpay.com"||parsed.hostname.endsWith(".razorpay.com"));
-      if(!label.trim()||!Number.isFinite(amount)||amount<=0||!(gateway==="payu"?validPayu:validRazor)){alert("Check package name, positive amount and matching gateway link.");continue;}
-      const next={gateway,label:label.trim(),amount,url:parsed.href};
-      if(idx>=0)options[idx]=next;else options.push(next);
-    }else if(/^R\s*\d+$/.test(cmd)){
-      const idx=Number(cmd.replace(/\D/g,""))-1;
-      if(idx<0||idx>=options.length){alert("Invalid option number.");continue;}
-      if(confirm("Remove "+(options[idx].label||"this payment option")+"?"))options.splice(idx,1);
-    }else alert("Enter A, a payment option number, R+number, or S.");
+  approvedPaymentEventId=matches[0].id;
+  approvedPaymentOptions=Array.isArray(matches[0].payment_options)?matches[0].payment_options.map(o=>({...o})):[];
+  document.getElementById("approvedPaymentEventTitle").textContent=r.title;
+  renderApprovedPaymentOptions();
+  document.getElementById("approvedPaymentModal").classList.remove("hidden");
+  message.textContent="";
+}
+function closeApprovedPaymentModal(){
+  document.getElementById("approvedPaymentModal").classList.add("hidden");
+  approvedPaymentEventId=null;
+}
+function addApprovedPaymentOption(){
+  approvedPaymentOptions.push({gateway:"payu",label:"",amount:"",url:""});
+  renderApprovedPaymentOptions();
+}
+async function saveApprovedPaymentOptions(){
+  const message=document.getElementById("approvedPaymentMessage");
+  for(const option of approvedPaymentOptions){
+    let parsed;
+    try{parsed=new URL(String(option.url||""));}catch{message.textContent="Enter a valid payment link for every option.";return;}
+    const gateway=String(option.gateway||"").toLowerCase();
+    const validPayu=parsed.protocol==="https:"&&(parsed.hostname==="u.payu.in"||parsed.hostname.endsWith(".payu.in"));
+    const validRazor=parsed.protocol==="https:"&&(parsed.hostname==="rzp.io"||parsed.hostname.endsWith(".rzp.io")||parsed.hostname==="razorpay.com"||parsed.hostname.endsWith(".razorpay.com"));
+    if(!String(option.label||"").trim()||!Number.isFinite(Number(option.amount))||Number(option.amount)<=0||!(gateway==="payu"?validPayu:gateway==="razorpay"?validRazor:false)){
+      message.textContent="Check each option: package name, positive amount, gateway and matching HTTPS payment link.";return;
+    }
+    option.label=String(option.label).trim();option.amount=Number(option.amount);option.url=parsed.href;
   }
-  const {error}=await db.from("events").update({payment_options:options}).eq("id",event.id);
-  if(error){message.textContent="Could not save payment links: "+error.message;return;}
-  message.textContent="Payment links updated for "+r.title+".";
-  await loadEventRequests();await loadEvents();
+  const button=document.getElementById("approvedPaymentSaveButton");button.disabled=true;message.textContent="Saving changes...";
+  try{
+    const {error}=await db.from("events").update({payment_options:approvedPaymentOptions}).eq("id",approvedPaymentEventId);
+    if(error)throw error;
+    message.textContent="Payment links updated successfully.";
+    document.getElementById("eventRequestMessage").textContent="Payment links updated for "+document.getElementById("approvedPaymentEventTitle").textContent+".";
+    await loadEventRequests();await loadEvents();
+    closeApprovedPaymentModal();
+  }catch(error){message.textContent="Could not save payment links: "+error.message;}
+  finally{button.disabled=false;}
 }
 
 async function rejectEventRequest(r){
@@ -2001,5 +2049,22 @@ async function initialize(){
 initialize();
 </script>
 <script src="/vercel-analytics.js"></script>
+
+<div id="approvedPaymentModal" class="payment-modal hidden" role="dialog" aria-modal="true" aria-labelledby="approvedPaymentHeading">
+  <div class="payment-modal-content">
+    <div class="payment-modal-top">
+      <div><h2 id="approvedPaymentHeading">Edit Event Payment Links</h2><p id="approvedPaymentEventTitle" class="small"></p></div>
+      <button type="button" class="secondary" onclick="closeApprovedPaymentModal()">Close</button>
+    </div>
+    <p class="small">Add, edit or remove organiser payment options. Changes are saved to the published event.</p>
+    <div id="approvedPaymentOptions"></div>
+    <button type="button" class="secondary" onclick="addApprovedPaymentOption()">+ Add Payment Option</button>
+    <div id="approvedPaymentMessage" class="small" aria-live="polite"></div>
+    <div class="payment-modal-actions">
+      <button type="button" class="secondary" onclick="closeApprovedPaymentModal()">Cancel</button>
+      <button type="button" id="approvedPaymentSaveButton" class="approve" onclick="saveApprovedPaymentOptions()">Save Changes</button>
+    </div>
+  </div>
+</div>
 </body>
 </html>
