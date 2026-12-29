@@ -53,11 +53,11 @@
 <div><label for="submitEventBooking">Official booking URL (optional)</label><input id="submitEventBooking" type="url" placeholder="https://..."></div>
 </div>
 <div class="card" style="background:#101017;border-color:#393944;margin:14px 0">
-<h3>PayU Payment Links (optional)</h3>
-<p class="muted">Add the payment options customers should see after your event is approved. Paste the PayU payment link for each option. Payments go directly to your PayU account.</p>
+<h3>Payment Options (Razorpay / PayU)</h3>
+<p class="muted">Add one or both gateways. For each ticket package, select the gateway and paste the organiser's payment link. Payments go directly to the organiser's gateway account.</p>
 <div id="payuOptions"></div>
 <button type="button" id="addPayuOption" class="secondary">+ Add payment option</button>
-<p class="muted">Example: Advance – 1 person · ₹499 · https://u.payu.in/...</p>
+<p class="muted">You can add PayU links (https://u.payu.in/...) and Razorpay links (https://rzp.io/... or https://razorpay.com/...).</p>
 </div>
 <label for="submitEventAddress">Full venue address</label><textarea id="submitEventAddress" placeholder="Street, area, city, PIN code"></textarea>
 <label for="submitEventDescription">Full event description *</label><textarea id="submitEventDescription" required placeholder="Describe the event, performers, programme, age restrictions, entry rules and other important details"></textarea>
@@ -210,36 +210,45 @@ async function loadMyEventSubmissions(){
   root.appendChild(card);
  });
 }
-function addPayuOptionRow(label="",amount="",url=""){
+function addPayuOptionRow(label="",amount="",url="",gateway="payu"){
  const root=$("payuOptions"),row=document.createElement("div");
  row.className="row";row.style.cssText="border-top:1px solid #30303a;padding-top:10px;margin-top:10px";
+ const gatewayWrap=document.createElement("div"),gatewayLabel=document.createElement("label"),gatewaySelect=document.createElement("select");
+ gatewayLabel.textContent="Payment gateway";
+ gatewaySelect.innerHTML='<option value="payu">PayU</option><option value="razorpay">Razorpay</option>';
+ gatewaySelect.value=gateway;gatewaySelect.dataset.field="gateway";gatewayWrap.append(gatewayLabel,gatewaySelect);row.append(gatewayWrap);
  const makeField=(caption,placeholder,type,value)=>{
   const wrap=document.createElement("div"),lab=document.createElement("label"),input=document.createElement("input");
   lab.textContent=caption;input.type=type;input.placeholder=placeholder;input.value=value;
   if(type==="number"){input.min="1";input.step="0.01";}
   if(type==="url")input.inputMode="url";
-  input.className="payu-option-field";wrap.append(lab,input);row.append(wrap);return input;
+  wrap.append(lab,input);row.append(wrap);return input;
  };
- const name=makeField("Payment option name","Advance – 1 person","text",label);
+ const name=makeField("Ticket / payment option name","Advance – 1 person","text",label);
  const price=makeField("Amount (₹)","499","number",amount);
- const link=makeField("PayU payment link","https://u.payu.in/...","url",url);
+ const link=makeField("Payment link","Paste organiser payment link","url",url);
+ link.dataset.field="url";name.dataset.field="label";price.dataset.field="amount";
+ const updatePlaceholder=()=>{link.placeholder=gatewaySelect.value==="payu"?"https://u.payu.in/...":"https://rzp.io/...";};
+ gatewaySelect.addEventListener("change",updatePlaceholder);updatePlaceholder();
  const remove=document.createElement("button");remove.type="button";remove.className="secondary";remove.textContent="Remove option";remove.style.gridColumn="1 / -1";remove.onclick=()=>row.remove();row.append(remove);
- name.dataset.field="label";price.dataset.field="amount";link.dataset.field="url";
  root.append(row);
 }
 function collectPayuOptions(){
  const options=[];
  for(const row of $("payuOptions").children){
+  const gateway=row.querySelector('[data-field="gateway"]').value;
   const label=row.querySelector('[data-field="label"]').value.trim();
   const rawAmount=row.querySelector('[data-field="amount"]').value.trim();
   const url=row.querySelector('[data-field="url"]').value.trim();
   if(!label&&!rawAmount&&!url)continue;
-  if(!label||!rawAmount||!url)return {error:"Complete the name, amount and PayU link for each payment option, or remove the empty row."};
+  if(!label||!rawAmount||!url)return {error:"Complete the gateway, package name, amount and payment link for each option, or remove the empty row."};
   const amount=Number(rawAmount);
-  if(!Number.isFinite(amount)||amount<=0)return {error:"Each PayU payment option must have an amount greater than ₹0."};
-  let parsed;try{parsed=new URL(url)}catch{return {error:"Enter a valid PayU payment link."};}
-  if(parsed.protocol!=="https:"||!(parsed.hostname==="u.payu.in"||parsed.hostname.endsWith(".payu.in")))return {error:"For this launch, payment links must be secure PayU links from u.payu.in or a PayU subdomain."};
-  options.push({label,amount,url});
+  if(!Number.isFinite(amount)||amount<=0)return {error:"Each payment option must have an amount greater than ₹0."};
+  let parsed;try{parsed=new URL(url)}catch{return {error:"Enter a valid payment link."};}
+  const validPayu=parsed.protocol==="https:"&&(parsed.hostname==="u.payu.in"||parsed.hostname.endsWith(".payu.in"));
+  const validRazorpay=parsed.protocol==="https:"&&(parsed.hostname==="rzp.io"||parsed.hostname.endsWith(".rzp.io")||parsed.hostname==="razorpay.com"||parsed.hostname.endsWith(".razorpay.com"));
+  if(!(gateway==="payu"?validPayu:validRazorpay))return {error:gateway==="payu"?"Enter a secure PayU link from u.payu.in or a PayU subdomain.":"Enter a secure Razorpay link from rzp.io or razorpay.com."};
+  options.push({gateway,label,amount,url:parsed.href});
  }
  return {options};
 }
@@ -292,7 +301,7 @@ $("eventSubmissionForm").addEventListener("submit",async ev=>{
  const {error}=await db.from("event_submissions").insert(row);
  button.disabled=false;
  if(error){message.textContent="Could not submit event: "+error.message;return;}
- $("eventSubmissionForm").reset();$("submitEventPrice").value="0";$("submitPosterPreview").innerHTML="";
+ $("eventSubmissionForm").reset();$("submitEventPrice").value="0";$("submitPosterPreview").innerHTML="";$("payuOptions").innerHTML="";addPayuOptionRow();
  message.textContent="Event submitted. It is pending admin approval and will appear on ShowMitra after approval.";
  await loadMyEventSubmissions();
 });
