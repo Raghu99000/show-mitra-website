@@ -49,6 +49,7 @@
 <div><label for="submitEventStarts">Start date & time *</label><input id="submitEventStarts" type="datetime-local" required></div>
 <div><label for="submitEventEnds">End date & time</label><input id="submitEventEnds" type="datetime-local"></div>
 <div style="grid-column:1/-1"><label>Ticket categories & prices (₹) *</label><p class="muted">Add each ticket type and its price. Example: General, VIP, Platinum.</p><div id="submissionTicketCategories"></div><button id="addSubmissionTicket" class="secondary" type="button" style="max-width:220px">+ Add Ticket Category</button></div>
+<div style="grid-column:1/-1;border:1px solid #393944;border-radius:10px;padding:14px;margin:10px 0"><h3 style="margin:4px 0 8px">Payment Options (PayU / Razorpay)</h3><p class="muted">Add the payment links for this event. You can add multiple packages, including both gateways.</p><div id="submissionPaymentOptions"></div><button id="addSubmissionPaymentOption" class="secondary" type="button" style="max-width:240px">+ Add Payment Option</button></div>
 <div><label for="submitEventPoster">Event poster (from your device)</label><input id="submitEventPoster" type="file" accept="image/*"><p class="muted">Choose an image from your computer, phone gallery or photos. JPG, PNG or WebP; maximum 5 MB.</p><img id="posterPreview" class="hidden" alt="Selected event poster preview" style="width:100%;max-width:220px;max-height:260px;object-fit:contain;border-radius:8px;margin-top:8px"></div>
 <div><label for="submitEventBooking">Official booking URL (optional)</label><input id="submitEventBooking" type="url" placeholder="https://..."></div>
 </div>
@@ -242,6 +243,15 @@ async function loadMyEventSubmissions(){
   root.appendChild(card);
  });
 }
+function addSubmissionPaymentOptionRow(gateway="payu",label="",amount="",url=""){
+ const root=$("submissionPaymentOptions"),row=document.createElement("div");row.className="submission-payment-row";row.style.cssText="display:grid;grid-template-columns:1fr 1fr 1fr 2fr auto;gap:8px;align-items:end;margin:10px 0;padding:10px;border:1px solid #393944;border-radius:8px";
+ const make=(caption,type,value,placeholder)=>{const wrap=document.createElement("div"),lab=document.createElement("label"),input=document.createElement("input");lab.textContent=caption;input.type=type;input.value=value;input.placeholder=placeholder;if(type==="number"){input.min="1";input.step="0.01";}if(type==="url")input.placeholder=placeholder;wrap.append(lab,input);row.append(wrap);return input;};
+ const gwWrap=document.createElement("div"),gwLabel=document.createElement("label"),gw=document.createElement("select");gwLabel.textContent="Gateway";gw.innerHTML='<option value="payu">PayU</option><option value="razorpay">Razorpay</option>';gw.value=gateway;gwWrap.append(gwLabel,gw);row.append(gwWrap);
+ make("Package / ticket name","text",label,"Advance – 1 person");make("Amount (₹)","number",amount,"499");const link=make("Payment link","url",url,"https://u.payu.in/...");const update=()=>link.placeholder=gw.value==="payu"?"https://u.payu.in/...":"https://rzp.io/...";gw.addEventListener("change",update);update();
+ const remove=document.createElement("button");remove.type="button";remove.className="secondary";remove.textContent="Remove";remove.style.width="auto";remove.onclick=()=>row.remove();row.append(remove);root.append(row);
+}
+function collectSubmissionPaymentOptions(){const options=[];for(const row of $("submissionPaymentOptions").children){const gateway=row.children[0].querySelector("select").value,label=row.children[1].querySelector("input").value.trim(),amountRaw=row.children[2].querySelector("input").value.trim(),url=row.children[3].querySelector("input").value.trim();if(!label&&!amountRaw&&!url)continue;if(!label||!amountRaw||!url)return {error:"Complete every payment option or remove the empty row."};const amount=Number(amountRaw);if(!Number.isFinite(amount)||amount<=0)return {error:"Enter a valid payment amount greater than ₹0."};let parsed;try{parsed=new URL(url);}catch{return {error:"Enter a valid payment link."};}const payu=parsed.protocol==="https:"&&(parsed.hostname==="u.payu.in"||parsed.hostname.endsWith(".payu.in"));const razor=parsed.protocol==="https:"&&(parsed.hostname==="rzp.io"||parsed.hostname.endsWith(".rzp.io")||parsed.hostname==="razorpay.com"||parsed.hostname.endsWith(".razorpay.com"));if(!(gateway==="payu"?payu:razor))return {error:gateway==="payu"?"Enter a secure PayU link from u.payu.in.":"Enter a secure Razorpay link from rzp.io or razorpay.com."};options.push({gateway,label,amount,url:parsed.href});}return {options};}
+$("addSubmissionPaymentOption").addEventListener("click",()=>addSubmissionPaymentOptionRow());
 function addSubmissionTicketRow(name="",price=""){
  const root=$("submissionTicketCategories"),row=document.createElement("div");row.className="submission-ticket-row";row.style.cssText="display:grid;grid-template-columns:minmax(140px,1fr) minmax(120px,1fr) auto;gap:10px;align-items:end;margin:10px 0;padding:12px;border:1px solid #393944;border-radius:9px";
  const nameWrap=document.createElement("div"),nameLabel=document.createElement("label"),nameInput=document.createElement("input");nameLabel.textContent="Category name";nameInput.type="text";nameInput.className="submission-ticket-name";nameInput.placeholder="e.g. General / VIP";nameInput.maxLength=100;nameInput.required=true;nameInput.value=name;nameWrap.append(nameLabel,nameInput);
@@ -269,7 +279,7 @@ $("eventSubmissionForm").addEventListener("submit",async ev=>{
  if(ends&&(!Number.isFinite(ends.getTime())||ends<=starts)){message.textContent="End date and time must be after the start date and time.";return;}
  const ticketCategories=Array.from(document.querySelectorAll(".submission-ticket-row")).map(row=>({ticket_name:row.querySelector(".submission-ticket-name").value.trim(),price:Number(row.querySelector(".submission-ticket-price").value)}));
  if(!ticketCategories.length||ticketCategories.some(t=>!t.ticket_name||!Number.isFinite(t.price)||t.price<=0)){message.textContent="Add at least one ticket category with a name and price above zero.";return;}
- button.disabled=true;message.textContent="Submitting event for admin review…";
+ const paymentResult=collectSubmissionPaymentOptions();if(paymentResult.error){message.textContent=paymentResult.error;return;}\n button.disabled=true;message.textContent="Submitting event for admin review…";
  const meta=user.user_metadata||{};
  let posterUrl=null;
  const posterFile=$("submitEventPoster").files?.[0];
@@ -298,12 +308,12 @@ $("eventSubmissionForm").addEventListener("submit",async ev=>{
   price_from:Math.min(...Array.from(document.querySelectorAll(".submission-ticket-price")).map(input=>Number(input.value))),
   ticket_categories:Array.from(document.querySelectorAll(".submission-ticket-row")).map(row=>({ticket_name:row.querySelector(".submission-ticket-name").value.trim(),price:Number(row.querySelector(".submission-ticket-price").value)})),
   poster_url:posterUrl,
-  booking_url:$("submitEventBooking").value.trim()||null
+  booking_url:$("submitEventBooking").value.trim()||null,\n  payment_options:paymentResult.options
  };
  const {error}=await db.from("event_submissions").insert(row);
  button.disabled=false;
  if(error){message.textContent="Could not submit event: "+error.message;return;}
- $("eventSubmissionForm").reset();$("submissionTicketCategories").replaceChildren();addSubmissionTicketRow();$("posterPreview").classList.add("hidden");$("posterPreview").removeAttribute("src");
+ $("eventSubmissionForm").reset();$("submissionTicketCategories").replaceChildren();addSubmissionTicketRow();$("submissionPaymentOptions").replaceChildren();$("posterPreview").classList.add("hidden");$("posterPreview").removeAttribute("src");
  message.textContent="Event submitted. It is pending admin approval and will appear on ShowMitra after approval.";
  await loadMyEventSubmissions();
 });
