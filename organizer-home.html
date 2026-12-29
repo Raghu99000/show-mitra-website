@@ -309,7 +309,8 @@ $("eventSubmissionForm").addEventListener("submit",async ev=>{
   price_from:Math.min(...Array.from(document.querySelectorAll(".submission-ticket-price")).map(input=>Number(input.value))),
   ticket_categories:Array.from(document.querySelectorAll(".submission-ticket-row")).map(row=>({ticket_name:row.querySelector(".submission-ticket-name").value.trim(),price:Number(row.querySelector(".submission-ticket-price").value)})),
   poster_url:posterUrl,
-  booking_url:$("submitEventBooking").value.trim()||null,\n  payment_options:paymentResult.options
+  booking_url:$("submitEventBooking").value.trim()||null,
+  payment_options:paymentResult.options
  };
  const {error}=await db.from("event_submissions").insert(row);
  button.disabled=false;
