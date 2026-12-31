@@ -1,175 +1,19 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Event Checkout | ShowMitra</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-<style>
-:root{color-scheme:dark;--bg:#09090d;--panel:#15151d;--line:#292936;--red:#ed1c35;--muted:#a7a7b5}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
-.sm-wordmark{display:inline-flex;margin:18px 20px}.sm-wordmark img{width:160px;max-height:42px;object-fit:contain}
-.wrap{width:min(100% - 28px,560px);margin:12px auto 48px}.back{color:#ff6879;text-decoration:none;font-size:14px}
-h1{font-size:25px;margin:18px 0 6px}h2{font-size:18px;margin:0 0 14px}.muted,.hint{color:var(--muted);font-size:14px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;margin:14px 0}
-label{display:block;font-size:14px;font-weight:600;margin:15px 0 7px}
-input{width:100%;min-height:48px;border:1px solid #3a3a49;border-radius:11px;background:#0d0d13;color:#fff;padding:12px;font:inherit}
-input:focus{outline:2px solid var(--red);border-color:var(--red)}
-.amount{font-size:21px;font-weight:750;color:#fff;margin:14px 0 0}
-.qr{display:block;width:min(100%,260px);aspect-ratio:1;object-fit:contain;background:#fff;border-radius:12px;padding:8px;margin:12px auto}
-.notice{font-size:13px;color:#c8c8d2;background:#20202a;border-radius:10px;padding:11px;margin:12px 0}
-.upload{display:block;border:1px dashed #686879;border-radius:13px;padding:18px;text-align:center;background:#101017;cursor:pointer}
-.upload input{border:0;padding:8px 0 0;min-height:auto;background:transparent}
-#preview{display:none;width:100%;max-height:220px;object-fit:contain;border-radius:10px;margin-top:12px;background:#08080c}
-button{width:100%;min-height:50px;border:0;border-radius:12px;background:var(--red);color:white;font-size:16px;font-weight:750;margin-top:16px;cursor:pointer}
-button:disabled{opacity:.55;cursor:wait}.status{white-space:pre-wrap;font-size:14px;margin-top:12px;color:#f5c5cb}
-.hidden{display:none!important}
-@media(max-width:420px){.panel{padding:16px}h1{font-size:23px}}
-</style>
-<link rel="icon" type="image/svg+xml" href="/assets/showmitra-wordmark.svg">
-</head>
-<body>
-<a class="sm-wordmark" href="/index.html" aria-label="ShowMitra home"><img src="/assets/showmitra-wordmark.svg" alt="ShowMitra"></a>
-<main class="wrap">
-<a class="back" href="/events.html">← Back to events</a>
-<h1>Complete your booking</h1>
-<p class="muted">Pay the organiser and upload your payment screenshot. We’ll try to read the transaction reference for you.</p>
-<div id="loading" class="panel">Loading event details…</div>
-<section id="checkout" class="hidden">
- <div class="panel">
-  <h2 id="eventTitle"></h2><p id="eventInfo" class="muted"></p>
-  <label for="quantity">Tickets</label><input id="quantity" type="number" min="1" max="10" value="1">
-  <p class="amount" id="total"></p>
- </div>
- <div class="panel">
-  <h2>1. Pay the organiser</h2>
-  <img id="organizerQr" class="qr" alt="Organiser UPI QR code">
-  <p id="payee" class="notice"></p>
-  <p class="hint">Scan with GPay, PhonePe or any UPI app. Pay the exact amount shown. Payment goes directly to the organiser; ShowMitra does not collect it.</p>
- </div>
- <form id="bookingForm" class="panel">
-  <h2>2. Submit payment details</h2>
-  <label for="mobile">Your 10-digit mobile number *</label>
-  <input id="mobile" type="tel" inputmode="numeric" autocomplete="tel" placeholder="Enter mobile number" required pattern="[0-9]{10}" maxlength="10">
-  <label class="upload" for="proof">
-   <strong>Upload payment screenshot *</strong>
-   <div class="hint">Tap to choose PNG, JPG or WEBP · Maximum 5 MB</div>
-   <input id="proof" type="file" accept="image/png,image/jpeg,image/webp" required>
-  </label>
-  <img id="preview" alt="Payment screenshot preview">
-  <p id="ocrStatus" class="hint" aria-live="polite">After upload, we’ll scan the screenshot for the UTR / transaction ID.</p>
-  <label for="transaction">UTR / Transaction ID *</label>
-  <input id="transaction" placeholder="Auto-filled from screenshot — check before submitting" required minlength="6" maxlength="120" autocomplete="off">
-  <p class="hint">Please check the detected number. You can edit it if it is incorrect.</p>
-  <p class="notice">Your booking stays pending until ShowMitra verifies the payment with the organiser. A screenshot or UTR alone is not confirmation. Your ticket is valid only after approval.</p>
-  <button id="submitButton" type="submit">Submit booking</button>
-  <div id="message" class="status" role="status"></div>
- </form>
-</section>
-</main>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Event Checkout | ShowMitra</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><style>
+:root{color-scheme:dark;--bg:#09090d;--panel:#15151d;--line:#292936;--red:#ed1c35;--muted:#a7a7b5}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font:16px/1.5 system-ui,Arial,sans-serif}.sm-wordmark{display:inline-flex;margin:18px 20px}.sm-wordmark img{width:160px;max-height:42px;object-fit:contain}.wrap{width:min(100% - 28px,560px);margin:12px auto 48px}.back{color:#ff6879;text-decoration:none;font-size:14px}h1{font-size:25px;margin:18px 0 6px}.muted{color:var(--muted);font-size:14px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;margin:14px 0}label{display:block;font-size:14px;font-weight:600;margin:15px 0 7px}input{width:100%;min-height:48px;border:1px solid #3a3a49;border-radius:11px;background:#0d0d13;color:#fff;padding:12px;font:inherit}button{width:100%;min-height:50px;border:0;border-radius:12px;background:var(--red);color:white;font-size:16px;font-weight:750;margin-top:16px;cursor:pointer}button:disabled{opacity:.55}.amount{font-size:22px;font-weight:800}.status{white-space:pre-wrap;font-size:14px;margin-top:12px;color:#f5c5cb}.hidden{display:none!important}</style><link rel="icon" type="image/svg+xml" href="/assets/showmitra-wordmark.svg"></head><body>
+<a class="sm-wordmark" href="/index.html" aria-label="ShowMitra home"><img src="/assets/showmitra-wordmark.svg" alt="ShowMitra"></a><main class="wrap"><a class="back" href="/events.html">← Back to events</a><h1>Secure event checkout</h1><p class="muted">Pay securely through ShowMitra. Your ticket is confirmed automatically after payment verification.</p><div id="loading" class="panel">Loading event…</div><section id="checkout" class="hidden"><div class="panel"><h2 id="eventTitle"></h2><p id="eventInfo" class="muted"></p><label for="quantity">Tickets</label><input id="quantity" type="number" min="1" max="10" value="1"><label for="mobile">Mobile number</label><input id="mobile" type="tel" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" placeholder="10-digit mobile number"><p class="amount" id="total"></p><button id="pay">Pay securely with Razorpay</button><div id="message" class="status" role="status"></div></div></section></main>
 <script>
-const SUPABASE_URL='https://pbtageddfdpnxgbhcdiw.supabase.co';
-const SUPABASE_KEY='sb_publishable_dBZQucklR1U4aR7oLVR-Jw__UPxqbJL';
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-const eventId=new URLSearchParams(location.search).get('event');
-let proofSha256='';
-async function sha256File(file){const bytes=await file.arrayBuffer();const digest=await crypto.subtle.digest('SHA-256',bytes);return Array.from(new Uint8Array(digest)).map(b=>b.toString(16).padStart(2,'0')).join('');}
-let eventData=null;
+const db=window.supabase.createClient('https://pbtageddfdpnxgbhcdiw.supabase.co','sb_publishable_dBZQucklR1U4aR7oLVR-Jw__UPxqbJL');
+const p=new URLSearchParams(location.search),eventId=p.get('event'),ticketTypeId=p.get('ticket');let ev=null,ticket=null;
 const money=n=>'₹'+Number(n).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
-function eventExpiryMs(e){
- if(e.ends_at)return Date.parse(e.ends_at);
- const start=new Date(e.starts_at);if(Number.isNaN(start.getTime()))return NaN;
- const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(start);
- const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));
- return Date.UTC(Number(p.year),Number(p.month)-1,Number(p.day)+1)-330*60*1000;
-}
-function updateTotal(){const q=Math.max(1,Math.min(10,Number(document.getElementById('quantity').value)||1));document.getElementById('quantity').value=q;document.getElementById('total').textContent='Pay organiser: '+money(Number(eventData.price_from)*q);}
-async function loadEvent(){
- try{
-  if(!eventId)throw new Error('Event link is missing.');
-  const {data:{user},error:authError}=await db.auth.getUser();
-  if(authError||!user){
-   const next='event-checkout.html?event='+encodeURIComponent(eventId);
-   location.replace('/login.html?next='+encodeURIComponent(next));
-   return;
-  }
-  const {data,error}=await db.from('events').select('id,title,city,venue_name,starts_at,ends_at,price_from,event_payment_enabled,organizer_upi_id,organizer_upi_name,organizer_qr_url,status').eq('id',eventId).single();
-  if(error)throw error;
-  if(!data||data.status!=='published'||eventExpiryMs(data)<Date.now()||new Date(data.starts_at)<=new Date()||!data.event_payment_enabled||!data.organizer_upi_id||!data.organizer_qr_url||Number(data.price_from)<=0)throw new Error('This event is not accepting direct UPI bookings.');
-  eventData=data;document.getElementById('eventTitle').textContent=data.title;
-  document.getElementById('eventInfo').textContent=[data.venue_name,data.city,new Date(data.starts_at).toLocaleString('en-IN')].filter(Boolean).join(' • ');
-  document.getElementById('organizerQr').src=data.organizer_qr_url;
-  document.getElementById('payee').textContent='Payee: '+(data.organizer_upi_name||'Event organiser')+' | UPI ID: '+data.organizer_upi_id;
-  updateTotal();document.getElementById('loading').classList.add('hidden');document.getElementById('checkout').classList.remove('hidden');
- }catch(error){document.getElementById('loading').textContent=error.message+' Please return to the events page or contact the organiser.';}
-}
-function findUtr(text){
- const cleaned=text.replace(/[：]/g,':').replace(/\s+/g,' ');
- const labelled=cleaned.match(/(?:UPI\s*(?:REF(?:ERENCE)?|TXN|TRANSACTION)?\s*(?:ID|NO|NUMBER)?|UTR|RRN|TRANSACTION\s*(?:ID|NO|NUMBER)|TXN\s*(?:ID|NO|NUMBER))\s*[:#-]?\s*([A-Z0-9]{8,24})/i);
- if(labelled)return labelled[1].toUpperCase();
- const nums=cleaned.match(/\b\d{10,18}\b/g);
- if(nums&&nums.length)return nums.sort((a,b)=>b.length-a.length)[0];
- const alpha=cleaned.match(/\b[A-Z0-9]{12,22}\b/gi);
- return alpha?alpha[0].toUpperCase():'';
-}
-async function scanScreenshot(file){
- const status=document.getElementById('ocrStatus'),field=document.getElementById('transaction');
- status.textContent='Reading screenshot… please wait.';
- try{
-  if(!window.Tesseract)throw new Error('Screenshot scanner did not load.');
-  const result=await Tesseract.recognize(file,'eng');
-  const utr=findUtr(result.data.text||'');
-  if(utr){field.value=utr;status.textContent='Transaction reference detected. Please check it before submitting.';}
-  else{status.textContent='Could not detect the UTR automatically. Please enter it manually from your payment app.';field.focus();}
- }catch(err){status.textContent='Could not scan this image. Please enter the UTR manually.';}
-}
-document.getElementById('quantity').addEventListener('change',updateTotal);
-document.getElementById('proof').addEventListener('change',async e=>{
- const file=e.target.files[0];const preview=document.getElementById('preview');
- if(!file){preview.style.display='none';return;}
- if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>5242880){e.target.value='';preview.style.display='none';document.getElementById('ocrStatus').textContent='Choose a PNG, JPG or WEBP screenshot up to 5 MB.';return;}
- preview.src=URL.createObjectURL(file);preview.style.display='block';document.getElementById('transaction').value='';
- try{proofSha256=await sha256File(file);}catch(err){proofSha256='';document.getElementById('ocrStatus').textContent='Could not fingerprint screenshot. Please retry with another image.';return;}
- await scanScreenshot(file);
-});
-document.getElementById('bookingForm').addEventListener('submit',async e=>{
- e.preventDefault();
- const {data:{user},error:authError}=await db.auth.getUser();
- if(authError||!user){
-  const next='event-checkout.html?event='+encodeURIComponent(eventId||'');
-  location.replace('/login.html?next='+encodeURIComponent(next));return;
- }
- const button=document.getElementById('submitButton'),message=document.getElementById('message');
- const file=document.getElementById('proof').files[0],mobile=document.getElementById('mobile').value.trim();
- const quantity=Number(document.getElementById('quantity').value),utr=document.getElementById('transaction').value.trim();
- if(!/^[0-9]{10}$/.test(mobile)){message.textContent='Enter a valid 10-digit mobile number.';return;}
- if(!file||!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>5242880){message.textContent='Choose a PNG, JPG or WEBP screenshot up to 5 MB.';return;}
- if(!Number.isInteger(quantity)||quantity<1||quantity>10){message.textContent='Choose between 1 and 10 tickets.';return;}
- if(utr.length<6){message.textContent='Enter or correct the UTR / transaction ID.';return;}
- if(!proofSha256){message.textContent='Please upload the payment screenshot again.';return;}
- const duplicateCheck=await db.from('event_bookings').select('id').eq('upi_transaction_id',utr).limit(1);
- if(duplicateCheck.error){message.textContent='Could not verify whether this UTR was used. Please try again.';return;}
- if(duplicateCheck.data&&duplicateCheck.data.length){message.textContent='This UTR has already been submitted. Please check the transaction ID.';return;}
- const screenshotCheck=await db.from('event_bookings').select('id').eq('payment_proof_sha256',proofSha256).limit(1);
- if(screenshotCheck.error){message.textContent='Booking security setup is incomplete. Please contact ShowMitra support.';return;}
- if(screenshotCheck.data&&screenshotCheck.data.length){message.textContent='This exact payment screenshot has already been submitted. Please upload the correct receipt.';return;}
- button.disabled=true;message.textContent='Uploading screenshot and submitting booking…';
- const bookingId=crypto.randomUUID(),proofPath=bookingId+'/payment-proof';
- try{
-  const upload=await db.storage.from('event-payment-proofs').upload(proofPath,file,{contentType:file.type,upsert:false});
-  if(upload.error)throw upload.error;
-  const customerName=user.user_metadata?.full_name||user.user_metadata?.name||(user.email?user.email.split('@')[0]:'Customer');
-  const record={id:bookingId,event_id:eventData.id,user_id:user.id,customer_name:customerName,customer_mobile:mobile,customer_email:user.email||'',ticket_quantity:quantity,upi_transaction_id:utr,payment_proof_path:proofPath,payment_proof_sha256:proofSha256,payment_status:'pending'};
-  const result=await db.from('event_bookings').insert(record);
-  if(result.error)throw result.error;
-  document.getElementById('bookingForm').reset();document.getElementById('preview').style.display='none';
-  message.textContent='Booking submitted. Reference: '+bookingId+'\nStatus: PAYMENT PENDING. We will issue your ticket only after payment verification.';
- }catch(error){message.textContent='Could not submit booking: '+error.message+' If the screenshot uploaded but booking failed, contact ShowMitra support with this reference: '+bookingId;}
- finally{button.disabled=false;}
-});
-loadEvent();
-</script>
-<script src="/vercel-analytics.js"></script>
-</body>
-</html>
+function expiry(e){if(e.ends_at)return Date.parse(e.ends_at);const d=new Date(e.starts_at);if(Number.isNaN(d.getTime()))return NaN;const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d),o=Object.fromEntries(parts.map(x=>[x.type,x.value]));return Date.UTC(+o.year,+o.month-1,+o.day+1)-330*60*1000;}
+async function load(){try{if(!eventId)throw Error('Event link is incomplete.');const {data:{user},error:ae}=await db.auth.getUser();if(ae||!user){location.replace('/login.html?next='+encodeURIComponent('event-checkout.html?'+p.toString()));return;}
+const r=await db.from('events').select('id,title,city,venue_name,starts_at,ends_at,price_from,status').eq('id',eventId).single();if(r.error)throw r.error;ev=r.data;if(!ev||ev.status!=='published'||!Number.isFinite(expiry(ev))||expiry(ev)<Date.now()||Date.parse(ev.starts_at)<=Date.now())throw Error('This event is not accepting bookings.');
+let price=Number(ev.price_from),label='General admission';if(ticketTypeId){const t=await db.from('event_ticket_types').select('id,ticket_name,price').eq('id',ticketTypeId).eq('event_id',eventId).eq('is_active',true).single();if(t.error)throw t.error;ticket=t.data;price=Number(ticket.price);label=ticket.ticket_name;}
+if(!Number.isFinite(price)||price<=0)throw Error('Ticket price is unavailable.');ev.unit_price=price;ev.ticketLabel=label;document.getElementById('eventTitle').textContent=ev.title;document.getElementById('eventInfo').textContent=[label,ev.venue_name,ev.city,new Date(ev.starts_at).toLocaleString('en-IN')].filter(Boolean).join(' • ');update();document.getElementById('loading').classList.add('hidden');document.getElementById('checkout').classList.remove('hidden');
+}catch(e){document.getElementById('loading').textContent=e.message;}}
+function update(){const q=Math.max(1,Math.min(10,Number(document.getElementById('quantity').value)||1));document.getElementById('quantity').value=q;document.getElementById('total').textContent='Total: '+money(ev.unit_price*q);}
+document.getElementById('quantity').addEventListener('change',update);
+document.getElementById('pay').addEventListener('click',async()=>{const msg=document.getElementById('message'),btn=document.getElementById('pay'),mobile=document.getElementById('mobile').value.trim(),quantity=Number(document.getElementById('quantity').value);if(!/^[0-9]{10}$/.test(mobile)){msg.textContent='Enter a valid 10-digit mobile number.';return;}btn.disabled=true;msg.textContent='Creating secure payment…';try{const {data:{session}}=await db.auth.getSession();if(!session?.access_token)throw Error('Please log in again.');const response=await fetch('/api/event-razorpay-create-order',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({event_id:eventId,ticket_type_id:ticketTypeId,quantity,mobile})});const order=await response.json();if(!response.ok)throw Error(order.error||'Unable to create payment.');const script=document.createElement('script');script.src='https://checkout.razorpay.com/v1/checkout.js';script.onload=()=>{const rz=new Razorpay({key:order.key_id,amount:order.amount,currency:order.currency,name:'ShowMitra',description:order.event_title+' — '+order.ticket_name,order_id:order.order_id,prefill:{name:'',contact:mobile},theme:{color:'#ed1c35'},handler:async result=>{btn.textContent='VERIFYING PAYMENT…';try{const {data:{session}}=await db.auth.getSession();const vr=await fetch('/api/event-razorpay-verify-payment',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({booking_id:order.booking_id,razorpay_order_id:result.razorpay_order_id,razorpay_payment_id:result.razorpay_payment_id,razorpay_signature:result.razorpay_signature})});const verified=await vr.json();if(!vr.ok||!verified.success)throw Error(verified.error||'Payment verification failed.');if(!verified.ticket_code)throw Error('Payment received. Please contact ShowMitra support with payment ID '+result.razorpay_payment_id);location.href='/ticket.html?code='+encodeURIComponent(verified.ticket_code);}catch(e){msg.textContent=e.message+' If money was deducted, do not pay again.';btn.disabled=false;btn.textContent='Retry verification';}},modal:{ondismiss:()=>{btn.disabled=false;btn.textContent='Pay securely with Razorpay';msg.textContent='Payment window closed. You can retry this booking.';}}});rz.on('payment.failed',r=>{msg.textContent=r.error?.description||'Payment failed.';btn.disabled=false;btn.textContent='Try payment again';});rz.open();};script.onerror=()=>{btn.disabled=false;throw Error('Could not load Razorpay Checkout.');};document.head.appendChild(script);}catch(e){msg.textContent=e.message;btn.disabled=false;btn.textContent='Try again';}});
+load();
+</script><script src="/vercel-analytics.js"></script></body></html>
