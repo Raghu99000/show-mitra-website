@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 const json=(res,status,body)=>res.status(status).json(body);
 const env=process.env;
-function dbHeaders(){return {apikey:env.SUPABASE_SERVICE_ROLE_KEY,Authorization:"Bearer "+env.SUPABASE_SERVICE_ROLE_KEY};}
+function dbHeaders(){const h={apikey:env.SUPABASE_SERVICE_ROLE_KEY};if(env.SUPABASE_SERVICE_ROLE_KEY?.startsWith("eyJ"))h.Authorization="Bearer "+env.SUPABASE_SERVICE_ROLE_KEY;return h;}
 async function dbFetch(path,options={}){return fetch(env.SUPABASE_URL+"/rest/v1/"+path,{...options,headers:{...dbHeaders(),...(options.headers||{})}});}
 export default async function handler(req,res){
  if(req.method!=="POST")return json(res,405,{error:"Use POST"});
@@ -15,7 +15,7 @@ export default async function handler(req,res){
   if(!ur.ok)return json(res,401,{error:"Please log in again."});
   const user=await ur.json();
   const er=await dbFetch("events?id=eq."+encodeURIComponent(event_id)+"&select=id,title,starts_at,ends_at,price_from,status");
-  if(!er.ok)return json(res,502,{error:"Could not load event."});
+  if(!er.ok){const detail=await er.text();return json(res,502,{error:"Could not load event from Supabase.",details:detail.slice(0,500)});}
   const events=await er.json(),event=events[0];
   if(!event||event.status!=="published"||!event.starts_at||Date.parse(event.starts_at)<=Date.now())return json(res,400,{error:"This event is not available for booking."});
   let unit=Number(event.price_from),ticketName="General";
