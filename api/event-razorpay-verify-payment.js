@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 const json=(res,status,body)=>res.status(status).json(body);
 const env=process.env;
-function headers(){const h={apikey:env.SUPABASE_SERVICE_ROLE_KEY};if(env.SUPABASE_SERVICE_ROLE_KEY?.startsWith("eyJ"))h.Authorization="Bearer "+env.SUPABASE_SERVICE_ROLE_KEY;return h;}
+function headers(){return {apikey:env.SUPABASE_SERVICE_ROLE_KEY,Authorization:"Bearer "+env.SUPABASE_SERVICE_ROLE_KEY};}
 export default async function handler(req,res){
  if(req.method!=="POST")return json(res,405,{error:"Use POST"});
  const token=String(req.headers.authorization||"").replace(/^Bearer\s+/i,"");

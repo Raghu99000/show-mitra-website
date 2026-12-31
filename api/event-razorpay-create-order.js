@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 const json=(res,status,body)=>res.status(status).json(body);
 const env=process.env;
-function dbHeaders(){const h={apikey:env.SUPABASE_SERVICE_ROLE_KEY};if(env.SUPABASE_SERVICE_ROLE_KEY?.startsWith("eyJ"))h.Authorization="Bearer "+env.SUPABASE_SERVICE_ROLE_KEY;return h;}
+function dbHeaders(){return {apikey:env.SUPABASE_SERVICE_ROLE_KEY,Authorization:"Bearer "+env.SUPABASE_SERVICE_ROLE_KEY};}
 async function dbFetch(path,options={}){return fetch(env.SUPABASE_URL+"/rest/v1/"+path,{...options,headers:{...dbHeaders(),...(options.headers||{})}});}
 export default async function handler(req,res){
  if(req.method!=="POST")return json(res,405,{error:"Use POST"});
