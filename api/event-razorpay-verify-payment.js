@@ -12,7 +12,7 @@ export default async function handler(req,res){
   const ur=await fetch(env.SUPABASE_URL+"/auth/v1/user",{headers:{apikey:env.SUPABASE_SERVICE_ROLE_KEY,Authorization:"Bearer "+token}});
   if(!ur.ok)return json(res,401,{error:"Please log in again."});
   const user=await ur.json();
-  const br=await fetch(env.SUPABASE_URL+"/rest/v1/event_bookings?id=eq."+encodeURIComponent(booking_id)+"&select=id,user_id,ticket_amount,payment_status,razorpay_order_id",{headers:headers()});
+  const br=await fetch(env.SUPABASE_URL+"/rest/v1/event_bookings?id=eq."+encodeURIComponent(booking_id)+"&select=id,user_id,ticket_amount,ticket_quantity,payment_status,razorpay_order_id",{headers:headers()});
   if(!br.ok)return json(res,502,{error:"Could not load booking."});
   const booking=(await br.json())[0];
   if(!booking||booking.user_id!==user.id)return json(res,404,{error:"Booking not found."});
