@@ -44,20 +44,31 @@ async function load(){
   if(data.poster_url){const img=document.createElement('img');img.src=data.poster_url;img.alt=data.title+' poster';img.onerror=()=>{poster.innerHTML='<div class="poster-fallback"></div>';poster.firstChild.textContent=data.title};poster.appendChild(img)}
   else{const fallback=document.createElement('div');fallback.className='poster-fallback';fallback.textContent=data.title;poster.appendChild(fallback)}
   const ticketRoot=document.getElementById('ticketPackages');
+  const bookButton=document.getElementById('bookButton');
   const {data:tickets,error:ticketError}=await db.from('event_ticket_types').select('id,ticket_name,price,quantity_total,quantity_sold').eq('event_id',id).eq('is_active',true).order('sort_order');
   if(ticketError)throw ticketError;
-  document.getElementById('bookingInfo').textContent='Choose your ticket category. Pay securely through ShowMitra.';
   ticketRoot.innerHTML='';
+  bookButton.hidden=true;
   if(tickets&&tickets.length){
+    const select=document.createElement('select');
+    select.id='selectedTicket';
+    select.setAttribute('aria-label','Choose ticket category');
+    select.style.cssText='width:100%;padding:13px 12px;border:1px solid #343a49;border-radius:9px;background:#10131b;color:#f7f7fa;font-size:15px';
     tickets.forEach(ticket=>{
-      const card=document.createElement('div');card.style.cssText='background:#10131b;border:1px solid #343a49;border-radius:12px;padding:14px';
-      const name=document.createElement('strong');name.textContent=ticket.ticket_name;
-      const price=document.createElement('div');price.textContent=money(ticket.price);price.style.cssText='font-size:22px;font-weight:900;color:#ff7895;margin:8px 0';
-      const link=document.createElement('a');link.className='book';link.href='/event-checkout.html?event='+encodeURIComponent(id)+'&ticket='+encodeURIComponent(ticket.id);link.textContent='Select';
-      card.append(name,price,link);ticketRoot.appendChild(card);
+      const option=document.createElement('option');
+      option.value=ticket.id;
+      option.textContent=ticket.ticket_name+' — '+money(ticket.price);
+      select.appendChild(option);
     });
+    ticketRoot.appendChild(select);
+    bookButton.href='/event-checkout.html?event='+encodeURIComponent(id)+'&ticket='+encodeURIComponent(tickets[0].id);
+    select.addEventListener('change',()=>{bookButton.href='/event-checkout.html?event='+encodeURIComponent(id)+'&ticket='+encodeURIComponent(select.value)});
+    bookButton.textContent='Book Tickets';
+    bookButton.hidden=false;
   }else if(Number(data.price_from)>0){
-    const link=document.createElement('a');link.className='book';link.href='/event-checkout.html?event='+encodeURIComponent(id);link.textContent='Book Tickets';ticketRoot.appendChild(link);
+    bookButton.href='/event-checkout.html?event='+encodeURIComponent(id);
+    bookButton.textContent='Book Tickets';
+    bookButton.hidden=false;
   }else{
     document.getElementById('bookingInfo').textContent='Ticket packages are not available yet. Please check back soon.';
   }
