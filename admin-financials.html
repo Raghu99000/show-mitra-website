@@ -37,7 +37,7 @@ async function load(){
  const [b,p,e]=await Promise.all([
   db.from("event_bookings").select("event_id,ticket_quantity,ticket_amount,created_at,payment_status").eq("payment_status","approved").order("created_at",{ascending:false}).limit(10000),
   db.from("organizer_payouts").select("organizer_user_id,event_id,net_amount,status,created_at").limit(10000),
-  db.from("events").select("id,title,organizer_user_id,organizer_name")
+  db.from("events").select("id,title,organizer_user_id")
  ]);
  const errors=[];if(b.error)errors.push("Bookings: "+b.error.message);if(p.error)errors.push("Payouts: "+p.error.message);if(e.error)errors.push("Events: "+e.error.message);
  if(b.error||p.error||e.error){$("msg").textContent=errors.join(" | ");return;}
@@ -49,7 +49,7 @@ async function load(){
  const payouts=(p.data||[]).filter(x=>!start||new Date(x.created_at)>=start);
  const eventMap=Object.fromEntries((e.data||[]).map(x=>[x.id,x.title]));
  const organizerByEvent=Object.fromEntries((e.data||[]).map(x=>[x.id,x.organizer_user_id||"unknown"]));
- const organizerNames={};(e.data||[]).forEach(x=>{if(x.organizer_user_id&&x.organizer_name&&!organizerNames[x.organizer_user_id])organizerNames[x.organizer_user_id]=x.organizer_name;});
+ const organizerNames={};
  const groups={};let tickets=0,gross=0;
  bookings.forEach(x=>{const q=Number(x.ticket_quantity||0),a=Number(x.ticket_amount||0);tickets+=q;gross+=a;const k=x.event_id||"unknown";if(!groups[k])groups[k]={tickets:0,gross:0};groups[k].tickets+=q;groups[k].gross+=a;});
  const organizers={};
