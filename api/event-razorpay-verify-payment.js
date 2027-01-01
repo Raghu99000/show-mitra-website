@@ -7,7 +7,7 @@ export default async function handler(req,res){
  const token=String(req.headers.authorization||"").replace(/^Bearer\s+/i,"");
  const {booking_id,razorpay_order_id,razorpay_payment_id,razorpay_signature}=req.body||{};
  if(!token||![booking_id,razorpay_order_id,razorpay_payment_id,razorpay_signature].every(v=>typeof v==="string"&&v))return json(res,400,{error:"Payment verification details are incomplete."});
- const key=env.RAZORPAY_TEST_KEY_ID||env.RAZORPAY_KEY_ID,secret=env.RAZORPAY_TEST_KEY_SECRET||env.RAZORPAY_KEY_SECRET;
+ const key=env.RAZORPAY_KEY_ID||env.RAZORPAY_TEST_KEY_ID,secret=env.RAZORPAY_KEY_SECRET||env.RAZORPAY_TEST_KEY_SECRET;
  try{
   const ur=await fetch(env.SUPABASE_URL+"/auth/v1/user",{headers:{apikey:env.SUPABASE_SERVICE_ROLE_KEY,Authorization:"Bearer "+token}});
   if(!ur.ok)return json(res,401,{error:"Please log in again."});
