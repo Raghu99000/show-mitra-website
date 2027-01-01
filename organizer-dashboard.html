@@ -47,7 +47,6 @@
 <div><label for="submitEventVenue">Venue name *</label><input id="submitEventVenue" required placeholder="Venue / auditorium / ground"></div>
 <div><label for="submitEventStarts">Start date & time *</label><input id="submitEventStarts" type="datetime-local" required></div>
 <div><label for="submitEventEnds">End date & time</label><input id="submitEventEnds" type="datetime-local"></div>
-<div><label for="submitEventPrice">Starting ticket price (₹) *</label><input id="submitEventPrice" type="number" min="0" step="0.01" value="0" required></div>
 <div><label for="submitEventPosterFile">Upload event poster (JPG, PNG or WEBP · max 5 MB)</label><input id="submitEventPosterFile" type="file" accept="image/jpeg,image/png,image/webp"><p class="muted">Choose a poster from your phone or computer, or use the optional image URL.</p><div id="submitPosterPreview"></div></div>
 <div><label for="submitEventPoster">Poster image URL (optional)</label><input id="submitEventPoster" type="url" placeholder="https://..."></div>
 <div><label for="submitEventBooking">Official booking URL (optional)</label><input id="submitEventBooking" type="url" placeholder="https://..."></div>
@@ -276,7 +275,7 @@ $("eventSubmissionForm").addEventListener("submit",async ev=>{
  const {error}=await db.from("event_submissions").insert(row);
  button.disabled=false;
  if(error){message.textContent="Could not submit event: "+error.message;return;}
- $("eventSubmissionForm").reset();$("submitEventPrice").value="0";$("submitPosterPreview").innerHTML="";$("ticketCategoryRows").innerHTML="";addTicketCategoryRow();
+ $("eventSubmissionForm").reset();$("submitPosterPreview").innerHTML="";$("ticketCategoryRows").innerHTML="";addTicketCategoryRow();
  message.textContent="Event submitted. It is pending admin approval and will appear on ShowMitra after approval.";
  await loadMyEventSubmissions();
 });
