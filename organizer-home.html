@@ -79,7 +79,7 @@
 <div class="card" id="organizerSalesCard"><h2>Sales &amp; Earnings Overview</h2><p class="muted">Live summary of bookings for events linked to your organizer account.</p><div class="stats"><div class="card stat">My events<strong id="eventCount">0</strong></div><div class="card stat">Tickets booked<strong id="ticketCount">0</strong></div><div class="card stat">Confirmed ticket revenue<strong id="salesValue">₹0</strong></div><div class="card stat">Pending bookings<strong id="pendingBookingCount">0</strong></div><div class="card stat">Pending booking value<strong id="pendingBookingValue">₹0</strong></div></div><p id="dataMessage" class="muted"></p><p class="muted">Revenue includes bookings marked approved only. Pending booking value is not counted as earnings. Settlement totals will be shown once payout records are connected.</p></div>
 <div class="card"><h2>My Events</h2><div class="tablewrap"><table><thead><tr><th>Event</th><th>Date</th><th>Venue</th><th>Status</th></tr></thead><tbody id="events"></tbody></table></div></div>
 <div class="card" id="ticketManagerCard"><h2>Manage Event Tickets</h2><p class="muted">Add ticket categories and set the price and total quantity for each approved event.</p><label for="ticketEventSelect">Select your event</label><select id="ticketEventSelect"><option value="">Loading your events…</option></select><form id="ticketForm"><input id="ticketEditId" type="hidden"><label for="ticketName">Ticket name</label><input id="ticketName" maxlength="100" placeholder="e.g. Silver, Gold, VIP" required><div class="row"><div><label for="ticketPrice">Ticket price (₹)</label><input id="ticketPrice" type="number" min="1" step="0.01" placeholder="499" required></div><div><label for="ticketQuantity">Total quantity</label><input id="ticketQuantity" type="number" min="1" step="1" placeholder="100" required></div></div><button id="saveTicket" type="submit">Add Ticket Type</button><button id="cancelTicketEdit" class="secondary hidden" type="button">Cancel Edit</button></form><p id="ticketManagerMessage" class="muted" aria-live="polite"></p><div id="ticketTypeList" class="muted">Choose an approved event to manage its tickets.</div></div>
-<div class="card"><h2>Customer Bookings</h2><div class="tablewrap"><table><thead><tr><th>Customer</th><th>Event</th><th>Tickets</th><th>Amount</th><th>Payment</th><th>Ticket code</th><th>Booked</th></tr></thead><tbody id="bookings"></tbody></table></div></div>
+<div class="card"><h2>Customer Bookings</h2><p class="muted">Search bookings by customer name, mobile number, event or payment status. You can export the currently filtered bookings as a CSV report.</p><div class="row"><div><label for="bookingSearch">Search bookings</label><input id="bookingSearch" type="search" placeholder="Name, mobile, event or ticket code"></div><div><label for="bookingStatusFilter">Payment status</label><select id="bookingStatusFilter"><option value="">All statuses</option><option value="approved">Approved</option><option value="pending">Pending</option><option value="rejected">Rejected</option></select></div></div><button id="downloadBookings" type="button" class="secondary">Download Booking Report (CSV)</button><p id="bookingReportMessage" class="muted" aria-live="polite"></p><div class="tablewrap"><table><thead><tr><th>Customer</th><th>Event</th><th>Tickets</th><th>Amount</th><th>Payment</th><th>Ticket code</th><th>Booked</th></tr></thead><tbody id="bookings"></tbody></table></div></div>
 </section></main>
 <script>
 const db=supabase.createClient("https://pbtageddfdpnxgbhcdiw.supabase.co","sb_publishable_dBZQucklR1U4aR7oLVR-Jw__UPxqbJL");
@@ -226,6 +226,29 @@ $("organizerBankForm").addEventListener("submit",async ev=>{
  $("organizerBankCard").style.display="none";
  await loadMyEventSubmissions();
 });
+let organizerBookingRows=[],organizerEventNames={};
+function renderOrganizerBookings(){
+ const q=($("bookingSearch")?.value||"").trim().toLowerCase(),status=$("bookingStatusFilter")?.value||"";
+ const filtered=organizerBookingRows.filter(b=>{
+  const hay=[b.customer_name,b.customer_mobile,b.ticket_code,organizerEventNames[b.event_id]].join(" ").toLowerCase();
+  return (!q||hay.includes(q))&&(!status||b.payment_status===status);
+ });
+ $("bookings").innerHTML="";
+ filtered.forEach(b=>{const tr=document.createElement("tr");cell(tr,(b.customer_name||"Customer")+" · "+(b.customer_mobile||""));cell(tr,organizerEventNames[b.event_id]||"Event");cell(tr,b.ticket_quantity);cell(tr,"₹"+Number(b.ticket_amount||0).toFixed(2));cell(tr,b.payment_status);cell(tr,b.ticket_code||"—");cell(tr,b.created_at?new Date(b.created_at).toLocaleString("en-IN"):"—");$("bookings").appendChild(tr);});
+ $("bookingReportMessage").textContent="Showing "+filtered.length+" of "+organizerBookingRows.length+" booking(s).";
+}
+$("bookingSearch").addEventListener("input",renderOrganizerBookings);
+$("bookingStatusFilter").addEventListener("change",renderOrganizerBookings);
+$("downloadBookings").addEventListener("click",()=>{
+ const q=($("bookingSearch").value||"").trim().toLowerCase(),status=$("bookingStatusFilter").value||"";
+ const rows=organizerBookingRows.filter(b=>[b.customer_name,b.customer_mobile,b.ticket_code,organizerEventNames[b.event_id]].join(" ").toLowerCase().includes(q)&&(!status||b.payment_status===status));
+ if(!rows.length){$("bookingReportMessage").textContent="No matching bookings to download.";return;}
+ const fields=["Customer name","Mobile","Event","Tickets","Amount (INR)","Payment status","Ticket code","Booked at"];
+ const esc=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+ const csv=[fields.map(esc).join(","),...rows.map(b=>[b.customer_name,b.customer_mobile,organizerEventNames[b.event_id],b.ticket_quantity,Number(b.ticket_amount||0).toFixed(2),b.payment_status,b.ticket_code,b.created_at].map(esc).join(","))].join("\r\n");
+ const url=URL.createObjectURL(new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8;"})),a=document.createElement("a");a.href=url;a.download="showmitra-bookings.csv";a.click();URL.revokeObjectURL(url);
+ $("bookingReportMessage").textContent="Downloaded "+rows.length+" booking(s).";
+});
 async function loadDashboard(){
  const {data:{user},error:userError}=await db.auth.getUser();if(userError||!user)return;
  $("login").style.display="none";$("dashboard").style.display="block";$("logout").style.display="block";
@@ -240,9 +263,9 @@ const ids=(events||[]).map(e=>e.id);$("eventCount").textContent=ids.length;$("ev
  if(!ids.length){$("ticketCount").textContent="0";$("salesValue").textContent="₹0";$("bookings").innerHTML="";$("dataMessage").textContent="Your organizer account is ready. No events are linked to this account yet. Submit an event using this same verified email address.";return;}
  const {data:rows,error}=await db.from("event_bookings").select("id,event_id,customer_name,customer_mobile,ticket_quantity,ticket_amount,payment_status,ticket_code,created_at").in("event_id",ids).order("created_at",{ascending:false}).limit(1000);
  if(error){$("dataMessage").textContent="Events loaded, but bookings could not be read: "+error.message;return;}
- const map=Object.fromEntries(events.map(e=>[e.id,e.title]));let tickets=0,sales=0,pendingBookings=0,pendingBookingValue=0;$("bookings").innerHTML="";
- (rows||[]).forEach(b=>{tickets+=Number(b.ticket_quantity||0);if(b.payment_status==="approved")sales+=Number(b.ticket_amount||0);else if(b.payment_status==="pending"){pendingBookings++;pendingBookingValue+=Number(b.ticket_amount||0);}const tr=document.createElement("tr");cell(tr,(b.customer_name||"Customer")+" · "+(b.customer_mobile||""));cell(tr,map[b.event_id]||"Event");cell(tr,b.ticket_quantity);cell(tr,"₹"+Number(b.ticket_amount||0).toFixed(2));cell(tr,b.payment_status);cell(tr,b.ticket_code||"—");cell(tr,b.created_at?new Date(b.created_at).toLocaleString("en-IN"):"—");$("bookings").appendChild(tr);});
- $("ticketCount").textContent=tickets;$("salesValue").textContent="₹"+sales.toFixed(2);$("pendingBookingCount").textContent=pendingBookings;$("pendingBookingValue").textContent="₹"+pendingBookingValue.toFixed(2);$("dataMessage").textContent="Showing "+events.length+" event(s) and "+(rows||[]).length+" booking(s). Revenue counts approved payments only.";
+ const map=Object.fromEntries(events.map(e=>[e.id,e.title]));organizerEventNames=map;organizerBookingRows=rows||[];let tickets=0,sales=0,pendingBookings=0,pendingBookingValue=0;
+ (rows||[]).forEach(b=>{tickets+=Number(b.ticket_quantity||0);if(b.payment_status==="approved")sales+=Number(b.ticket_amount||0);else if(b.payment_status==="pending"){pendingBookings++;pendingBookingValue+=Number(b.ticket_amount||0);}});
+ renderOrganizerBookings();$("ticketCount").textContent=tickets;$("salesValue").textContent="₹"+sales.toFixed(2);$("pendingBookingCount").textContent=pendingBookings;$("pendingBookingValue").textContent="₹"+pendingBookingValue.toFixed(2);$("dataMessage").textContent="Showing "+events.length+" event(s) and "+(rows||[]).length+" booking(s). Revenue counts approved payments only.";
 }
 async function loadMyTheatreRequests(){
  const root=$("myTheatreRequests");const {data:{user}}=await db.auth.getUser();if(!user){root.textContent="Please sign in.";return;}
