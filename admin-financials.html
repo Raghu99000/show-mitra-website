@@ -18,6 +18,7 @@
 <div class="card">Remaining after recorded settlements<div class="stat" id="remaining">₹0.00</div></div>
 </div>
 <section class="panel"><h2>Event-wise financial summary</h2><div class="tablewrap"><table><thead><tr><th>Event</th><th>Tickets</th><th>Gross revenue</th><th>Platform fee</th><th>GST</th><th>Fee incl. GST</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<section class="panel"><h2>Monthly financial summary</h2><p class="muted">Month-wise figures across all available approved booking and payout records, independent of the date filter above.</p><div class="tablewrap"><table><thead><tr><th>Month</th><th>Tickets</th><th>Gross revenue</th><th>Platform fee</th><th>GST</th><th>Fee incl. GST</th><th>Recorded payouts</th></tr></thead><tbody id="monthlyRows"></tbody></table></div></section>
 <p class="muted">Important: This is an operational estimate, not a tax or accounting ledger. Gateway charges, refunds, chargebacks, referral rewards and other costs are not deducted because they need verified transaction-level records. “Remaining after recorded settlements” is gross booking revenue minus recorded payout net amounts; reconcile it with actual bank and gateway settlements before treating it as cash or profit.</p>
 </main>
 <script>
@@ -48,11 +49,19 @@ async function load(){
  const eventMap=Object.fromEntries((e.data||[]).map(x=>[x.id,x.title]));
  const groups={};let tickets=0,gross=0;
  bookings.forEach(x=>{const q=Number(x.ticket_quantity||0),a=Number(x.ticket_amount||0);tickets+=q;gross+=a;const k=x.event_id||"unknown";if(!groups[k])groups[k]={tickets:0,gross:0};groups[k].tickets+=q;groups[k].gross+=a;});
+ const monthly={};
+ const monthKey=value=>{const d=new Date(value);return Number.isNaN(d.getTime())?"Unknown":d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");};
+ (b.data||[]).forEach(x=>{const k=monthKey(x.created_at);if(!monthly[k])monthly[k]={tickets:0,gross:0,payouts:0};monthly[k].tickets+=Number(x.ticket_quantity||0);monthly[k].gross+=Number(x.ticket_amount||0);});
+ (p.data||[]).forEach(x=>{const k=monthKey(x.created_at);if(!monthly[k])monthly[k]={tickets:0,gross:0,payouts:0};monthly[k].payouts+=Number(x.net_amount||0);});
+ const monthlyRows=Object.entries(monthly).sort((a,b)=>b[0].localeCompare(a[0]));
  const fee=tickets*FEE,gst=fee*GST,totalFee=fee+gst,settled=payouts.reduce((s,x)=>s+Number(x.net_amount||0),0);
- currentReport={range,tickets,gross,fee,gst,totalFee,settled,remaining:gross-settled,groups,eventMap};
+ currentReport={range,tickets,gross,fee,gst,totalFee,settled,remaining:gross-settled,groups,eventMap,monthlyRows};
  $("tickets").textContent=tickets.toLocaleString("en-IN");$("gross").textContent=money(gross);$("fee").textContent=money(fee);$("gst").textContent=money(gst);$("totalFee").textContent=money(totalFee);$("revenue").textContent=money(fee);$("settled").textContent=money(settled);$("remaining").textContent=money(gross-settled);
  $("rows").innerHTML="";Object.entries(groups).sort((a,b)=>b[1].gross-a[1].gross).forEach(([id,x])=>{const tr=document.createElement("tr");[eventMap[id]||"Unknown event",x.tickets.toLocaleString("en-IN"),money(x.gross),money(x.tickets*FEE),money(x.tickets*FEE*GST),money(x.tickets*FEE*(1+GST))].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td);});$("rows").appendChild(tr);});
  if(!Object.keys(groups).length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.textContent="No approved event bookings in this date range.";tr.appendChild(td);$("rows").appendChild(tr);}
+ $("monthlyRows").innerHTML="";
+ monthlyRows.forEach(([key,x])=>{const tr=document.createElement("tr");const date=key==="Unknown"?"Unknown":new Date(Number(key.slice(0,4)),Number(key.slice(5,7))-1,1).toLocaleDateString("en-IN",{month:"long",year:"numeric"});[date,x.tickets.toLocaleString("en-IN"),money(x.gross),money(x.tickets*FEE),money(x.tickets*FEE*GST),money(x.tickets*FEE*(1+GST)),money(x.payouts)].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td);});$("monthlyRows").appendChild(tr);});
+ if(!monthlyRows.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=7;td.textContent="No monthly records available.";tr.appendChild(td);$("monthlyRows").appendChild(tr);}
  $("msg").textContent="Loaded "+bookings.length+" approved booking records and "+payouts.length+" payout records."+(errors.length?" "+errors.join(" | "):"");
 }
 
@@ -71,6 +80,8 @@ $("exportCsv").onclick=()=>{
   ["Event","Tickets","Gross revenue","Platform fee","GST","Fee incl. GST"]
  ];
  Object.entries(r.groups).sort((a,b)=>b[1].gross-a[1].gross).forEach(([id,x])=>lines.push([r.eventMap[id]||"Unknown event",x.tickets,x.gross.toFixed(2),(x.tickets*FEE).toFixed(2),(x.tickets*FEE*GST).toFixed(2),(x.tickets*FEE*(1+GST)).toFixed(2)]));
+ lines.push([],["Monthly summary"],["Month","Tickets","Gross revenue","Platform fee","GST","Fee incl. GST","Recorded payouts"]);
+ r.monthlyRows.forEach(([key,x])=>lines.push([key,x.tickets,x.gross.toFixed(2),(x.tickets*FEE).toFixed(2),(x.tickets*FEE*GST).toFixed(2),(x.tickets*FEE*(1+GST)).toFixed(2),x.payouts.toFixed(2)]));
  lines.push([],["Note","Operational estimate only. Gateway charges, refunds, chargebacks, referral rewards and other costs are not deducted. Reconcile with actual bank and gateway records."]);
  const csv="\uFEFF"+lines.map(row=>row.map(csvCell).join(",")).join("\r\n");
  const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"}),url=URL.createObjectURL(blob),a=document.createElement("a");
