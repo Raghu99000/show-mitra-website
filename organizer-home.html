@@ -61,10 +61,22 @@
 <p class="muted">Add each ticket type the customer can buy. Set the price and total number of tickets available. These will be created when admin approves your event.</p>
 <div id="submissionTicketCategories"></div>
 <button type="button" class="secondary" id="addSubmissionTicket">+ Add Ticket Category</button>
-<button id="submitEventButton" type="submit">Save Event Details &amp; Continue to Bank Details</button>
+<h3>Event Organiser Bank Details</h3>
+<p class="muted">Enter the bank account where ShowMitra can settle your event earnings. Your bank details and event will be sent together to ShowMitra admin for review.</p>
+<div class="row">
+<div><label for="bankHolderName">Account holder name *</label><input id="bankHolderName" required maxlength="120"></div>
+<div><label for="bankName">Bank name *</label><input id="bankName" required maxlength="120"></div>
+<div><label for="bankAccountNumber">Account number *</label><input id="bankAccountNumber" required inputmode="numeric" maxlength="30" autocomplete="off"></div>
+<div><label for="bankConfirmAccountNumber">Confirm account number *</label><input id="bankConfirmAccountNumber" required inputmode="numeric" maxlength="30" autocomplete="off"></div>
+<div><label for="bankIfsc">IFSC code *</label><input id="bankIfsc" required maxlength="11" autocapitalize="characters"></div>
+<div><label for="bankBranch">Branch name *</label><input id="bankBranch" required maxlength="120"></div>
+<div><label for="bankUpi">UPI ID (optional)</label><input id="bankUpi" maxlength="120"></div>
+<div><label for="bankGst">GSTIN (optional)</label><input id="bankGst" maxlength="15" placeholder="15-character GSTIN" autocapitalize="characters"></div>
+<div><label for="bankPan">PAN (optional)</label><input id="bankPan" maxlength="10" placeholder="10-character PAN" autocapitalize="characters"></div>
+</div>
+<button id="submitEventButton" type="submit">Save Event &amp; Bank Details and Submit for Admin Approval</button>
 <p id="submitEventMessage" class="error" aria-live="polite"></p>
 </form></div>
-<div class="card" id="organizerBankCard" style="display:none"><h2>Event Organiser Bank Details</h2><p class="muted">Enter the bank account where ShowMitra can settle your event earnings. Details are shared only with authorised ShowMitra admins.</p><form id="organizerBankForm"><div class="row"><div><label for="bankHolderName">Account holder name *</label><input id="bankHolderName" required maxlength="120"></div><div><label for="bankName">Bank name *</label><input id="bankName" required maxlength="120"></div><div><label for="bankAccountNumber">Account number *</label><input id="bankAccountNumber" required inputmode="numeric" maxlength="30" autocomplete="off"></div><div><label for="bankConfirmAccountNumber">Confirm account number *</label><input id="bankConfirmAccountNumber" required inputmode="numeric" maxlength="30" autocomplete="off"></div><div><label for="bankIfsc">IFSC code *</label><input id="bankIfsc" required maxlength="11" autocapitalize="characters"></div><div><label for="bankBranch">Branch name *</label><input id="bankBranch" required maxlength="120"></div><div><label for="bankUpi">UPI ID (optional)</label><input id="bankUpi" maxlength="120"></div><div><label for="bankGst">GSTIN (optional)</label><input id="bankGst" maxlength="15" placeholder="15-character GSTIN" autocapitalize="characters"></div><div><label for="bankPan">PAN (optional)</label><input id="bankPan" maxlength="10" placeholder="10-character PAN" autocapitalize="characters"></div></div><button id="saveOrganizerBank" type="submit">Save Bank Details &amp; Submit Event for Approval</button><p id="organizerBankMessage" class="muted" aria-live="polite"></p></form><p id="organizerBankStatus" class="muted"></p></div>
 <div class="card" id="theatrePartnerSection">
 <h2>Register / Claim a Theatre</h2>
 <p class="muted">Submit your theatre details for admin verification. If the theatre is already listed, enter its existing Theatre ID; otherwise leave it blank and provide the new theatre details.</p>
@@ -194,39 +206,6 @@ $("ticketForm").addEventListener("submit",async ev=>{
  button.disabled=false;if(result.error){$("ticketManagerMessage").textContent="Could not save ticket type: "+result.error.message;return;}
  $("ticketManagerMessage").textContent=editId?"Ticket type updated.":"Ticket type added.";await loadOrganizerTicketTypes();
 });
-async function loadOrganizerBankDetails(){
- const {data:{user}}=await db.auth.getUser();if(!user)return;
- const msg=$("organizerBankMessage"),status=$("organizerBankStatus");
- const {data,error}=await db.from("organizer_bank_details").select("account_holder_name,bank_name,account_number,ifsc_code,branch_name,upi_id,gst_number,pan_number,verification_status,admin_note").eq("organizer_user_id",user.id).maybeSingle();
- if(error){msg.textContent="Could not load bank details: "+error.message;return;}
- if(!data){status.textContent="No bank account added yet.";return;}
- $("bankHolderName").value=data.account_holder_name||"";$("bankName").value=data.bank_name||"";$("bankAccountNumber").value=data.account_number||"";$("bankConfirmAccountNumber").value=data.account_number||"";$("bankIfsc").value=data.ifsc_code||"";$("bankBranch").value=data.branch_name||"";$("bankUpi").value=data.upi_id||"";$("bankGst").value=data.gst_number||"";$("bankPan").value=data.pan_number||"";
- status.textContent="Verification status: "+String(data.verification_status||"pending").toUpperCase()+(data.admin_note?" · Admin note: "+data.admin_note:"");
-}
-$("organizerBankForm").addEventListener("submit",async ev=>{
- ev.preventDefault();const button=$("saveOrganizerBank"),msg=$("organizerBankMessage"),account=$("bankAccountNumber").value.trim(),confirmAccount=$("bankConfirmAccountNumber").value.trim(),ifsc=$("bankIfsc").value.trim().toUpperCase();
- if(!pendingEventSubmission){msg.textContent="Please complete the event details first.";return;}
- if(!/^\d{8,30}$/.test(account)){msg.textContent="Enter a valid account number (8–30 digits).";return;}
- if(account!==confirmAccount){msg.textContent="Account numbers do not match.";return;}
- if(!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)){msg.textContent="Enter a valid 11-character IFSC code.";return;}
- const gst=$("bankGst").value.trim().toUpperCase(),pan=$("bankPan").value.trim().toUpperCase();
- if(gst&&!/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(gst)){msg.textContent="Enter a valid 15-character GSTIN or leave it blank.";return;}
- if(pan&&!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan)){msg.textContent="Enter a valid 10-character PAN or leave it blank.";return;}
- const {data:{user}}=await db.auth.getUser();if(!user){msg.textContent="Please log in again.";return;}
- button.disabled=true;msg.textContent="Saving bank details and submitting your event…";
- const bankRow={organizer_user_id:user.id,account_holder_name:$("bankHolderName").value.trim(),bank_name:$("bankName").value.trim(),account_number:account,ifsc_code:ifsc,branch_name:$("bankBranch").value.trim(),upi_id:$("bankUpi").value.trim()||null,gst_number:gst||null,pan_number:pan||null};
- const {error:bankError}=await db.from("organizer_bank_details").upsert(bankRow,{onConflict:"organizer_user_id"});
- if(bankError){button.disabled=false;msg.textContent="Could not save bank details: "+bankError.message;return;}
- const {error:eventError}=await db.from("event_submissions").insert(pendingEventSubmission);
- button.disabled=false;
- if(eventError){msg.textContent="Bank details were saved, but event submission failed: "+eventError.message+". Please contact ShowMitra support before submitting again.";return;}
- pendingEventSubmission=null;
- msg.textContent="Bank details saved and event submitted successfully. Your event is now waiting for admin approval.";
- await loadOrganizerBankDetails();
- $("organizerBankForm").reset();
- $("organizerBankCard").style.display="none";
- await loadMyEventSubmissions();
-});
 let organizerEventSalesRows=[];
 function renderEventSalesReport(events,bookings,ticketTypes){
  const summary={};
@@ -289,7 +268,7 @@ async function loadDashboard(){
  $("login").style.display="none";$("dashboard").style.display="block";$("logout").style.display="block";
  const m=user.user_metadata||{};const partnerType=m.organizer_type||"event";$("profileSummary").textContent=(m.full_name||"Partner")+" · "+(user.email||"")+" · "+(m.phone||"")+" · Partner type: "+partnerType;
  $("eventSubmissionForm").closest(".card").style.display=(partnerType==="event"||partnerType==="both")?"block":"none";$("myEventSubmissions").closest(".card").style.display=(partnerType==="event"||partnerType==="both")?"block":"none";$("theatrePartnerSection").style.display=(partnerType==="theatre"||partnerType==="both")?"block":"none";
- await loadMyEventSubmissions();await loadMyTheatreRequests();await loadOrganizerBankDetails();
+ await loadMyEventSubmissions();await loadMyTheatreRequests();
  await loadOrganizerPayouts(user.id,{});
  const {data:events,error:eventError}=await db.from("events").select("id,title,starts_at,venue_name,status").eq("organizer_user_id",user.id).order("starts_at",{ascending:true});
  if(eventError){$("dataMessage").textContent="Could not load events: "+eventError.message;return;}
@@ -340,7 +319,6 @@ $("submitEventPoster").addEventListener("change",()=>{
  if(!file.type.startsWith("image/")||file.size>5*1024*1024){$("submitEventPoster").value="";preview.classList.add("hidden");message("submitEventMessage","Choose an image file smaller than 5 MB.");return;}
  preview.src=URL.createObjectURL(file);preview.classList.remove("hidden");
 });
-let pendingEventSubmission=null;
 function addSubmissionTicketRow(name="",price="",quantity=""){
  const root=$("submissionTicketCategories"),row=document.createElement("div");
  row.className="card";row.style.cssText="padding:14px;margin:10px 0;border:1px solid #393944";
@@ -355,36 +333,44 @@ $("addSubmissionTicket").addEventListener("click",()=>addSubmissionTicketRow());
 addSubmissionTicketRow("General","","");
 $("eventSubmissionForm").addEventListener("submit",async ev=>{
  ev.preventDefault();
- const message=$("submitEventMessage"),button=$("submitEventButton");
+ const msg=$("submitEventMessage"),button=$("submitEventButton");
  const {data:{user},error:userError}=await db.auth.getUser();
- if(userError||!user){message.textContent="Your session has expired. Please log in again.";return;}
+ if(userError||!user){msg.textContent="Your session has expired. Please log in again.";return;}
+ const account=$("bankAccountNumber").value.trim(),confirmAccount=$("bankConfirmAccountNumber").value.trim(),ifsc=$("bankIfsc").value.trim().toUpperCase();
+ if(!/^\d{8,30}$/.test(account)){msg.textContent="Enter a valid account number (8–30 digits).";return;}
+ if(account!==confirmAccount){msg.textContent="Account numbers do not match.";return;}
+ if(!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)){msg.textContent="Enter a valid 11-character IFSC code.";return;}
+ const gst=$("bankGst").value.trim().toUpperCase(),pan=$("bankPan").value.trim().toUpperCase();
+ if(gst&&!/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(gst)){msg.textContent="Enter a valid 15-character GSTIN or leave it blank.";return;}
+ if(pan&&!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan)){msg.textContent="Enter a valid 10-character PAN or leave it blank.";return;}
  const starts=new Date($("submitEventStarts").value),endsValue=$("submitEventEnds").value,ends=endsValue?new Date(endsValue):null;
- if(Number.isNaN(starts.getTime())){message.textContent="Enter a valid event start date and time.";return;}
- if(ends&&(!Number.isFinite(ends.getTime())||ends<=starts)){message.textContent="End date and time must be after the start date and time.";return;}
- button.disabled=true;message.textContent="Preparing event details…";
+ if(Number.isNaN(starts.getTime())){msg.textContent="Enter a valid event start date and time.";return;}
+ if(ends&&(!Number.isFinite(ends.getTime())||ends<=starts)){msg.textContent="End date and time must be after the start date and time.";return;}
+ const ticketCategories=[...$("submissionTicketCategories").children].map(card=>{const inputs=card.querySelectorAll("input");return {ticket_name:inputs[0].value.trim(),price:Number(inputs[1].value),quantity_total:Number(inputs[2].value)};});
+ if(!ticketCategories.length||ticketCategories.some(t=>!t.ticket_name||!Number.isFinite(t.price)||t.price<=0||!Number.isInteger(t.quantity_total)||t.quantity_total<1)){msg.textContent="Add at least one ticket category with a valid price and whole-number quantity.";return;}
+ button.disabled=true;msg.textContent="Uploading poster and submitting event with bank details…";
  const meta=user.user_metadata||{};let posterUrl=null;const posterFile=$("submitEventPoster").files?.[0];
  if(posterFile){
-  if(!posterFile.type.startsWith("image/")||posterFile.size>5*1024*1024){button.disabled=false;message.textContent="Choose an image file smaller than 5 MB.";return;}
+  if(!posterFile.type.startsWith("image/")||posterFile.size>5*1024*1024){button.disabled=false;msg.textContent="Choose an image file smaller than 5 MB.";return;}
   const extension=(posterFile.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg",objectPath=user.id+"/"+crypto.randomUUID()+"."+extension;
   const {error:uploadError}=await db.storage.from("event-posters").upload(objectPath,posterFile,{contentType:posterFile.type,upsert:false});
-  if(uploadError){button.disabled=false;message.textContent="Poster upload failed: "+uploadError.message+". Please ensure the event-posters storage bucket and policies are configured.";return;}
+  if(uploadError){button.disabled=false;msg.textContent="Poster upload failed: "+uploadError.message+". Please ensure the event-posters storage bucket and policies are configured.";return;}
   posterUrl=db.storage.from("event-posters").getPublicUrl(objectPath).data.publicUrl;
  }
- const ticketCategories=[...$("submissionTicketCategories").children].map(card=>{const inputs=card.querySelectorAll("input");return {ticket_name:inputs[0].value.trim(),price:Number(inputs[1].value),quantity_total:Number(inputs[2].value)};});
- if(!ticketCategories.length||ticketCategories.some(t=>!t.ticket_name||!Number.isFinite(t.price)||t.price<=0||!Number.isInteger(t.quantity_total)||t.quantity_total<1)){button.disabled=false;message.textContent="Add at least one ticket category with a valid price and whole-number quantity.";return;}
- pendingEventSubmission={
-  organizer_user_id:user.id,organizer_name:meta.full_name||"Organizer",organizer_phone:meta.phone||"",organizer_email:user.email||"",
+ const bankRow={organizer_user_id:user.id,account_holder_name:$("bankHolderName").value.trim(),bank_name:$("bankName").value.trim(),account_number:account,ifsc_code:ifsc,branch_name:$("bankBranch").value.trim(),upi_id:$("bankUpi").value.trim()||null,gst_number:gst||null,pan_number:pan||null};
+ const {error:bankError}=await db.from("organizer_bank_details").upsert(bankRow,{onConflict:"organizer_user_id"});
+ if(bankError){button.disabled=false;msg.textContent="Could not save bank details: "+bankError.message;return;}
+ const submission={organizer_user_id:user.id,organizer_name:meta.full_name||"Organizer",organizer_phone:meta.phone||"",organizer_email:user.email||"",
   title:$("submitEventTitle").value.trim(),description:$("submitEventDescription").value.trim(),category:$("submitEventCategory").value,
   city:$("submitEventCity").value.trim(),venue_name:$("submitEventVenue").value.trim(),address:$("submitEventAddress").value.trim()||null,
-  starts_at:starts.toISOString(),ends_at:ends?ends.toISOString():null,price_from:Math.min(...ticketCategories.map(t=>t.price)),ticket_categories:ticketCategories,poster_url:posterUrl,booking_url:$("submitEventBooking").value.trim()||null
- };
+  starts_at:starts.toISOString(),ends_at:ends?ends.toISOString():null,price_from:Math.min(...ticketCategories.map(t=>t.price)),ticket_categories:ticketCategories,poster_url:posterUrl,booking_url:$("submitEventBooking").value.trim()||null};
+ const {error:eventError}=await db.from("event_submissions").insert(submission);
  button.disabled=false;
- message.textContent="Step 1 complete. Now enter your bank account details. Your event will be submitted for admin approval only after you save your bank details.";
- $("eventSubmissionForm").closest(".card").style.display="none";
- $("organizerBankCard").style.display="block";
- $("saveOrganizerBank").textContent="Save Bank Details & Submit Event for Approval";
- $("organizerBankCard").scrollIntoView({behavior:"smooth",block:"start"});
- await loadOrganizerBankDetails();
+ if(eventError){msg.textContent="Bank details were saved, but event submission failed: "+eventError.message+". Please contact ShowMitra support before submitting again.";return;}
+ msg.textContent="Event and bank details submitted successfully. Your request is now waiting for ShowMitra admin approval.";
+ $("eventSubmissionForm").reset();$("submissionTicketCategories").innerHTML="";addSubmissionTicketRow("General","","");
+ $("posterPreview").classList.add("hidden");$("posterPreview").removeAttribute("src");
+ await loadMyEventSubmissions();
 });
 db.auth.getSession().then(({data:{session}})=>{if(session)loadDashboard();else window.location.replace("organizer-dashboard.html");});
 db.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){$("loginGate").classList.remove("hidden");$("login").classList.add("hidden");$("dashboard").style.display="none";$("resetPasswordPanel").classList.remove("hidden");$("logout").style.display="none";}else if(event==="SIGNED_IN"&&session)setTimeout(()=>loadDashboard(),0);else if(event==="SIGNED_OUT")window.location.replace("organizer-dashboard.html");});
