@@ -37,7 +37,7 @@
 <button id="createAccount" disabled>Create Organizer Account</button>
 <p id="authMessage" class="error" aria-live="polite"></p>
 </section>
-<section id="dashboard"><div class="card"><h2>Organizer Dashboard</h2><p id="profileSummary" class="muted"></p><p class="muted">Open your event entry scanner to verify customer QR tickets at the venue.</p><a href="organizer-scanner.html" style="display:block;text-align:center;background:#e92950;color:white;text-decoration:none;padding:14px;border-radius:9px;font-weight:700">Open QR Ticket Scanner</a></div><div class="card">
+<section id="dashboard"><div class="card" id="organizerBankCard"><h2>Event Organiser Bank Details</h2><p class="muted">Enter the bank account where ShowMitra can settle your event earnings. Details are shared only with authorised ShowMitra admins.</p><form id="organizerBankForm"><div class="row"><div><label for="bankHolderName">Account holder name *</label><input id="bankHolderName" required maxlength="120"></div><div><label for="bankName">Bank name *</label><input id="bankName" required maxlength="120"></div><div><label for="bankAccountNumber">Account number *</label><input id="bankAccountNumber" required inputmode="numeric" maxlength="30" autocomplete="off"></div><div><label for="bankConfirmAccountNumber">Confirm account number *</label><input id="bankConfirmAccountNumber" required inputmode="numeric" maxlength="30" autocomplete="off"></div><div><label for="bankIfsc">IFSC code *</label><input id="bankIfsc" required maxlength="11" autocapitalize="characters"></div><div><label for="bankBranch">Branch name *</label><input id="bankBranch" required maxlength="120"></div><div><label for="bankUpi">UPI ID (optional)</label><input id="bankUpi" maxlength="120"></div></div><button id="saveOrganizerBank" type="submit">Save Bank Details</button><p id="organizerBankMessage" class="muted" aria-live="polite"></p></form><p id="organizerBankStatus" class="muted"></p></div><div class="card"><h2>Organizer Dashboard</h2><p id="profileSummary" class="muted"></p><p class="muted">Open your event entry scanner to verify customer QR tickets at the venue.</p><a href="organizer-scanner.html" style="display:block;text-align:center;background:#e92950;color:white;text-decoration:none;padding:14px;border-radius:9px;font-weight:700">Open QR Ticket Scanner</a></div><div class="card">
 <h2>Upload / Submit a New Event</h2>
 <p class="muted">Fill in the event details below. Your event will remain pending until ShowMitra admin approves it. Only approved events appear on the public website.</p>
 <form id="eventSubmissionForm">
@@ -48,7 +48,7 @@
 <div><label for="submitEventVenue">Venue name *</label><input id="submitEventVenue" required placeholder="Venue / auditorium / ground"></div>
 <div><label for="submitEventStarts">Start date & time *</label><input id="submitEventStarts" type="datetime-local" required></div>
 <div><label for="submitEventEnds">End date & time</label><input id="submitEventEnds" type="datetime-local"></div>
-<div style="grid-column:1/-1;border:1px solid #393944;border-radius:10px;padding:14px;margin:10px 0"><h3 style="margin:4px 0 8px">Payment Options (PayU / Razorpay)</h3><p class="muted">Add the payment links for this event. You can add multiple packages, including both gateways.</p><div id="submissionPaymentOptions"></div><button id="addSubmissionPaymentOption" class="secondary" type="button" style="max-width:240px">+ Add Payment Option</button></div>
+
 <div><label for="submitEventPoster">Event poster (from your device)</label><input id="submitEventPoster" type="file" accept="image/*"><p class="muted">Choose an image from your computer, phone gallery or photos. JPG, PNG or WebP; maximum 5 MB.</p><img id="posterPreview" class="hidden" alt="Selected event poster preview" style="width:100%;max-width:220px;max-height:260px;object-fit:contain;border-radius:8px;margin-top:8px"></div>
 <div><label for="submitEventBooking">Official booking URL (optional)</label><input id="submitEventBooking" type="url" placeholder="https://..."></div>
 </div>
@@ -70,8 +70,8 @@
 <h3>My Theatre Requests</h3><div id="myTheatreRequests" class="muted">Loading requests…</div></div><div class="card"><h2>My Event Submissions</h2><p class="muted">Track whether each event is pending, approved or rejected.</p><div id="myEventSubmissions" class="muted">Loading submissions…</div></div>
 <div class="card"><h2>My Events</h2><p class="muted">Only events linked to your signed-in organizer account are shown.</p><div class="stats"><div class="card stat">My events<strong id="eventCount">0</strong></div><div class="card stat">Tickets booked<strong id="ticketCount">0</strong></div><div class="card stat">Booking value<strong id="salesValue">₹0</strong></div></div><p id="dataMessage" class="muted"></p></div>
 <div class="card"><h2>My Events</h2><div class="tablewrap"><table><thead><tr><th>Event</th><th>Date</th><th>Venue</th><th>Status</th></tr></thead><tbody id="events"></tbody></table></div></div>
-<div class="card" id="ticketManagerCard"><h2>Manage Event Tickets</h2><p class="muted">Add ticket categories and set the price and total quantity for each approved event.</p><label for="ticketEventSelect">Select your event</label><select id="ticketEventSelect"><option value="">Loading your events…</option></select><form id="ticketForm"><input id="ticketEditId" type="hidden"><label for="ticketName">Ticket name</label><input id="ticketName" maxlength="100" placeholder="e.g. Silver, Gold, VIP" required><label for="ticketPaymentUrl">Organiser Razorpay Payment Link</label><input id="ticketPaymentUrl" type="url" placeholder="https://rzp.io/..." required><p class="muted">Create a Razorpay Payment Link for this exact ticket price in your own Razorpay account. Paste the public checkout link here. Never enter API keys or passwords.</p><div class="row"><div><label for="ticketPrice">Ticket price (₹)</label><input id="ticketPrice" type="number" min="1" step="0.01" placeholder="499" required></div><div><label for="ticketQuantity">Total quantity</label><input id="ticketQuantity" type="number" min="1" step="1" placeholder="100" required></div></div><button id="saveTicket" type="submit">Add Ticket Type</button><button id="cancelTicketEdit" class="secondary hidden" type="button">Cancel Edit</button></form><p id="ticketManagerMessage" class="muted" aria-live="polite"></p><div id="ticketTypeList" class="muted">Choose an approved event to manage its tickets.</div></div>
-<div class="card" id="eventPaymentManager"><h2>Manage Event Payment Links</h2><p class="muted">Select one of your approved events. Add separate PayU and/or Razorpay links and ticket packages for that event.</p><label for="paymentEventSelect">Select event</label><select id="paymentEventSelect"><option value="">Loading your events…</option></select><div id="dashboardPayOptions"></div><button type="button" id="dashboardAddPayOption" class="secondary">+ Add payment option</button><button type="button" id="saveDashboardPayOptions">Save payment links for this event</button><p id="dashboardPaymentMessage" class="muted" aria-live="polite"></p></div><div class="card"><h2>Customer Bookings</h2><div class="tablewrap"><table><thead><tr><th>Customer</th><th>Event</th><th>Tickets</th><th>Amount</th><th>Payment</th><th>Ticket code</th><th>Booked</th></tr></thead><tbody id="bookings"></tbody></table></div></div>
+<div class="card" id="ticketManagerCard"><h2>Manage Event Tickets</h2><p class="muted">Add ticket categories and set the price and total quantity for each approved event.</p><label for="ticketEventSelect">Select your event</label><select id="ticketEventSelect"><option value="">Loading your events…</option></select><form id="ticketForm"><input id="ticketEditId" type="hidden"><label for="ticketName">Ticket name</label><input id="ticketName" maxlength="100" placeholder="e.g. Silver, Gold, VIP" required><div class="row"><div><label for="ticketPrice">Ticket price (₹)</label><input id="ticketPrice" type="number" min="1" step="0.01" placeholder="499" required></div><div><label for="ticketQuantity">Total quantity</label><input id="ticketQuantity" type="number" min="1" step="1" placeholder="100" required></div></div><button id="saveTicket" type="submit">Add Ticket Type</button><button id="cancelTicketEdit" class="secondary hidden" type="button">Cancel Edit</button></form><p id="ticketManagerMessage" class="muted" aria-live="polite"></p><div id="ticketTypeList" class="muted">Choose an approved event to manage its tickets.</div></div>
+<div class="card"><h2>Customer Bookings</h2><div class="tablewrap"><table><thead><tr><th>Customer</th><th>Event</th><th>Tickets</th><th>Amount</th><th>Payment</th><th>Ticket code</th><th>Booked</th></tr></thead><tbody id="bookings"></tbody></table></div></div>
 </section></main>
 <script>
 const db=supabase.createClient("https://pbtageddfdpnxgbhcdiw.supabase.co","sb_publishable_dBZQucklR1U4aR7oLVR-Jw__UPxqbJL");
@@ -163,7 +163,7 @@ async function loadOrganizerTicketManager(events){
 async function loadOrganizerTicketTypes(){
  const eventId=$("ticketEventSelect").value,root=$("ticketTypeList");root.replaceChildren();resetTicketForm();if(!eventId){root.textContent="Select an event first.";return;}
  $("ticketManagerMessage").textContent="Loading ticket types…";
- const {data,error}=await db.from("event_ticket_types").select("id,event_id,ticket_name,price,payment_url,quantity_total,quantity_sold,is_active,sort_order").eq("event_id",eventId).order("sort_order",{ascending:true});
+ const {data,error}=await db.from("event_ticket_types").select("id,event_id,ticket_name,price,quantity_total,quantity_sold,is_active,sort_order").eq("event_id",eventId).order("sort_order",{ascending:true});
  if(error){$("ticketManagerMessage").textContent="Could not load ticket types: "+error.message;return;}
  $("ticketManagerMessage").textContent="";if(!data||!data.length){root.textContent="No ticket categories added yet.";return;}
  data.forEach(ticket=>{
@@ -178,24 +178,44 @@ $("ticketEventSelect").addEventListener("change",loadOrganizerTicketTypes);$("ca
 $("ticketForm").addEventListener("submit",async ev=>{
  ev.preventDefault();const button=$("saveTicket"),eventId=$("ticketEventSelect").value,editId=$("ticketEditId").value;
  if(!eventId){$("ticketManagerMessage").textContent="Select an approved event first.";return;}
- const price=Number($("ticketPrice").value),quantity=Number($("ticketQuantity").value),name=$("ticketName").value.trim(),paymentUrl=$("ticketPaymentUrl").value.trim();
+ const price=Number($("ticketPrice").value),quantity=Number($("ticketQuantity").value),name=$("ticketName").value.trim();
  if(!name||!Number.isFinite(price)||price<=0||!Number.isInteger(quantity)||quantity<1){$("ticketManagerMessage").textContent="Enter a ticket name, a price above zero and a whole-number quantity.";return;}
-  if(!/^https:\/\/(rzp\.io|razorpay\.com)\//i.test(paymentUrl)){$("ticketManagerMessage").textContent="Enter a valid public Razorpay Payment Link beginning with https://rzp.io/ or https://razorpay.com/.";return;}
- button.disabled=true;$("ticketManagerMessage").textContent="Saving ticket type…";const values={ticket_name:name,price,quantity_total:quantity,payment_url:paymentUrl};
+ button.disabled=true;$("ticketManagerMessage").textContent="Saving ticket type…";const values={ticket_name:name,price,quantity_total:quantity,payment_url:null};
  const result=editId?await db.from("event_ticket_types").update(values).eq("id",editId).eq("event_id",eventId):await db.from("event_ticket_types").insert({...values,event_id:eventId,sort_order:Date.now()});
  button.disabled=false;if(result.error){$("ticketManagerMessage").textContent="Could not save ticket type: "+result.error.message;return;}
  $("ticketManagerMessage").textContent=editId?"Ticket type updated.":"Ticket type added.";await loadOrganizerTicketTypes();
+});
+async function loadOrganizerBankDetails(){
+ const {data:{user}}=await db.auth.getUser();if(!user)return;
+ const msg=$("organizerBankMessage"),status=$("organizerBankStatus");
+ const {data,error}=await db.from("organizer_bank_details").select("account_holder_name,bank_name,account_number,ifsc_code,branch_name,upi_id,verification_status,admin_note").eq("organizer_user_id",user.id).maybeSingle();
+ if(error){msg.textContent="Could not load bank details: "+error.message;return;}
+ if(!data){status.textContent="No bank account added yet.";return;}
+ $("bankHolderName").value=data.account_holder_name||"";$("bankName").value=data.bank_name||"";$("bankAccountNumber").value=data.account_number||"";$("bankConfirmAccountNumber").value=data.account_number||"";$("bankIfsc").value=data.ifsc_code||"";$("bankBranch").value=data.branch_name||"";$("bankUpi").value=data.upi_id||"";
+ status.textContent="Verification status: "+String(data.verification_status||"pending").toUpperCase()+(data.admin_note?" · Admin note: "+data.admin_note:"");
+}
+$("organizerBankForm").addEventListener("submit",async ev=>{
+ ev.preventDefault();const button=$("saveOrganizerBank"),msg=$("organizerBankMessage"),account=$("bankAccountNumber").value.trim(),confirmAccount=$("bankConfirmAccountNumber").value.trim(),ifsc=$("bankIfsc").value.trim().toUpperCase();
+ if(!/^\\d{8,30}$/.test(account)){msg.textContent="Enter a valid account number (8–30 digits).";return;}
+ if(account!==confirmAccount){msg.textContent="Account numbers do not match.";return;}
+ if(!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)){msg.textContent="Enter a valid 11-character IFSC code.";return;}
+ const {data:{user}}=await db.auth.getUser();if(!user){msg.textContent="Please log in again.";return;}
+ button.disabled=true;msg.textContent="Saving bank details…";
+ const row={organizer_user_id:user.id,account_holder_name:$("bankHolderName").value.trim(),bank_name:$("bankName").value.trim(),account_number:account,ifsc_code:ifsc,branch_name:$("bankBranch").value.trim(),upi_id:$("bankUpi").value.trim()||null};
+ const {error}=await db.from("organizer_bank_details").upsert(row,{onConflict:"organizer_user_id"});button.disabled=false;
+ if(error){msg.textContent="Could not save bank details: "+error.message;return;}
+ msg.textContent="Bank details saved. Admin verification is pending.";await loadOrganizerBankDetails();
 });
 async function loadDashboard(){
  const {data:{user},error:userError}=await db.auth.getUser();if(userError||!user)return;
  $("login").style.display="none";$("dashboard").style.display="block";$("logout").style.display="block";
  const m=user.user_metadata||{};const partnerType=m.organizer_type||"event";$("profileSummary").textContent=(m.full_name||"Partner")+" · "+(user.email||"")+" · "+(m.phone||"")+" · Partner type: "+partnerType;
  $("eventSubmissionForm").closest(".card").style.display=(partnerType==="event"||partnerType==="both")?"block":"none";$("myEventSubmissions").closest(".card").style.display=(partnerType==="event"||partnerType==="both")?"block":"none";$("theatrePartnerSection").style.display=(partnerType==="theatre"||partnerType==="both")?"block":"none";
- await loadMyEventSubmissions();await loadMyTheatreRequests();
- const {data:events,error:eventError}=await db.from("events").select("id,title,starts_at,venue_name,status,payment_options").eq("organizer_user_id",user.id).order("starts_at",{ascending:true});
+ await loadMyEventSubmissions();await loadMyTheatreRequests();await loadOrganizerBankDetails();
+ const {data:events,error:eventError}=await db.from("events").select("id,title,starts_at,venue_name,status").eq("organizer_user_id",user.id).order("starts_at",{ascending:true});
  if(eventError){$("dataMessage").textContent="Could not load events: "+eventError.message;return;}
  await loadOrganizerTicketManager(events||[]);
- organizerPaymentEvents=(events||[]).filter(e=>String(e.status||"").toLowerCase()==="published");const paymentSelect=$("paymentEventSelect");paymentSelect.innerHTML='<option value="">Select an event</option>';organizerPaymentEvents.forEach(e=>{const opt=document.createElement("option");opt.value=e.id;opt.textContent=e.title;paymentSelect.appendChild(opt);});if(organizerPaymentEvents.length){paymentSelect.value=organizerPaymentEvents[0].id;renderDashboardPaymentOptions(organizerPaymentEvents[0]);}else{$("dashboardPayOptions").innerHTML="";$("dashboardPaymentMessage").textContent="Payment links can be managed after an event is approved and published.";}const ids=(events||[]).map(e=>e.id);$("eventCount").textContent=ids.length;$("events").innerHTML="";
+const ids=(events||[]).map(e=>e.id);$("eventCount").textContent=ids.length;$("events").innerHTML="";
  (events||[]).forEach(e=>{const tr=document.createElement("tr");cell(tr,e.title);cell(tr,e.starts_at?new Date(e.starts_at).toLocaleString("en-IN"):"—");cell(tr,e.venue_name);cell(tr,e.status);$("events").appendChild(tr);});
  if(!ids.length){$("ticketCount").textContent="0";$("salesValue").textContent="₹0";$("bookings").innerHTML="";$("dataMessage").textContent="Your organizer account is ready. No events are linked to this account yet. Submit an event using this same verified email address.";return;}
  const {data:rows,error}=await db.from("event_bookings").select("id,event_id,customer_name,customer_mobile,ticket_quantity,ticket_amount,payment_status,ticket_code,created_at").in("event_id",ids).order("created_at",{ascending:false}).limit(1000);
@@ -204,13 +224,6 @@ async function loadDashboard(){
  (rows||[]).forEach(b=>{tickets+=Number(b.ticket_quantity||0);if(b.payment_status==="approved")sales+=Number(b.ticket_amount||0);const tr=document.createElement("tr");cell(tr,(b.customer_name||"Customer")+" · "+(b.customer_mobile||""));cell(tr,map[b.event_id]||"Event");cell(tr,b.ticket_quantity);cell(tr,"₹"+Number(b.ticket_amount||0).toFixed(2));cell(tr,b.payment_status);cell(tr,b.ticket_code||"—");cell(tr,b.created_at?new Date(b.created_at).toLocaleString("en-IN"):"—");$("bookings").appendChild(tr);});
  $("ticketCount").textContent=tickets;$("salesValue").textContent="₹"+sales.toFixed(2);$("dataMessage").textContent="Showing "+events.length+" event(s) and "+(rows||[]).length+" booking(s). Revenue counts approved payments only.";
 }
-let organizerPaymentEvents=[];
-function renderDashboardPaymentOptions(event){const root=$("dashboardPayOptions");root.innerHTML="";(Array.isArray(event.payment_options)?event.payment_options:[]).forEach(o=>addDashboardPayOptionRow(o.label||"",o.amount||"",o.url||"",o.gateway||"payu"));if(!root.children.length)addDashboardPayOptionRow();}
-function addDashboardPayOptionRow(label="",amount="",url="",gateway="payu"){const root=$("dashboardPayOptions"),row=document.createElement("div");row.className="row";row.style.cssText="border-top:1px solid #30303a;padding-top:10px;margin-top:10px";const gwWrap=document.createElement("div"),gwLabel=document.createElement("label"),gw=document.createElement("select");gwLabel.textContent="Payment gateway";gw.innerHTML='<option value="payu">PayU</option><option value="razorpay">Razorpay</option>';gw.value=gateway;gwWrap.append(gwLabel,gw);row.append(gwWrap);const field=(caption,placeholder,type,value)=>{const wrap=document.createElement("div"),lab=document.createElement("label"),input=document.createElement("input");lab.textContent=caption;input.placeholder=placeholder;input.type=type;input.value=value;if(type==="number"){input.min="1";input.step="0.01";}wrap.append(lab,input);row.append(wrap);return input;};const name=field("Ticket / payment option name","Advance – 1 person","text",label),price=field("Amount (₹)","499","number",amount),link=field("Payment link","Paste organiser payment link","url",url);const update=()=>link.placeholder=gw.value==="payu"?"https://u.payu.in/...":"https://rzp.io/...";gw.addEventListener("change",update);update();const remove=document.createElement("button");remove.type="button";remove.className="secondary";remove.textContent="Remove option";remove.style.gridColumn="1 / -1";remove.onclick=()=>row.remove();row.append(remove);}
-function collectDashboardPayOptions(){const options=[];for(const row of $("dashboardPayOptions").children){const gateway=row.children[0].querySelector("select").value,label=row.children[1].querySelector("input").value.trim(),rawAmount=row.children[2].querySelector("input").value.trim(),url=row.children[3].querySelector("input").value.trim();if(!label&&!rawAmount&&!url)continue;if(!label||!rawAmount||!url)return {error:"Complete every payment option or remove the empty row."};const amount=Number(rawAmount);if(!Number.isFinite(amount)||amount<=0)return {error:"Enter a valid amount greater than ₹0."};let parsed;try{parsed=new URL(url);}catch{return {error:"Enter a valid payment link."};}const payu=parsed.protocol==="https:"&&(parsed.hostname==="u.payu.in"||parsed.hostname.endsWith(".payu.in"));const razor=parsed.protocol==="https:"&&(parsed.hostname==="rzp.io"||parsed.hostname.endsWith(".rzp.io")||parsed.hostname==="razorpay.com"||parsed.hostname.endsWith(".razorpay.com"));if(!(gateway==="payu"?payu:razor))return {error:gateway==="payu"?"Enter a secure PayU link from u.payu.in.":"Enter a secure Razorpay link from rzp.io or razorpay.com."};options.push({gateway,label,amount,url:parsed.href});}return {options};}
-$("paymentEventSelect").addEventListener("change",()=>{const event=organizerPaymentEvents.find(e=>e.id===$("paymentEventSelect").value);if(event)renderDashboardPaymentOptions(event);});
-$("dashboardAddPayOption").addEventListener("click",()=>addDashboardPayOptionRow());
-$("saveDashboardPayOptions").addEventListener("click",async()=>{const eventId=$("paymentEventSelect").value,msg=$("dashboardPaymentMessage"),button=$("saveDashboardPayOptions");if(!eventId){msg.textContent="Select an event first.";return;}const result=collectDashboardPayOptions();if(result.error){msg.textContent=result.error;return;}const {data:{user}}=await db.auth.getUser();if(!user){msg.textContent="Please log in again.";return;}button.disabled=true;msg.textContent="Saving payment links…";const {error}=await db.from("events").update({payment_options:result.options}).eq("id",eventId).eq("organizer_user_id",user.id);button.disabled=false;if(error){msg.textContent="Could not save payment links: "+error.message;return;}const event=organizerPaymentEvents.find(e=>e.id===eventId);if(event)event.payment_options=result.options;msg.textContent="Payment links saved for this event.";});
 async function loadMyTheatreRequests(){
  const root=$("myTheatreRequests");const {data:{user}}=await db.auth.getUser();if(!user){root.textContent="Please sign in.";return;}
  const {data,error}=await db.from("theatre_owner_requests").select("id,requested_theatre_name,requested_theatre_city,theatre_id,status,created_at").eq("user_id",user.id).order("created_at",{ascending:false});
@@ -242,15 +255,6 @@ async function loadMyEventSubmissions(){
   root.appendChild(card);
  });
 }
-function addSubmissionPaymentOptionRow(gateway="payu",label="",amount="",url=""){
- const root=$("submissionPaymentOptions"),row=document.createElement("div");row.className="submission-payment-row";row.style.cssText="display:grid;grid-template-columns:1fr 1fr 1fr 2fr auto;gap:8px;align-items:end;margin:10px 0;padding:10px;border:1px solid #393944;border-radius:8px";
- const make=(caption,type,value,placeholder)=>{const wrap=document.createElement("div"),lab=document.createElement("label"),input=document.createElement("input");lab.textContent=caption;input.type=type;input.value=value;input.placeholder=placeholder;if(type==="number"){input.min="1";input.step="0.01";}if(type==="url")input.placeholder=placeholder;wrap.append(lab,input);row.append(wrap);return input;};
- const gwWrap=document.createElement("div"),gwLabel=document.createElement("label"),gw=document.createElement("select");gwLabel.textContent="Gateway";gw.innerHTML='<option value="payu">PayU</option><option value="razorpay">Razorpay</option>';gw.value=gateway;gwWrap.append(gwLabel,gw);row.append(gwWrap);
- make("Package / ticket name","text",label,"Advance – 1 person");make("Amount (₹)","number",amount,"499");const link=make("Payment link","url",url,"https://u.payu.in/...");const update=()=>link.placeholder=gw.value==="payu"?"https://u.payu.in/...":"https://rzp.io/...";gw.addEventListener("change",update);update();
- const remove=document.createElement("button");remove.type="button";remove.className="secondary";remove.textContent="Remove";remove.style.width="auto";remove.onclick=()=>row.remove();row.append(remove);root.append(row);
-}
-function collectSubmissionPaymentOptions(){const options=[];for(const row of $("submissionPaymentOptions").children){const gateway=row.children[0].querySelector("select").value,label=row.children[1].querySelector("input").value.trim(),amountRaw=row.children[2].querySelector("input").value.trim(),url=row.children[3].querySelector("input").value.trim();if(!label&&!amountRaw&&!url)continue;if(!label||!amountRaw||!url)return {error:"Complete every payment option or remove the empty row."};const amount=Number(amountRaw);if(!Number.isFinite(amount)||amount<=0)return {error:"Enter a valid payment amount greater than ₹0."};let parsed;try{parsed=new URL(url);}catch{return {error:"Enter a valid payment link."};}const payu=parsed.protocol==="https:"&&(parsed.hostname==="u.payu.in"||parsed.hostname.endsWith(".payu.in"));const razor=parsed.protocol==="https:"&&(parsed.hostname==="rzp.io"||parsed.hostname.endsWith(".rzp.io")||parsed.hostname==="razorpay.com"||parsed.hostname.endsWith(".razorpay.com"));if(!(gateway==="payu"?payu:razor))return {error:gateway==="payu"?"Enter a secure PayU link from u.payu.in.":"Enter a secure Razorpay link from rzp.io or razorpay.com."};options.push({gateway,label,amount,url:parsed.href});}return {options};}
-$("addSubmissionPaymentOption").addEventListener("click",()=>addSubmissionPaymentOptionRow());
 $("submitEventPoster").addEventListener("change",()=>{
  const file=$("submitEventPoster").files?.[0],preview=$("posterPreview");
  if(!file){preview.classList.add("hidden");preview.removeAttribute("src");return;}
@@ -267,7 +271,6 @@ $("eventSubmissionForm").addEventListener("submit",async ev=>{
  const ends=endsValue?new Date(endsValue):null;
  if(Number.isNaN(starts.getTime())){message.textContent="Enter a valid event start date and time.";return;}
  if(ends&&(!Number.isFinite(ends.getTime())||ends<=starts)){message.textContent="End date and time must be after the start date and time.";return;}
- const paymentResult=collectSubmissionPaymentOptions();if(paymentResult.error){message.textContent=paymentResult.error;return;}
  button.disabled=true;message.textContent="Submitting event for admin review…";
  const meta=user.user_metadata||{};
  let posterUrl=null;
@@ -294,15 +297,14 @@ $("eventSubmissionForm").addEventListener("submit",async ev=>{
   address:$("submitEventAddress").value.trim()||null,
   starts_at:starts.toISOString(),
   ends_at:ends?ends.toISOString():null,
-  price_from:paymentResult.options.length?Math.min(...paymentResult.options.map(option=>option.amount)):0,
+  price_from:0,
   poster_url:posterUrl,
   booking_url:$("submitEventBooking").value.trim()||null,
-  payment_options:paymentResult.options
  };
  const {error}=await db.from("event_submissions").insert(row);
  button.disabled=false;
  if(error){message.textContent="Could not submit event: "+error.message;return;}
- $("eventSubmissionForm").reset();$("submissionPaymentOptions").replaceChildren();$("posterPreview").classList.add("hidden");$("posterPreview").removeAttribute("src");
+ $("eventSubmissionForm").reset();$("posterPreview").classList.add("hidden");$("posterPreview").removeAttribute("src");
  message.textContent="Event submitted. It is pending admin approval and will appear on ShowMitra after approval.";
  await loadMyEventSubmissions();
 });
