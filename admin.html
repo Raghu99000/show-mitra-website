@@ -389,7 +389,7 @@ Stag Entry | 3999 | https://rzp.io/i/..."></textarea>
     <button type="button" class="secondary" onclick="loadEventRequests()">Refresh Requests</button>
     <div id="eventRequestMessage" class="small"></div>
     <div class="table-wrap">
-      <table><thead><tr><th>Event / Organiser</th><th>Contact</th><th>City / Venue</th><th>Date</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead><tbody id="eventRequestTable"></tbody></table>
+      <table><thead><tr><th>Event / Organiser</th><th>Contact</th><th>City / Venue</th><th>Date</th><th>Price</th><th>Status</th><th>Organizer Bank Details</th><th>Actions</th></tr></thead><tbody id="eventRequestTable"></tbody></table>
     </div>
     <input type="hidden" id="eventSubmissionEditId">
     <h3>Customer Event Bookings — UPI Verification</h3>
@@ -866,6 +866,15 @@ async function loadEventRequests(){
   const {data,error}=await db.from("event_submissions").select("*").order("created_at",{ascending:false});
   if(error){message.textContent="Could not load organiser requests: "+error.message+" — check that the organiser migration SQL has been run.";return;}
   allEventRequests=data||[];
+  const organizerIds=[...new Set(allEventRequests.map(r=>r.organizer_user_id).filter(Boolean))];
+  let bankByOrganizer={};
+  if(organizerIds.length){
+    const {data:bankRows,error:bankError}=await db.from("organizer_bank_details")
+      .select("organizer_user_id,account_holder_name,bank_name,account_number,ifsc_code,branch_name,upi_id,gst_number,pan_number,verification_status")
+      .in("organizer_user_id",organizerIds);
+    if(bankError){message.textContent="Loaded event requests, but bank details could not be loaded: "+bankError.message;return;}
+    bankByOrganizer=Object.fromEntries((bankRows||[]).map(b=>[b.organizer_user_id,b]));
+  }
   const pending=allEventRequests.filter(r=>r.review_status==="pending").length;
   message.textContent="Total requests: "+allEventRequests.length+" • Pending approval: "+pending;
   if(!allEventRequests.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=7;td.textContent="No organiser requests yet.";tr.appendChild(td);tbody.appendChild(tr);return;}
@@ -880,6 +889,20 @@ async function loadEventRequests(){
       r.review_status||"pending"
     ];
     values.forEach(value=>{const td=document.createElement("td");td.textContent=value||"—";td.style.whiteSpace="pre-line";tr.appendChild(td);});
+    const bank=bankByOrganizer[r.organizer_user_id];
+    const bankCell=document.createElement("td");
+    if(bank){
+      bankCell.style.whiteSpace="pre-line";
+      bankCell.textContent=(bank.account_holder_name||"")+
+        "\\n"+(bank.bank_name||"")+
+        "\\nA/C ••••"+String(bank.account_number||"").slice(-4)+
+        "\\nIFSC: "+(bank.ifsc_code||"—")+
+        "\\nVerification: "+String(bank.verification_status||"pending").toUpperCase();
+      const viewBank=document.createElement("button");viewBank.type="button";viewBank.className="secondary";viewBank.textContent="View bank details";
+      viewBank.onclick=()=>alert("Account holder: "+(bank.account_holder_name||"—")+"\\nBank: "+(bank.bank_name||"—")+"\\nAccount number: "+(bank.account_number||"—")+"\\nIFSC: "+(bank.ifsc_code||"—")+"\\nBranch: "+(bank.branch_name||"—")+"\\nUPI: "+(bank.upi_id||"—")+"\\nGSTIN: "+(bank.gst_number||"Not provided")+"\\nPAN: "+(bank.pan_number||"Not provided")+"\\nVerification: "+(bank.verification_status||"pending"));
+      bankCell.appendChild(document.createElement("br"));bankCell.appendChild(viewBank);
+    }else{bankCell.textContent="Bank details not submitted";}
+    tr.appendChild(bankCell);
     const actions=document.createElement("td");
     const edit=document.createElement("button");edit.textContent="Edit";edit.className="secondary";edit.onclick=()=>editEventRequest(r);
     const approve=document.createElement("button");approve.textContent="Approve";approve.className="approve";approve.disabled=r.review_status==="approved";approve.onclick=()=>approveEventRequest(r);
