@@ -78,8 +78,7 @@ export default async function handler(req, res) {
         { headers: { Authorization: "Basic " + auth } }
       );
       const verifiedPayment = await paymentResponse.json();
-      const expectedAmount = Math.round((Number(booking.ticket_amount) +
-        25 * Number(booking.ticket_quantity || 1) * 1.18) * 100);
+      const expectedAmount = Math.round(Number(booking.ticket_amount) * 100);
       if (!paymentResponse.ok || verifiedPayment.order_id !== orderId ||
           verifiedPayment.amount !== expectedAmount || verifiedPayment.currency !== "INR" ||
           verifiedPayment.status !== "captured") {
