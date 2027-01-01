@@ -48,7 +48,8 @@ async function load(){
  else if(range==="7"||range==="30"){start=new Date(now);start.setDate(start.getDate()-Number(range));}
  else if(range==="month")start=new Date(now.getFullYear(),now.getMonth(),1);
  const excludedEventIds=new Set((e.data||[]).filter(x=>x.exclude_from_financial_reports).map(x=>x.id));
- const bookings=(b.data||[]).filter(x=>!excludedEventIds.has(x.event_id)&&(!start||new Date(x.created_at)>=start));
+ const visibleBookings=(b.data||[]).filter(x=>!start||new Date(x.created_at)>=start);
+ const bookings=visibleBookings.filter(x=>!excludedEventIds.has(x.event_id));
  const payouts=(p.data||[]).filter(x=>!excludedEventIds.has(x.event_id)&&(!start||new Date(x.created_at)>=start));
  const eventMap=Object.fromEntries((e.data||[]).map(x=>[x.id,x.title]));
  const organizerByEvent=Object.fromEntries((e.data||[]).map(x=>[x.id,x.organizer_user_id||"unknown"]));
@@ -57,7 +58,8 @@ async function load(){
  if(!s.error)(s.data||[]).forEach(x=>{if(x.organizer_user_id&&x.organizer_name&&!organizerNames[x.organizer_user_id])organizerNames[x.organizer_user_id]=x.organizer_name;});
  if(!bank.error)(bank.data||[]).forEach(x=>{if(x.organizer_user_id&&x.account_holder_name&&!organizerNames[x.organizer_user_id])organizerNames[x.organizer_user_id]=x.account_holder_name;});
  const groups={};let tickets=0,gross=0;
- bookings.forEach(x=>{const q=Number(x.ticket_quantity||0),a=Number(x.ticket_amount||0);tickets+=q;gross+=a;const k=x.event_id||"unknown";if(!groups[k])groups[k]={tickets:0,gross:0};groups[k].tickets+=q;groups[k].gross+=a;});
+ bookings.forEach(x=>{const q=Number(x.ticket_quantity||0),a=Number(x.ticket_amount||0);tickets+=q;gross+=a;});
+ visibleBookings.forEach(x=>{const q=Number(x.ticket_quantity||0),a=Number(x.ticket_amount||0),k=x.event_id||"unknown";if(!groups[k])groups[k]={tickets:0,gross:0};groups[k].tickets+=q;groups[k].gross+=a;});
  const organizers={};
  bookings.forEach(x=>{const id=organizerByEvent[x.event_id]||"unknown";if(!organizers[id])organizers[id]={tickets:0,gross:0,payouts:0,events:[]};organizers[id].tickets+=Number(x.ticket_quantity||0);organizers[id].gross+=Number(x.ticket_amount||0);const eventLabel=eventTitleById[x.event_id]||"Event ID missing";if(!organizers[id].events.includes(eventLabel))organizers[id].events.push(eventLabel);});
  payouts.forEach(x=>{const id=x.organizer_user_id||"unknown";if(!organizers[id])organizers[id]={tickets:0,gross:0,payouts:0};organizers[id].payouts+=Number(x.net_amount||0);});
@@ -71,7 +73,7 @@ async function load(){
  currentReport={range,tickets,gross,fee,gst,totalFee,settled,remaining:gross-settled,groups,eventMap,monthlyRows,organizerRows,excludedEventIds:[...excludedEventIds]};
  $("tickets").textContent=tickets.toLocaleString("en-IN");$("gross").textContent=money(gross);$("fee").textContent=money(fee);$("gst").textContent=money(gst);$("totalFee").textContent=money(totalFee);$("revenue").textContent=money(fee);$("settled").textContent=money(settled);$("remaining").textContent=money(gross-settled);
  $("rows").innerHTML="";Object.entries(groups).sort((a,b)=>b[1].gross-a[1].gross).forEach(([id,x])=>{const tr=document.createElement("tr");[eventMap[id]||"Unknown event",x.tickets.toLocaleString("en-IN"),money(x.gross),money(x.tickets*FEE),money(x.tickets*FEE*GST),money(x.tickets*FEE*(1+GST))].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td);});
- const action=document.createElement("td"),toggle=document.createElement("input");toggle.type="checkbox";toggle.checked=excludedEventIds.has(id);toggle.title="Exclude this event from financial reports";toggle.addEventListener("change",async()=>{toggle.disabled=true;const {error}=await db.from("events").update({exclude_from_financial_reports:toggle.checked}).eq("id",id);if(error){toggle.checked=!toggle.checked;$("msg").textContent="Could not update event: "+error.message;}else{await load();$("msg").textContent="Financial exclusion updated.";}});action.appendChild(toggle);tr.appendChild(action);$("rows").appendChild(tr);});
+ const action=document.createElement("td"),toggle=document.createElement("input");toggle.type="checkbox";toggle.checked=excludedEventIds.has(id);toggle.title="Check to exclude this event from financial reports";toggle.addEventListener("change",async()=>{toggle.disabled=true;const {error}=await db.from("events").update({exclude_from_financial_reports:toggle.checked}).eq("id",id);if(error){toggle.checked=!toggle.checked;$("msg").textContent="Could not update event: "+error.message;}else{await load();$("msg").textContent="Financial exclusion updated.";}});action.appendChild(toggle);tr.appendChild(action);$("rows").appendChild(tr);});
  if(!Object.keys(groups).length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=7;td.textContent="No approved event bookings in this date range.";tr.appendChild(td);$("rows").appendChild(tr);}
  $("organizerRows").innerHTML="";
  organizerRows.forEach(([id,x])=>{const tr=document.createElement("tr");[id==="unknown"?"Unassigned organiser":(organizerNames[id]||"Name not available"),id,x.events.join("; "),x.tickets.toLocaleString("en-IN"),money(x.gross),money(x.tickets*FEE),money(x.tickets*FEE*GST),money(x.payouts),money(x.gross-x.payouts)].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td);});$("organizerRows").appendChild(tr);});
