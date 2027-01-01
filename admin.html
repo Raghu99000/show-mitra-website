@@ -434,8 +434,8 @@ Stag Entry | 3999 | https://rzp.io/i/..."></textarea>
     <p class="small">Estimated booking economics for referred events. GST is separated from platform-fee revenue. Gateway charges are shown separately and must be reconciled against actual gateway statements.</p>
     <div class="form-grid">
       <div class="card"><div class="small">Approved paid tickets</div><h2 id="refLedgerTickets">0</h2></div>
-      <div class="card"><div class="small">Platform fee collected (₹20 × tickets)</div><h2 id="refLedgerGross">₹0.00</h2></div>
-      <div class="card"><div class="small">Illustrative GST portion (18%)</div><h2 id="refLedgerGst">₹0.00</h2></div>
+      <div class="card"><div class="small">Platform fee collected (₹25 + 18% GST per ticket)</div><h2 id="refLedgerGross">₹0.00</h2></div>
+      <div class="card"><div class="small">GST portion on platform fee (18%)</div><h2 id="refLedgerGst">₹0.00</h2></div>
       <div class="card"><div class="small">Platform fee before gateway / other costs</div><h2 id="refLedgerNet">₹0.00</h2></div>
       <div class="card"><div class="small">Approved / pending referral rewards</div><h2 id="refLedgerRewards">₹0.00</h2></div>
     </div>
@@ -446,7 +446,7 @@ Stag Entry | 3999 | https://rzp.io/i/..."></textarea>
         <tbody id="referralEarningsLedgerTable"></tbody>
       </table>
     </div>
-    <p class="small">*Illustration assumes ₹20 platform fee and 18% GST on that fee. Gateway charges are per transaction (estimated ₹2–₹3 as discussed), so they are not deducted here without the actual transaction count and gateway settlement data. This is a management estimate, not a tax calculation or accounting ledger.</p>
+    <p class="small">*Calculation assumes ₹25 platform fee per approved ticket and 18% GST on that platform fee. Gateway charges are per transaction (estimated ₹2–₹3 as discussed), so they are not deducted here without the actual transaction count and gateway settlement data. This is a management estimate, not a tax calculation or accounting ledger.</p>
     <h3 style="margin-top:28px">Referral Withdrawal Requests</h3>
     <p class="small">Review separate withdrawal requests for each admin-approved milestone or additional-ticket batch. Record the UTR/payment reference when marking a request paid.</p>
     <button type="button" class="secondary" onclick="loadReferralWithdrawalsAdmin()">Refresh Withdrawal Requests</button>
@@ -1889,7 +1889,7 @@ function renderReferralEarningsLedger(){
   tbody.innerHTML="";
   const events=[...new Map(referralAdminRows.filter(r=>r.event_id).map(r=>[r.event_id,r])).values()];
   const tickets=events.reduce((sum,r)=>sum+Math.max(0,Number(r.ticket_count)||0),0);
-  const platformFee=20;
+  const platformFee=25;
   const gstRate=0.18;
   const feeWithGst=platformFee*(1+gstRate);
   const gross=tickets*feeWithGst;
