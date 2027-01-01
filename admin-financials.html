@@ -6,7 +6,8 @@
 </style></head><body>
 <header><strong style="color:#ff315c">SHOWMITRA · FINANCIAL OVERVIEW</strong><a href="admin.html" style="color:#ff8097">Back to Admin</a></header>
 <main><h1>Financial Overview</h1><p class="muted">Event booking figures from approved event bookings only. Platform fee: ₹25 per approved ticket; GST: 18% on platform fee.</p>
-<section class="panel"><h2>Financial Settings</h2><p class="muted">Changes here apply to event financial reports and CSV exports. Movie booking fees remain separate.</p><label>Event platform fee per ticket (₹)</label><input id="feeSetting" type="number" min="0" step="0.01" value="25"><label>GST on platform fee (%)</label><input id="gstSetting" type="number" min="0" max="100" step="0.01" value="18"><button id="saveSettings" type="button">Save financial settings</button><p id="settingsMsg" class="muted">Current settings: ₹25 fee + 18% GST.</p></section>\n<div class="panel"><label>Date range </label><select id="range"><option value="all">All time</option><option value="today">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="month">This month</option></select><button id="refresh">Refresh figures</button><button id="exportCsv" type="button">Download CSV for Excel</button><p id="msg" class="msg">Loading…</p></div>
+<section class="panel"><h2>Financial Settings</h2><p class="muted">Changes here apply to event financial reports and CSV exports. Movie booking fees remain separate.</p><label>Event platform fee per ticket (₹)</label><input id="feeSetting" type="number" min="0" step="0.01" value="25"><label>GST on platform fee (%)</label><input id="gstSetting" type="number" min="0" max="100" step="0.01" value="18"><button id="saveSettings" type="button">Save financial settings</button><p id="settingsMsg" class="muted">Current settings: ₹25 fee + 18% GST.</p></section>
+<div class="panel"><label>Date range </label><select id="range"><option value="all">All time</option><option value="today">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="month">This month</option></select><button id="refresh">Refresh figures</button><button id="exportCsv" type="button">Download CSV for Excel</button><p id="msg" class="msg">Loading…</p></div>
 <div class="grid">
 <div class="card">Approved tickets<div class="stat" id="tickets">0</div></div>
 <div class="card">Gross event revenue<div class="stat" id="gross">₹0.00</div></div>
@@ -33,7 +34,9 @@ async function load(){
  if(authError||!user){$("msg").textContent="Please sign in through the ShowMitra admin dashboard first, then open this page.";return;}
  const {data:role,error:roleError}=await db.from("user_roles").select("role").eq("user_id",user.id).maybeSingle();
  if(roleError||role?.role!=="admin"){$("msg").textContent="Access denied. Admin account required.";return;}
- const settingsResult=await db.from("platform_financial_settings").select("platform_fee,gst_rate").eq("id",1).maybeSingle();\n if(settingsResult.error||!settingsResult.data){FEE=25;GST=.18;$("feeSetting").value=25;$("gstSetting").value=18;$("settingsMsg").textContent="Could not load saved settings: "+(settingsResult.error?.message||"Settings row not found")+". Reports are loading with default values ₹25 + 18% GST.";}else{FEE=Number(settingsResult.data.platform_fee);GST=Number(settingsResult.data.gst_rate)/100;$("feeSetting").value=FEE;$("gstSetting").value=(GST*100).toFixed(2);$("settingsMsg").textContent="Current settings loaded: "+money(FEE)+" per ticket + "+(GST*100)+"% GST."; }\n $("msg").textContent="Loading approved event bookings and payout records…";
+ const settingsResult=await db.from("platform_financial_settings").select("platform_fee,gst_rate").eq("id",1).maybeSingle();
+ if(settingsResult.error||!settingsResult.data){FEE=25;GST=.18;$("feeSetting").value=25;$("gstSetting").value=18;$("settingsMsg").textContent="Could not load saved settings: "+(settingsResult.error?.message||"Settings row not found")+". Reports are loading with default values ₹25 + 18% GST.";}else{FEE=Number(settingsResult.data.platform_fee);GST=Number(settingsResult.data.gst_rate)/100;$("feeSetting").value=FEE;$("gstSetting").value=(GST*100).toFixed(2);$("settingsMsg").textContent="Current settings loaded: "+money(FEE)+" per ticket + "+(GST*100)+"% GST."; }
+ $("msg").textContent="Loading approved event bookings and payout records…";
  const [b,p,e,s,bank]=await Promise.all([
   db.from("event_bookings").select("event_id,ticket_quantity,ticket_amount,created_at,payment_status").eq("payment_status","approved").order("created_at",{ascending:false}).limit(10000),
   db.from("organizer_payouts").select("organizer_user_id,event_id,net_amount,status,created_at").limit(10000),
@@ -104,7 +107,8 @@ $("exportCsv").onclick=()=>{
  lines.push([],["Monthly summary"],["Month","Tickets","Gross revenue","Platform fee","GST","Fee incl. GST","Recorded payouts"]);
  r.monthlyRows.forEach(([key,x])=>lines.push([key,x.tickets,x.gross.toFixed(2),(x.tickets*FEE).toFixed(2),(x.tickets*FEE*GST).toFixed(2),(x.tickets*FEE*(1+GST)).toFixed(2),x.payouts.toFixed(2)]));
  lines.push([],["Note","Operational estimate only. Gateway charges, refunds, chargebacks, referral rewards and other costs are not deducted. Reconcile with actual bank and gateway records."]);
- const csv="\uFEFF"+lines.map(row=>row.map(csvCell).join(",")).join("\r\n");
+ const csv="\uFEFF"+lines.map(row=>row.map(csvCell).join(",")).join("\r
+");
  const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"}),url=URL.createObjectURL(blob),a=document.createElement("a");
  a.href=url;a.download="showmitra-financial-report.csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
 };
