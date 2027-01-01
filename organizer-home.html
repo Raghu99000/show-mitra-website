@@ -3,8 +3,11 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#09090d;color:#f5f5f7;font:15px Arial,sans-serif}header{padding:20px 5%;background:#15151c;border-bottom:1px solid #292932;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}h1{font-size:22px;margin:0;color:#ff365f}main{max-width:1150px;margin:28px auto;padding:0 16px}.card{background:#15151c;border:1px solid #292932;border-radius:14px;padding:20px;margin-bottom:18px}.login{max-width:560px;margin:40px auto}input,select,button{width:100%;padding:13px;border-radius:8px;border:1px solid #393944;background:#0e0e14;color:white;margin:7px 0;font-size:15px}label{display:block;margin:12px 0 5px;color:#ddd}button{background:#e92950;border:0;font-weight:700;cursor:pointer}button.secondary{background:#292932}button:disabled{opacity:.45;cursor:not-allowed}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}.stat strong{display:block;font-size:25px;margin-top:8px}table{width:100%;border-collapse:collapse;min-width:700px}th,td{text-align:left;padding:12px;border-bottom:1px solid #30303a;vertical-align:top}th{color:#ff8da3}.tablewrap{overflow:auto}.muted{color:#aaa;font-size:13px}#dashboard{display:none}.error{color:#ff8da3;white-space:pre-wrap}.success{color:#8be0a4;white-space:pre-wrap}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.hidden{display:none!important}.choice{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin:10px 0}.choice label{display:flex;gap:8px;align-items:center;margin:0}.choice input{width:auto;margin:0}@media(max-width:600px){.row{grid-template-columns:1fr}.login{margin:20px auto}}
-/* Dashboard is a separate page; never render login or registration here. */
-#loginGate,#login{display:none!important}#dashboard{display:block!important}
+/* Dashboard is a separate page; keep the organizer overview card at the bottom. */
+#loginGate,#login{display:none!important}
+#dashboard{display:flex!important;flex-direction:column;min-height:calc(100vh - 92px)}
+#dashboard > .card:first-child{order:99;margin-top:24px}
+@media(max-width:600px){#dashboard > .card:first-child{margin-top:18px}}
 </style></head><body>
 <header><h1>SHOWMITRA · ORGANIZER</h1><button id="logout" class="secondary" style="width:auto;display:none">Logout</button></header>
 <main>
