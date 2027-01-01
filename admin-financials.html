@@ -6,7 +6,7 @@
 </style></head><body>
 <header><strong style="color:#ff315c">SHOWMITRA · FINANCIAL OVERVIEW</strong><a href="admin.html" style="color:#ff8097">Back to Admin</a></header>
 <main><h1>Financial Overview</h1><p class="muted">Event booking figures from approved event bookings only. Platform fee: ₹25 per approved ticket; GST: 18% on platform fee.</p>
-<div class="panel"><label>Date range </label><select id="range"><option value="all">All time</option><option value="today">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="month">This month</option></select><button id="refresh">Refresh figures</button><p id="msg" class="msg">Loading…</p></div>
+<div class="panel"><label>Date range </label><select id="range"><option value="all">All time</option><option value="today">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="month">This month</option></select><button id="refresh">Refresh figures</button><button id="exportCsv" type="button">Download CSV for Excel</button><p id="msg" class="msg">Loading…</p></div>
 <div class="grid">
 <div class="card">Approved tickets<div class="stat" id="tickets">0</div></div>
 <div class="card">Gross event revenue<div class="stat" id="gross">₹0.00</div></div>
@@ -23,6 +23,7 @@
 <script>
 const db=window.supabase.createClient("https://pbtageddfdpnxgbhcdiw.supabase.co","sb_publishable_dBZQucklR1U4aR7oLVR-Jw__UPxqbJL");
 const $=id=>document.getElementById(id),FEE=25,GST=.18;
+let currentReport=null;
 const money=n=>"₹"+Number(n||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
 async function load(){
  $("msg").textContent="Checking admin access…";
@@ -48,11 +49,34 @@ async function load(){
  const groups={};let tickets=0,gross=0;
  bookings.forEach(x=>{const q=Number(x.ticket_quantity||0),a=Number(x.ticket_amount||0);tickets+=q;gross+=a;const k=x.event_id||"unknown";if(!groups[k])groups[k]={tickets:0,gross:0};groups[k].tickets+=q;groups[k].gross+=a;});
  const fee=tickets*FEE,gst=fee*GST,totalFee=fee+gst,settled=payouts.reduce((s,x)=>s+Number(x.net_amount||0),0);
+ currentReport={range,tickets,gross,fee,gst,totalFee,settled,remaining:gross-settled,groups,eventMap};
  $("tickets").textContent=tickets.toLocaleString("en-IN");$("gross").textContent=money(gross);$("fee").textContent=money(fee);$("gst").textContent=money(gst);$("totalFee").textContent=money(totalFee);$("revenue").textContent=money(fee);$("settled").textContent=money(settled);$("remaining").textContent=money(gross-settled);
  $("rows").innerHTML="";Object.entries(groups).sort((a,b)=>b[1].gross-a[1].gross).forEach(([id,x])=>{const tr=document.createElement("tr");[eventMap[id]||"Unknown event",x.tickets.toLocaleString("en-IN"),money(x.gross),money(x.tickets*FEE),money(x.tickets*FEE*GST),money(x.tickets*FEE*(1+GST))].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td);});$("rows").appendChild(tr);});
  if(!Object.keys(groups).length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.textContent="No approved event bookings in this date range.";tr.appendChild(td);$("rows").appendChild(tr);}
  $("msg").textContent="Loaded "+bookings.length+" approved booking records and "+payouts.length+" payout records."+(errors.length?" "+errors.join(" | "):"");
 }
+
+function csvCell(value){return '"'+String(value??"").replaceAll('"','""')+'"';}
+$("exportCsv").onclick=()=>{
+ if(!currentReport){$("msg").textContent="Load the financial figures before exporting.";return;}
+ const r=currentReport,lines=[
+  ["ShowMitra Financial Overview"],["Date range",r.range],
+  ["Approved tickets",r.tickets],["Gross event revenue",r.gross.toFixed(2)],
+  ["Platform fee (₹25 per ticket)",r.fee.toFixed(2)],
+  ["GST on platform fee (18%)",r.gst.toFixed(2)],
+  ["Total platform fee including GST",r.totalFee.toFixed(2)],
+  ["Platform revenue before costs",r.fee.toFixed(2)],
+  ["Recorded organiser settlements",r.settled.toFixed(2)],
+  ["Remaining after recorded settlements",r.remaining.toFixed(2)],[],
+  ["Event","Tickets","Gross revenue","Platform fee","GST","Fee incl. GST"]
+ ];
+ Object.entries(r.groups).sort((a,b)=>b[1].gross-a[1].gross).forEach(([id,x])=>lines.push([r.eventMap[id]||"Unknown event",x.tickets,x.gross.toFixed(2),(x.tickets*FEE).toFixed(2),(x.tickets*FEE*GST).toFixed(2),(x.tickets*FEE*(1+GST)).toFixed(2)]));
+ lines.push([],["Note","Operational estimate only. Gateway charges, refunds, chargebacks, referral rewards and other costs are not deducted. Reconcile with actual bank and gateway records."]);
+ const csv="\uFEFF"+lines.map(row=>row.map(csvCell).join(",")).join("\r\n");
+ const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="showmitra-financial-report.csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+};
+
 $("refresh").onclick=load;$("range").onchange=load;
 (async()=>{const {data:{session}}=await db.auth.getSession();if(!session){$("msg").textContent="Please sign in through admin.html first, then open this page.";return;}await load();})();
 </script></body></html>
