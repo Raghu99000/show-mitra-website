@@ -54,6 +54,10 @@
 </div>
 <label for="submitEventAddress">Full venue address</label><textarea id="submitEventAddress" placeholder="Street, area, city, PIN code"></textarea>
 <label for="submitEventDescription">Full event description *</label><textarea id="submitEventDescription" required placeholder="Describe the event, performers, programme, age restrictions, entry rules and other important details"></textarea>
+<h3>Ticket Categories &amp; Pricing</h3>
+<p class="muted">Add each ticket type the customer can buy. Set the price and total number of tickets available. These will be created when admin approves your event.</p>
+<div id="submissionTicketCategories"></div>
+<button type="button" class="secondary" id="addSubmissionTicket">+ Add Ticket Category</button>
 <button id="submitEventButton" type="submit">Save Event Details &amp; Continue to Bank Details</button>
 <p id="submitEventMessage" class="error" aria-live="polite"></p>
 </form></div>
@@ -275,6 +279,18 @@ $("submitEventPoster").addEventListener("change",()=>{
  preview.src=URL.createObjectURL(file);preview.classList.remove("hidden");
 });
 let pendingEventSubmission=null;
+function addSubmissionTicketRow(name="",price="",quantity=""){
+ const root=$("submissionTicketCategories"),row=document.createElement("div");
+ row.className="card";row.style.cssText="padding:14px;margin:10px 0;border:1px solid #393944";
+ const fields=document.createElement("div");fields.className="row";
+ const makeField=(labelText,type,placeholder,min)=>{const wrap=document.createElement("div"),label=document.createElement("label"),input=document.createElement("input");label.textContent=labelText;input.type=type;input.required=true;input.placeholder=placeholder;if(type==="number"){input.min=min;input.step=type==="number"&&labelText.includes("Price")?"0.01":"1";}input.value=labelText.includes("name")?name:labelText.includes("Price")?price:quantity;wrap.append(label,input);fields.appendChild(wrap);return input;};
+ const ticketName=makeField("Ticket category name *","text","e.g. General, Silver, VIP"),ticketPrice=makeField("Ticket price (₹) *","number","499","0.01"),ticketQuantity=makeField("Total tickets available *","number","100","1");
+ ticketPrice.min="1";ticketQuantity.min="1";ticketQuantity.step="1";
+ const remove=document.createElement("button");remove.type="button";remove.className="secondary";remove.textContent="Remove category";remove.style.width="auto";remove.onclick=()=>row.remove();
+ row.append(fields,remove);root.appendChild(row);
+}
+$("addSubmissionTicket").addEventListener("click",()=>addSubmissionTicketRow());
+addSubmissionTicketRow("General","","");
 $("eventSubmissionForm").addEventListener("submit",async ev=>{
  ev.preventDefault();
  const message=$("submitEventMessage"),button=$("submitEventButton");
@@ -292,11 +308,13 @@ $("eventSubmissionForm").addEventListener("submit",async ev=>{
   if(uploadError){button.disabled=false;message.textContent="Poster upload failed: "+uploadError.message+". Please ensure the event-posters storage bucket and policies are configured.";return;}
   posterUrl=db.storage.from("event-posters").getPublicUrl(objectPath).data.publicUrl;
  }
+ const ticketCategories=[...$("submissionTicketCategories").children].map(card=>{const inputs=card.querySelectorAll("input");return {ticket_name:inputs[0].value.trim(),price:Number(inputs[1].value),quantity_total:Number(inputs[2].value)};});
+ if(!ticketCategories.length||ticketCategories.some(t=>!t.ticket_name||!Number.isFinite(t.price)||t.price<=0||!Number.isInteger(t.quantity_total)||t.quantity_total<1)){button.disabled=false;message.textContent="Add at least one ticket category with a valid price and whole-number quantity.";return;}
  pendingEventSubmission={
   organizer_user_id:user.id,organizer_name:meta.full_name||"Organizer",organizer_phone:meta.phone||"",organizer_email:user.email||"",
   title:$("submitEventTitle").value.trim(),description:$("submitEventDescription").value.trim(),category:$("submitEventCategory").value,
   city:$("submitEventCity").value.trim(),venue_name:$("submitEventVenue").value.trim(),address:$("submitEventAddress").value.trim()||null,
-  starts_at:starts.toISOString(),ends_at:ends?ends.toISOString():null,price_from:0,poster_url:posterUrl,booking_url:$("submitEventBooking").value.trim()||null
+  starts_at:starts.toISOString(),ends_at:ends?ends.toISOString():null,price_from:Math.min(...ticketCategories.map(t=>t.price)),ticket_categories:ticketCategories,poster_url:posterUrl,booking_url:$("submitEventBooking").value.trim()||null
  };
  button.disabled=false;
  message.textContent="Step 1 complete. Now enter your bank account details. Your event will be submitted for admin approval only after you save your bank details.";
