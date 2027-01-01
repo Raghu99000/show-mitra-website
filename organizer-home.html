@@ -206,7 +206,7 @@ async function loadOrganizerBankDetails(){
 $("organizerBankForm").addEventListener("submit",async ev=>{
  ev.preventDefault();const button=$("saveOrganizerBank"),msg=$("organizerBankMessage"),account=$("bankAccountNumber").value.trim(),confirmAccount=$("bankConfirmAccountNumber").value.trim(),ifsc=$("bankIfsc").value.trim().toUpperCase();
  if(!pendingEventSubmission){msg.textContent="Please complete the event details first.";return;}
- if(!/^\\d{8,30}$/.test(account)){msg.textContent="Enter a valid account number (8–30 digits).";return;}
+ if(!/^\d{8,30}$/.test(account)){msg.textContent="Enter a valid account number (8–30 digits).";return;}
  if(account!==confirmAccount){msg.textContent="Account numbers do not match.";return;}
  if(!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)){msg.textContent="Enter a valid 11-character IFSC code.";return;}
  const gst=$("bankGst").value.trim().toUpperCase(),pan=$("bankPan").value.trim().toUpperCase();
