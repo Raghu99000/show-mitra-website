@@ -16,7 +16,6 @@ export default async function handler(req,res){
   if(!br.ok)return json(res,502,{error:"Could not load booking."});
   const booking=(await br.json())[0];
   if(!booking||booking.user_id!==user.id)return json(res,404,{error:"Booking not found."});
-  if(booking.payment_status==="approved")return json(res,200,{success:true,ticket_code:null});
   if(booking.razorpay_order_id!==razorpay_order_id)return json(res,400,{error:"Payment order does not match booking."});
   const expected=crypto.createHmac("sha256",secret).update(razorpay_order_id+"|"+razorpay_payment_id).digest("hex");
   const a=Buffer.from(expected),b=Buffer.from(razorpay_signature);
