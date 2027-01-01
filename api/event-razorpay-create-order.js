@@ -8,7 +8,7 @@ export default async function handler(req,res){
  const token=String(req.headers.authorization||"").replace(/^Bearer\s+/i,"");
  const {event_id,ticket_type_id=null,quantity=1,mobile}=req.body||{};
  if(!token||!event_id||!Number.isInteger(quantity)||quantity<1||quantity>10||!/^[0-9]{10}$/.test(String(mobile||"")))return json(res,400,{error:"Booking details are incomplete."});
- const key=env.RAZORPAY_TEST_KEY_ID||env.RAZORPAY_KEY_ID,secret=env.RAZORPAY_TEST_KEY_SECRET||env.RAZORPAY_KEY_SECRET;
+ const key=env.RAZORPAY_KEY_ID||env.RAZORPAY_TEST_KEY_ID,secret=env.RAZORPAY_KEY_SECRET||env.RAZORPAY_TEST_KEY_SECRET;
  if(!env.SUPABASE_URL||!env.SUPABASE_SERVICE_ROLE_KEY||!key||!secret)return json(res,500,{error:"Payment configuration is incomplete."});
  try{
   const ur=await fetch(env.SUPABASE_URL+"/auth/v1/user",{headers:{apikey:env.SUPABASE_SERVICE_ROLE_KEY,Authorization:"Bearer "+token}});
