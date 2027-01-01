@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ShowMitra · Financial Overview</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080d18;color:#f4f6fb;font:15px Arial,sans-serif}header{padding:18px 5%;background:#101827;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}main{max-width:1250px;margin:auto;padding:24px 18px}.panel,.card{background:#111c2e;border:1px solid #26364e;border-radius:13px;padding:18px;margin:14px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.stat{font-size:25px;font-weight:bold;margin-top:9px}input,select,button{padding:11px;border-radius:7px;border:1px solid #344158;background:#0d1728;color:white;margin:4px}button{background:#ff315c;border:0;font-weight:bold;cursor:pointer}.muted{color:#aab5c8;font-size:13px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:760px}th,td{text-align:left;padding:11px;border-bottom:1px solid #26364e;font-size:13px}th{color:#ff8097}.msg{white-space:pre-wrap;color:#ffb2c2}
+</style></head><body>
+<header><strong style="color:#ff315c">SHOWMITRA · FINANCIAL OVERVIEW</strong><a href="admin.html" style="color:#ff8097">Back to Admin</a></header>
+<main><h1>Financial Overview</h1><p class="muted">Event booking figures from approved event bookings only. Platform fee: ₹25 per approved ticket; GST: 18% on platform fee.</p>
+<div class="panel"><label>Date range </label><select id="range"><option value="all">All time</option><option value="today">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="month">This month</option></select><button id="refresh">Refresh figures</button><p id="msg" class="msg">Loading…</p></div>
+<div class="grid">
+<div class="card">Approved tickets<div class="stat" id="tickets">0</div></div>
+<div class="card">Gross event revenue<div class="stat" id="gross">₹0.00</div></div>
+<div class="card">ShowMitra platform fee<div class="stat" id="fee">₹0.00</div></div>
+<div class="card">GST on platform fee<div class="stat" id="gst">₹0.00</div></div>
+<div class="card">Total platform fee incl. GST<div class="stat" id="totalFee">₹0.00</div></div>
+<div class="card">Platform revenue before costs<div class="stat" id="revenue">₹0.00</div></div>
+<div class="card">Recorded organiser settlements<div class="stat" id="settled">₹0.00</div></div>
+<div class="card">Remaining after recorded settlements<div class="stat" id="remaining">₹0.00</div></div>
+</div>
+<section class="panel"><h2>Event-wise financial summary</h2><div class="tablewrap"><table><thead><tr><th>Event</th><th>Tickets</th><th>Gross revenue</th><th>Platform fee</th><th>GST</th><th>Fee incl. GST</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<p class="muted">Important: This is an operational estimate, not a tax or accounting ledger. Gateway charges, refunds, chargebacks, referral rewards and other costs are not deducted because they need verified transaction-level records. “Remaining after recorded settlements” is gross booking revenue minus recorded payout net amounts; reconcile it with actual bank and gateway settlements before treating it as cash or profit.</p>
+</main>
+<script>
+const db=window.supabase.createClient("https://pbtageddfdpnxgbhcdiw.supabase.co","sb_publishable_dBZQucklR1U4aR7oLVR-Jw__UPxqbJL");
+const $=id=>document.getElementById(id),FEE=25,GST=.18;
+const money=n=>"₹"+Number(n||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+async function load(){
+ $("msg").textContent="Checking admin access…";
+ const {data:{user},error:authError}=await db.auth.getUser();
+ if(authError||!user){$("msg").textContent="Please sign in through the ShowMitra admin dashboard first, then open this page.";return;}
+ const {data:role,error:roleError}=await db.from("user_roles").select("role").eq("user_id",user.id).maybeSingle();
+ if(roleError||role?.role!=="admin"){$("msg").textContent="Access denied. Admin account required.";return;}
+ $("msg").textContent="Loading approved event bookings and payout records…";
+ const [b,p,e]=await Promise.all([
+  db.from("event_bookings").select("event_id,ticket_quantity,ticket_amount,created_at,payment_status").eq("payment_status","approved").order("created_at",{ascending:false}).limit(10000),
+  db.from("organizer_payouts").select("event_id,net_amount,status,created_at").limit(10000),
+  db.from("events").select("id,title")
+ ]);
+ const errors=[];if(b.error)errors.push("Bookings: "+b.error.message);if(p.error)errors.push("Payouts: "+p.error.message);if(e.error)errors.push("Events: "+e.error.message);
+ if(b.error||p.error||e.error){$("msg").textContent=errors.join(" | ");return;}
+ const now=new Date(),range=$("range").value;let start=null;
+ if(range==="today"){start=new Date(now);start.setHours(0,0,0,0);}
+ else if(range==="7"||range==="30"){start=new Date(now);start.setDate(start.getDate()-Number(range));}
+ else if(range==="month")start=new Date(now.getFullYear(),now.getMonth(),1);
+ const bookings=(b.data||[]).filter(x=>!start||new Date(x.created_at)>=start);
+ const payouts=(p.data||[]).filter(x=>!start||new Date(x.created_at)>=start);
+ const eventMap=Object.fromEntries((e.data||[]).map(x=>[x.id,x.title]));
+ const groups={};let tickets=0,gross=0;
+ bookings.forEach(x=>{const q=Number(x.ticket_quantity||0),a=Number(x.ticket_amount||0);tickets+=q;gross+=a;const k=x.event_id||"unknown";if(!groups[k])groups[k]={tickets:0,gross:0};groups[k].tickets+=q;groups[k].gross+=a;});
+ const fee=tickets*FEE,gst=fee*GST,totalFee=fee+gst,settled=payouts.reduce((s,x)=>s+Number(x.net_amount||0),0);
+ $("tickets").textContent=tickets.toLocaleString("en-IN");$("gross").textContent=money(gross);$("fee").textContent=money(fee);$("gst").textContent=money(gst);$("totalFee").textContent=money(totalFee);$("revenue").textContent=money(fee);$("settled").textContent=money(settled);$("remaining").textContent=money(gross-settled);
+ $("rows").innerHTML="";Object.entries(groups).sort((a,b)=>b[1].gross-a[1].gross).forEach(([id,x])=>{const tr=document.createElement("tr");[eventMap[id]||"Unknown event",x.tickets.toLocaleString("en-IN"),money(x.gross),money(x.tickets*FEE),money(x.tickets*FEE*GST),money(x.tickets*FEE*(1+GST))].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td);});$("rows").appendChild(tr);});
+ if(!Object.keys(groups).length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.textContent="No approved event bookings in this date range.";tr.appendChild(td);$("rows").appendChild(tr);}
+ $("msg").textContent="Loaded "+bookings.length+" approved booking records and "+payouts.length+" payout records."+(errors.length?" "+errors.join(" | "):"");
+}
+$("refresh").onclick=load;$("range").onchange=load;
+(async()=>{const {data:{session}}=await db.auth.getSession();if(!session){$("msg").textContent="Please sign in through admin.html first, then open this page.";return;}await load();})();
+</script></body></html>
