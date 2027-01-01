@@ -955,7 +955,7 @@ async function approveEventRequest(r){
       ticket_name:String(ticket.ticket_name||"").trim(),
       price:Number(ticket.price),
       payment_url:null,
-      quantity_total:0,
+      quantity_total:Number(ticket.quantity_total||0),
       quantity_sold:0,
       sort_order:index,
       is_active:true
