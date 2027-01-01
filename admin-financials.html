@@ -18,7 +18,7 @@
 <div class="card">Remaining after recorded settlements<div class="stat" id="remaining">₹0.00</div></div>
 </div>
 <section class="panel"><h2>Event-wise financial summary</h2><div class="tablewrap"><table><thead><tr><th>Event</th><th>Tickets</th><th>Gross revenue</th><th>Platform fee</th><th>GST</th><th>Fee incl. GST</th></tr></thead><tbody id="rows"></tbody></table></div></section>
-<section class="panel"><h2>Organiser-wise financial summary</h2><p class="muted">Based on approved event bookings and payout records. Organiser IDs are shown because this report does not assume a profile-name column.</p><div class="tablewrap"><table><thead><tr><th>Organiser ID</th><th>Tickets</th><th>Gross revenue</th><th>Platform fee</th><th>GST</th><th>Recorded payout amount</th><th>Gross less recorded payouts</th></tr></thead><tbody id="organizerRows"></tbody></table></div></section>
+<section class="panel"><h2>Organiser-wise financial summary</h2><p class="muted">Based on approved event bookings and payout records. Organiser IDs are shown because this report does not assume a profile-name column.</p><div class="tablewrap"><table><thead><tr><th>Organiser</th><th>Organiser ID</th><th>Tickets</th><th>Gross revenue</th><th>Platform fee</th><th>GST</th><th>Recorded payout amount</th><th>Gross less recorded payouts</th></tr></thead><tbody id="organizerRows"></tbody></table></div></section>
 <section class="panel"><h2>Monthly financial summary</h2><p class="muted">Month-wise figures across all available approved booking and payout records, independent of the date filter above.</p><div class="tablewrap"><table><thead><tr><th>Month</th><th>Tickets</th><th>Gross revenue</th><th>Platform fee</th><th>GST</th><th>Fee incl. GST</th><th>Recorded payouts</th></tr></thead><tbody id="monthlyRows"></tbody></table></div></section>
 <p class="muted">Important: This is an operational estimate, not a tax or accounting ledger. Gateway charges, refunds, chargebacks, referral rewards and other costs are not deducted because they need verified transaction-level records. “Remaining after recorded settlements” is gross booking revenue minus recorded payout net amounts; reconcile it with actual bank and gateway settlements before treating it as cash or profit.</p>
 </main>
@@ -37,7 +37,7 @@ async function load(){
  const [b,p,e]=await Promise.all([
   db.from("event_bookings").select("event_id,ticket_quantity,ticket_amount,created_at,payment_status").eq("payment_status","approved").order("created_at",{ascending:false}).limit(10000),
   db.from("organizer_payouts").select("organizer_user_id,event_id,net_amount,status,created_at").limit(10000),
-  db.from("events").select("id,title,organizer_user_id")
+  db.from("events").select("id,title,organizer_user_id,organizer_name")
  ]);
  const errors=[];if(b.error)errors.push("Bookings: "+b.error.message);if(p.error)errors.push("Payouts: "+p.error.message);if(e.error)errors.push("Events: "+e.error.message);
  if(b.error||p.error||e.error){$("msg").textContent=errors.join(" | ");return;}
@@ -49,6 +49,7 @@ async function load(){
  const payouts=(p.data||[]).filter(x=>!start||new Date(x.created_at)>=start);
  const eventMap=Object.fromEntries((e.data||[]).map(x=>[x.id,x.title]));
  const organizerByEvent=Object.fromEntries((e.data||[]).map(x=>[x.id,x.organizer_user_id||"unknown"]));
+ const organizerNames={};(e.data||[]).forEach(x=>{if(x.organizer_user_id&&x.organizer_name&&!organizerNames[x.organizer_user_id])organizerNames[x.organizer_user_id]=x.organizer_name;});
  const groups={};let tickets=0,gross=0;
  bookings.forEach(x=>{const q=Number(x.ticket_quantity||0),a=Number(x.ticket_amount||0);tickets+=q;gross+=a;const k=x.event_id||"unknown";if(!groups[k])groups[k]={tickets:0,gross:0};groups[k].tickets+=q;groups[k].gross+=a;});
  const organizers={};
@@ -66,8 +67,8 @@ async function load(){
  $("rows").innerHTML="";Object.entries(groups).sort((a,b)=>b[1].gross-a[1].gross).forEach(([id,x])=>{const tr=document.createElement("tr");[eventMap[id]||"Unknown event",x.tickets.toLocaleString("en-IN"),money(x.gross),money(x.tickets*FEE),money(x.tickets*FEE*GST),money(x.tickets*FEE*(1+GST))].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td);});$("rows").appendChild(tr);});
  if(!Object.keys(groups).length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.textContent="No approved event bookings in this date range.";tr.appendChild(td);$("rows").appendChild(tr);}
  $("organizerRows").innerHTML="";
- organizerRows.forEach(([id,x])=>{const tr=document.createElement("tr");[id,x.tickets.toLocaleString("en-IN"),money(x.gross),money(x.tickets*FEE),money(x.tickets*FEE*GST),money(x.payouts),money(x.gross-x.payouts)].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td);});$("organizerRows").appendChild(tr);});
- if(!organizerRows.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=7;td.textContent="No organiser records available.";tr.appendChild(td);$("organizerRows").appendChild(tr);}
+ organizerRows.forEach(([id,x])=>{const tr=document.createElement("tr");[organizerNames[id]||"Name not available",id,x.tickets.toLocaleString("en-IN"),money(x.gross),money(x.tickets*FEE),money(x.tickets*FEE*GST),money(x.payouts),money(x.gross-x.payouts)].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td);});$("organizerRows").appendChild(tr);});
+ if(!organizerRows.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=8;td.textContent="No organiser records available.";tr.appendChild(td);$("organizerRows").appendChild(tr);}
  $("monthlyRows").innerHTML="";
  monthlyRows.forEach(([key,x])=>{const tr=document.createElement("tr");const date=key==="Unknown"?"Unknown":new Date(Number(key.slice(0,4)),Number(key.slice(5,7))-1,1).toLocaleDateString("en-IN",{month:"long",year:"numeric"});[date,x.tickets.toLocaleString("en-IN"),money(x.gross),money(x.tickets*FEE),money(x.tickets*FEE*GST),money(x.tickets*FEE*(1+GST)),money(x.payouts)].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td);});$("monthlyRows").appendChild(tr);});
  if(!monthlyRows.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=7;td.textContent="No monthly records available.";tr.appendChild(td);$("monthlyRows").appendChild(tr);}
@@ -89,8 +90,8 @@ $("exportCsv").onclick=()=>{
   ["Event","Tickets","Gross revenue","Platform fee","GST","Fee incl. GST"]
  ];
  Object.entries(r.groups).sort((a,b)=>b[1].gross-a[1].gross).forEach(([id,x])=>lines.push([r.eventMap[id]||"Unknown event",x.tickets,x.gross.toFixed(2),(x.tickets*FEE).toFixed(2),(x.tickets*FEE*GST).toFixed(2),(x.tickets*FEE*(1+GST)).toFixed(2)]));
- lines.push([],["Organiser-wise summary"],["Organiser ID","Tickets","Gross revenue","Platform fee","GST","Recorded payouts","Gross less recorded payouts"]);
- r.organizerRows.forEach(([id,x])=>lines.push([id,x.tickets,x.gross.toFixed(2),(x.tickets*FEE).toFixed(2),(x.tickets*FEE*GST).toFixed(2),x.payouts.toFixed(2),(x.gross-x.payouts).toFixed(2)]));
+ lines.push([],["Organiser-wise summary"],["Organiser","Organiser ID","Tickets","Gross revenue","Platform fee","GST","Recorded payouts","Gross less recorded payouts"]);
+ r.organizerRows.forEach(([id,x])=>lines.push([organizerNames[id]||"Name not available",id,x.tickets,x.gross.toFixed(2),(x.tickets*FEE).toFixed(2),(x.tickets*FEE*GST).toFixed(2),x.payouts.toFixed(2),(x.gross-x.payouts).toFixed(2)]));
  lines.push([],["Monthly summary"],["Month","Tickets","Gross revenue","Platform fee","GST","Fee incl. GST","Recorded payouts"]);
  r.monthlyRows.forEach(([key,x])=>lines.push([key,x.tickets,x.gross.toFixed(2),(x.tickets*FEE).toFixed(2),(x.tickets*FEE*GST).toFixed(2),(x.tickets*FEE*(1+GST)).toFixed(2),x.payouts.toFixed(2)]));
  lines.push([],["Note","Operational estimate only. Gateway charges, refunds, chargebacks, referral rewards and other costs are not deducted. Reconcile with actual bank and gateway records."]);
