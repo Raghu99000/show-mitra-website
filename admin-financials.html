@@ -107,8 +107,7 @@ $("exportCsv").onclick=()=>{
  lines.push([],["Monthly summary"],["Month","Tickets","Gross revenue","Platform fee","GST","Fee incl. GST","Recorded payouts"]);
  r.monthlyRows.forEach(([key,x])=>lines.push([key,x.tickets,x.gross.toFixed(2),(x.tickets*FEE).toFixed(2),(x.tickets*FEE*GST).toFixed(2),(x.tickets*FEE*(1+GST)).toFixed(2),x.payouts.toFixed(2)]));
  lines.push([],["Note","Operational estimate only. Gateway charges, refunds, chargebacks, referral rewards and other costs are not deducted. Reconcile with actual bank and gateway records."]);
- const csv="\uFEFF"+lines.map(row=>row.map(csvCell).join(",")).join("\r
-");
+ const csv="\uFEFF"+lines.map(row=>row.map(csvCell).join(",")).join("\\r\\n");
  const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"}),url=URL.createObjectURL(blob),a=document.createElement("a");
  a.href=url;a.download="showmitra-financial-report.csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
 };
