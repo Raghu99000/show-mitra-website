@@ -6,7 +6,6 @@
 </style></head><body>
 <header><strong style="color:#ff315c">SHOWMITRA · FINANCIAL OVERVIEW</strong><a href="admin.html" style="color:#ff8097">Back to Admin</a></header>
 <main><h1>Financial Overview</h1><p class="muted">Event booking figures from approved event bookings only. Platform fee: ₹25 per approved ticket; GST: 18% on platform fee.</p>
-<section class="panel"><h2>Financial Settings</h2><p class="muted">Changes here apply to event financial reports and CSV exports. Movie booking fees remain separate.</p><label>Event platform fee per ticket (₹)</label><input id="feeSetting" type="number" min="0" step="0.01" value="25"><label>GST on platform fee (%)</label><input id="gstSetting" type="number" min="0" max="100" step="0.01" value="18"><button id="saveSettings" type="button">Save financial settings</button><p id="settingsMsg" class="muted">Current settings: ₹25 fee + 18% GST.</p></section>
 <div class="panel"><label>Date range </label><select id="range"><option value="all">All time</option><option value="today">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="month">This month</option></select><button id="refresh">Refresh figures</button><button id="exportCsv" type="button">Download CSV for Excel</button><p id="msg" class="msg">Loading…</p></div>
 <div class="grid">
 <div class="card">Approved tickets<div class="stat" id="tickets">0</div></div>
@@ -25,7 +24,7 @@
 </main>
 <script>
 const db=window.supabase.createClient("https://pbtageddfdpnxgbhcdiw.supabase.co","sb_publishable_dBZQucklR1U4aR7oLVR-Jw__UPxqbJL");
-const $=id=>document.getElementById(id);let FEE=25,GST=.18;
+const $=id=>document.getElementById(id),FEE=25,GST=.18;
 let currentReport=null;
 const money=n=>"₹"+Number(n||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
 async function load(){
@@ -34,8 +33,6 @@ async function load(){
  if(authError||!user){$("msg").textContent="Please sign in through the ShowMitra admin dashboard first, then open this page.";return;}
  const {data:role,error:roleError}=await db.from("user_roles").select("role").eq("user_id",user.id).maybeSingle();
  if(roleError||role?.role!=="admin"){$("msg").textContent="Access denied. Admin account required.";return;}
- const settingsResult=await db.from("platform_financial_settings").select("platform_fee,gst_rate").eq("id",1).maybeSingle();
- if(settingsResult.error||!settingsResult.data){FEE=25;GST=.18;$("feeSetting").value=25;$("gstSetting").value=18;$("settingsMsg").textContent="Could not load saved settings: "+(settingsResult.error?.message||"Settings row not found")+". Reports are loading with default values ₹25 + 18% GST.";}else{FEE=Number(settingsResult.data.platform_fee);GST=Number(settingsResult.data.gst_rate)/100;$("feeSetting").value=FEE;$("gstSetting").value=(GST*100).toFixed(2);$("settingsMsg").textContent="Current settings loaded: "+money(FEE)+" per ticket + "+(GST*100)+"% GST."; }
  $("msg").textContent="Loading approved event bookings and payout records…";
  const [b,p,e,s,bank]=await Promise.all([
   db.from("event_bookings").select("event_id,ticket_quantity,ticket_amount,created_at,payment_status").eq("payment_status","approved").order("created_at",{ascending:false}).limit(10000),
@@ -112,6 +109,6 @@ $("exportCsv").onclick=()=>{
  a.href=url;a.download="showmitra-financial-report.csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
 };
 
-$("saveSettings").addEventListener("click",async()=>{const fee=Number($("feeSetting").value),rate=Number($("gstSetting").value),btn=$("saveSettings"),status=$("settingsMsg");if(!Number.isFinite(fee)||fee<0||!Number.isFinite(rate)||rate<0||rate>100){status.textContent="Enter a valid fee and GST rate (0–100%).";return;}btn.disabled=true;status.textContent="Sending save request to Supabase…";let timer;try{const request=db.from("platform_financial_settings").update({platform_fee:fee,gst_rate:rate,updated_at:new Date().toISOString()}).eq("id",1).select("id,platform_fee,gst_rate").maybeSingle();const result=await Promise.race([request,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("Save request timed out after 15 seconds. Check your Supabase connection and browser console.")),15000);})]);if(result.error)throw result.error;if(!result.data)throw new Error("Supabase did not update a row. Confirm the admin login and the financial settings row.");FEE=Number(result.data.platform_fee);GST=Number(result.data.gst_rate)/100;status.textContent="Saved successfully: "+money(FEE)+" per ticket + "+(GST*100)+"% GST. Click Refresh figures to reload the report."; }catch(err){status.textContent="Save failed: "+(err?.message||String(err));}finally{clearTimeout(timer);btn.disabled=false;}});$("refresh").onclick=load;$("range").onchange=load;
+$("refresh").onclick=load;$("range").onchange=load;
 (async()=>{const {data:{session}}=await db.auth.getSession();if(!session){$("msg").textContent="Please sign in through admin.html first, then open this page.";return;}await load();})();
 </script></body></html>
