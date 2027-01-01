@@ -189,7 +189,7 @@ $("ticketForm").addEventListener("submit",async ev=>{
  const price=Number($("ticketPrice").value),quantity=Number($("ticketQuantity").value),name=$("ticketName").value.trim();
  if(!name||!Number.isFinite(price)||price<=0||!Number.isInteger(quantity)||quantity<1){$("ticketManagerMessage").textContent="Enter a ticket name, a price above zero and a whole-number quantity.";return;}
  button.disabled=true;$("ticketManagerMessage").textContent="Saving ticket type…";const values={ticket_name:name,price,quantity_total:quantity,payment_url:null};
- const result=editId?await db.from("event_ticket_types").update(values).eq("id",editId).eq("event_id",eventId):await db.from("event_ticket_types").insert({...values,event_id:eventId,sort_order:Date.now()});
+ const result=editId?await db.from("event_ticket_types").update({...values,is_active:true}).eq("id",editId).eq("event_id",eventId):await db.from("event_ticket_types").insert({...values,is_active:true,event_id:eventId,sort_order:Date.now()});
  button.disabled=false;if(result.error){$("ticketManagerMessage").textContent="Could not save ticket type: "+result.error.message;return;}
  $("ticketManagerMessage").textContent=editId?"Ticket type updated.":"Ticket type added.";await loadOrganizerTicketTypes();
 });
