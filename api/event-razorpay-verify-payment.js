@@ -23,7 +23,7 @@ export default async function handler(req,res){
   const auth=Buffer.from(key+":"+secret).toString("base64");
   const pr=await fetch("https://api.razorpay.com/v1/payments/"+encodeURIComponent(razorpay_payment_id),{headers:{Authorization:"Basic "+auth}});
   const payment=await pr.json();
-  if(!pr.ok||payment.order_id!==razorpay_order_id||payment.amount!==Math.round(Number(booking.ticket_amount)*100)||payment.currency!=="INR"||payment.status!=="captured")return json(res,400,{error:"Payment is not captured or amount does not match. If money was deducted, do not pay again; contact support."});
+  if(!pr.ok||payment.order_id!==razorpay_order_id||payment.amount!==Math.round((Number(booking.ticket_amount)+(25*Number(booking.ticket_quantity||1))*1.18)*100)||payment.currency!=="INR"||payment.status!=="captured")return json(res,400,{error:"Payment is not captured or amount does not match. If money was deducted, do not pay again; contact support."});
   const rpc=await fetch(env.SUPABASE_URL+"/rest/v1/rpc/finalize_showmitra_event_razorpay",{method:"POST",headers:{...headers(),"Content-Type":"application/json"},body:JSON.stringify({p_booking_id:booking_id,p_order_id:razorpay_order_id,p_payment_id:razorpay_payment_id,p_signature:razorpay_signature})});
   const result=await rpc.json();if(!rpc.ok)throw new Error(result.message||"Payment captured but ticket finalization needs support.");
   return json(res,200,{success:true,ticket_code:result.ticket_code});
